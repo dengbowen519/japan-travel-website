@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#182e29"><title>日本旅行清单</title><style>/* STYLE */</style></head>
+<body>
+<header><div class="shell top"><a class="brand" href="#overview"><span class="stamp" aria-hidden="true">旅</span> 日本旅行清单</a><nav aria-label="页面"><a href="#overview" data-view="overview">总览</a><a href="#list" data-view="list">地点清单</a><a href="#check" data-view="check">出行检查</a></nav><button type="button" class="add" data-new>＋ 新增地点</button></div></header>
+<main class="shell" id="main" aria-busy="true"><p class="empty">正在打开旅行清单…</p></main>
+<dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><div class="modal-head"><h2 id="editor-title">地点</h2><button type="button" data-close aria-label="关闭">✕</button></div><div id="edit-fields" class="edit-grid"></div><p class="form-error" id="form-error" role="alert"></p><div class="modal-foot"><button type="button" class="danger" id="remove">删除地点</button><button type="button" data-close>取消</button><button class="primary" id="save">保存地点</button></div></form></dialog>
+<div class="toast" role="status" id="toast" hidden></div>
+<script type="module">/* APP */</script></body></html>

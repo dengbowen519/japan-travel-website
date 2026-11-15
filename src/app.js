@@ -1,0 +1,201 @@
+const $=(id)=>document.getElementById(id);
+const main=$("main"), editor=$("editor"), form=$("edit-form");
+const esc=(value)=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fields={
+ region:["地区",["东京","京都","大阪","关西其他","北海道","地区待确认"]],
+ season:["季节",["春","夏","秋","冬","全年","未定"]],
+ type:["类型",["城市观景","街区","任天堂","动漫游戏取景","神社寺院","自然景观","主题乐园","其他"]],
+ work:["作品关联",[]],
+ priority:["优先级",["优先","待选","低优先","未定"]],
+ added:["加入状态",["已加入","待选","暂不加入"]],
+ confirm:["地点状态",["已确认","待确认"]],
+ trip:["是否值得专程",["待评估","值得专程","顺路再去","暂不安排"]],
+ ticket:["购票／预约难度",["待查","无需购票／预约","容易","一般","较难","需预约（待核实）"]]
+};
+const filterKeys=["region","season","type","work","priority","added","confirm"];
+const planLabels={graduation:"毕业安排已确定",internship:"实习安排已确定",approval:"已获得家长同意",budgetReady:"预算已确定"};
+const defaults={name:"",region:"地区待确认",season:"未定",type:"其他",work:"",priority:"未定",added:"待选",confirm:"待确认",trip:"待评估",ticket:"待查",transport:"",note:"",ticketDone:false,routeDone:false};
+const workValues=(item)=>item.work.split(/[、，,]/).map(x=>x.trim()).filter(Boolean);
+let items=[], plan={}, active=null, ready=false, working=false, checkWorking=false, toastTimer;
+let filters={}, query="", group="region";
+function notify(message){
+ const el=$("toast"); el.textContent=message; el.hidden=false;
+ clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el.hidden=true;},3200);
+}
+async function api(item){
+ const response=await fetch("/api/records",item?{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)}:{});
+ let result;
+ try{result=await response.json();}catch{throw Error("暂时无法连接，请重试。");}
+ if(!response.ok) throw Error(result.error||"暂时无法保存，请重试。");
+ return result;
+}
+function field(label,input,wide=false){return '<label class="field'+(wide?' wide':'')+'"><span>'+esc(label)+'</span>'+input+'</label>';}
+function options(values,selected){return values.map(([value,label])=>'<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>').join("");}
+function select(name,values,selected,extra=""){return '<select name="'+name+'" '+extra+'>'+options(values,selected)+'</select>';}
+function input(name,value,extra=""){return '<input name="'+name+'" value="'+esc(value)+'" '+extra+'>';}
+function chip(value,pending=false){return '<span class="chip'+(pending?' pending':'')+'">'+esc(value)+'</span>';}
+function button(id,label="编辑"){return '<button type="button" data-edit="'+esc(id)+'">'+label+'</button>';}
+function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
+function card(item){
+ return '<article class="card"><p class="meta">'+esc(item.region)+' · '+esc(item.type)+(item.season!=="未定"?' · '+esc(item.season):'')+'</p><h3>'+esc(item.name)+'</h3><div class="chips">'+chip(item.priority)+chip(item.added)+(item.confirm==="待确认"?chip(item.confirm,true):'')+workValues(item).map(x=>chip(x)).join("")+'</div>'+(item.note?'<p>'+esc(item.note)+'</p>':'')+'<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+(item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+'<div class="card-foot"><span class="meta">'+(item.ticketDone?'票务已核对':'')+(item.ticketDone&&item.routeDone?' · ':'')+(item.routeDone?'交通已核对':'')+'</span>'+button(item.id)+'</div></article>';
+}
+function overview(){
+ const metrics=[["全部地点",items.length,"",""],["已加入",items.filter(x=>x.added==="已加入").length,"added","已加入"],["优先考虑",items.filter(x=>x.priority==="优先").length,"priority","优先"],["地点待确认",items.filter(x=>x.confirm==="待确认").length,"confirm","待确认"]];
+ const areas=[...new Set(["东京","京都","大阪","北海道",...items.map(x=>x.region)])];
+ const priorities=items.filter(x=>x.priority==="优先");
+ main.innerHTML='<section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-content"><h1>日本旅行清单</h1><p>从东京开始。把想去的地点、作品里的场景和想看的季节慢慢记下来。</p>'+scoped("","","浏览地点清单 →","button")+'</div></section><div class="stats">'+metrics.map(([label,n,key,value])=>scoped(key,value,'<span>'+label+'</span><strong>'+n+'</strong>',"metric")).join("")+'</div><div class="section-title"><h2>按地区查看</h2></div><div class="regions">'+areas.map(x=>scoped("region",x,'<strong>'+esc(x)+'</strong><span>'+items.filter(i=>inRegion(i,x)).length+' 项</span>',"region")).join("")+'</div><div class="section-title"><h2>优先考虑</h2>'+scoped("priority","优先","查看全部")+'</div><div class="cards">'+(priorities.map(card).join("")||'<p class="help">可在地点编辑中设置优先级。</p>')+'</div>';
+}
+function inRegion(item,value){return value==="关西"?["京都","大阪","关西其他"].includes(item.region):item.region===value;}
+function filterValues(key){
+ const initial=key==="region"?["关西",...fields.region[1]]:fields[key][1];
+ const stored=items.flatMap(x=>key==="work"?workValues(x):[x[key]]);
+ return [["","全部"],...[...new Set([...initial,...stored,...(filters[key]?[filters[key]]:[])].filter(Boolean))].map(x=>[x,x])];
+}
+function list(){
+ const groupOptions=[["","不分组"],...filterKeys.slice(0,5).map(key=>[key,fields[key][0]])];
+ main.innerHTML='<h1>地点清单</h1><p class="sub">查找、筛选并编辑想去的地点。</p><section class="panel filters" aria-label="筛选地点"><div class="tools"><div class="search">'+field("搜索",input("query",query,'type="search" placeholder="地点、作品、交通或想法"'))+'</div><div class="group">'+field("分组方式",select("group",groupOptions,group))+'</div></div><div class="bar">'+filterKeys.slice(0,5).map(key=>field(fields[key][0],select(key,filterValues(key),filters[key]||"","data-filter"))).join("")+'</div><div class="extra">'+filterKeys.slice(5).map(key=>field(fields[key][0],select(key,filterValues(key),filters[key]||"","data-filter"))).join("")+'<button type="button" id="reset">清除筛选</button></div></section><p id="count" class="count" aria-live="polite"></p><div id="results"></div>';
+ results();
+}
+function results(){
+ const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ const matched=items.filter(item=>{
+  const corpus=Object.values(item).join(" ").toLowerCase();
+  return terms.every(x=>corpus.includes(x)) && filterKeys.every(key=>!filters[key] || (key==="work"?workValues(item).includes(filters[key]):key==="region"?inRegion(item,filters[key]):item[key]===filters[key]));
+ });
+ $("count").textContent=matched.length+" 项地点";
+ if(!matched.length){$("results").innerHTML='<p class="empty">没有符合条件的地点。</p>';return;}
+ const groups=new Map();
+ for(const item of matched){
+  const keys=group==="work"?(workValues(item).length?workValues(item):["未关联作品"]):[group?(item[group]||"未定"):""];
+  for(const key of keys){if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(item);}
+ }
+ $("results").innerHTML=[...groups].map(([name,entries])=>(name?'<h2 class="group-title">'+esc(name)+'</h2>':'')+'<div class="cards">'+entries.map(card).join("")+'</div>').join("");
+}
+function check(){
+ const chosen=items.filter(x=>x.added==="已加入");
+ const pending=items.filter(x=>x.confirm==="待确认");
+ const done=Object.keys(planLabels).filter(key=>plan[key]).length;
+ main.innerHTML='<h1>出行检查</h1><p class="sub">条件明确后，再填预计天数、预算和出行时间，并逐项核对地点。</p><section class="panel check-panel"><h2>出行条件 <span class="count">'+done+' / 4 已确定</span></h2><form id="plan-form"><div class="checks">'+Object.entries(planLabels).map(([key,label])=>'<label><input type="checkbox" name="'+key+'"'+(plan[key]?' checked':'')+'>'+label+'</label>').join("")+'</div><div class="plan-fields">'+field("预计天数",input("days",plan.days,'type="number" min="1" max="365" placeholder="待定"'))+field("预算",input("budget",plan.budget,'maxlength="300" placeholder="待定"'))+field("出行时间",input("timing",plan.timing,'maxlength="300" placeholder="季节、月份或日期"'))+'</div><button class="primary">保存出行条件</button></form></section><section class="panel check-panel"><h2>待确认地点 <span class="count">'+pending.length+' 项</span></h2>'+(pending.map(item=>'<div class="check-item"><div><strong>'+esc(item.name)+'</strong><div class="meta">'+esc(item.region)+' · '+esc(item.added)+'</div></div>'+button(item.id,"核对地点")+'</div>').join("")||'<p class="help">所有地点名称均已确认。</p>')+'</section><section class="panel check-panel"><h2>已加入地点的票务与交通</h2><p class="help">'+chosen.filter(x=>x.ticketDone&&x.routeDone).length+' / '+chosen.length+' 项已完成两项核对</p>'+(chosen.map(item=>'<div class="check-item"><div><strong>'+esc(item.name)+'</strong><div class="meta">'+esc(item.ticket)+' · '+esc(item.transport||"尚无交通备注")+'</div></div><div class="check-actions">'+[["ticketDone","票务已核对"],["routeDone","交通已核对"]].map(([key,label])=>'<label><input type="checkbox" data-check="'+key+'" value="'+esc(item.id)+'"'+(item[key]?' checked':'')+' aria-label="'+label+' · '+esc(item.name)+'">'+label+'</label>').join("")+button(item.id)+'</div></div>').join("")||'<p class="help">地点设为已加入后会出现在这里。</p>')+'</section>';
+}
+function view(){return ["overview","list","check"].includes(location.hash.slice(1))?location.hash.slice(1):"overview";}
+function render(){
+ const current=view();
+ document.querySelectorAll("[data-view]").forEach(el=>el.dataset.view===current?el.setAttribute("aria-current","page"):el.removeAttribute("aria-current"));
+ if(!ready)return;
+ ({overview,list,check})[current]();
+}
+function open(item){
+ if(!ready){notify("请先加载旅行清单");return;}
+ active=item||null;
+ const data=item||defaults;
+ $("editor-title").textContent=item?"编辑地点":"新增地点";
+ $("remove").hidden=!item;
+ $("form-error").textContent="";
+ const edits=Object.entries(fields).map(([key,[label,choices]])=>{
+  const values=[...new Set([...choices,...(data[key]?[data[key]]:[])])];
+  if(key==="region"||key==="type"){
+   return field(label,input(key,data[key],'maxlength="80" list="edit-'+key+'" required')+'<datalist id="edit-'+key+'">'+options(values.map(x=>[x,x]),"")+'</datalist>');
+  }
+  if(key==="work")return field(label,input(key,data[key],'maxlength="250" placeholder="多个作品用顿号分隔"'));
+  return field(label,select(key,values.map(x=>[x,x]),data[key]));
+ });
+ $("edit-fields").innerHTML=field("地点名称或线索",input("name",data.name,'required maxlength="160" autofocus'),true)+edits.join("")+["transport","note"].map((key,i)=>field(["交通备注","个人想法"][i],'<textarea name="'+key+'" maxlength="2000">'+esc(data[key])+'</textarea>',true)).join("");
+ editor.showModal();
+}
+async function saveItem(item){
+ working=true; $("save").disabled=$("remove").disabled=true;
+ $("form-error").textContent="";
+ try{
+  await api(item);
+  if(item.deleted) items=items.filter(x=>x.id!==item.id);
+  else if(active) items=items.map(x=>x.id===item.id?item:x);
+  else items.push(item);
+  editor.close(); render(); notify(item.deleted?"地点已删除":"地点已保存");
+ }catch(error){$("form-error").textContent=error.message;}
+ finally{working=false; $("save").disabled=$("remove").disabled=false;}
+}
+form.addEventListener("submit",event=>{
+ event.preventDefault();
+ if(working)return;
+ const changes=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
+ if(!changes.name){$("form-error").textContent="请输入地点名称或线索";return;}
+ saveItem({...defaults,...active,...changes,id:active?.id||crypto.randomUUID()});
+});
+editor.addEventListener("cancel",event=>{if(working)event.preventDefault();});
+document.addEventListener("click",event=>{
+ const target=event.target.closest("button,a");
+ if(!target)return;
+ if(target.hasAttribute("data-new")) open();
+ if(target.hasAttribute("data-close")&&!working) editor.close();
+ if(target.id==="remove"&&!working&&active&&confirm("删除这个地点？")) saveItem({id:active.id,deleted:true});
+ if(target.dataset.edit){
+  const item=items.find(x=>x.id===target.dataset.edit);
+  if(item)open(item);
+ }
+ if(target.hasAttribute("data-scope")){
+  filters=target.dataset.scope?{[target.dataset.scope]:target.dataset.value}:{};
+  group="region";query="";
+  if(view()==="list")render();
+ }
+ if(target.id==="reset"){filters={};query="";list();$("main").querySelector('[name="query"]').focus();}
+ if(target.id==="retry")load();
+});
+main.addEventListener("input",event=>{
+ if(view()==="list"&&event.target.name==="query"){query=event.target.value;results();}
+});
+main.addEventListener("change",async event=>{
+ const el=event.target;
+ if(view()==="list"){
+  if(el.name==="group") group=el.value;
+  else if(el.hasAttribute("data-filter")) filters[el.name]=el.value;
+  else return;
+  results();
+ }
+ if(view()==="check"&&el.dataset.check){
+  const key=el.dataset.check;
+  const item=items.find(x=>x.id===el.value);
+  if(!item)return;
+  if(checkWorking){el.checked=item[key];return;}
+  checkWorking=true;
+  el.disabled=true;
+  try{
+   const updated={...item,[key]:el.checked};
+   await api(updated);
+   items=items.map(x=>x.id===updated.id?updated:x);
+   if(view()==="check"){
+    const chosen=items.filter(x=>x.added==="已加入");
+    const summary=main.querySelector(".check-panel:last-child .help");
+    if(summary)summary.textContent=chosen.filter(x=>x.ticketDone&&x.routeDone).length+" / "+chosen.length+" 项已完成两项核对";
+   }
+   notify("核对状态已保存");
+  }catch(error){el.checked=item[key];notify(error.message);}
+  finally{checkWorking=false;el.disabled=false;}
+ }
+});
+main.addEventListener("submit",async event=>{
+ if(event.target.id!=="plan-form")return;
+ event.preventDefault();
+ const form=event.target, button=form.querySelector("button");
+ if(button.disabled)return;
+ const data=Object.fromEntries(new FormData(form));
+ for(const key of Object.keys(planLabels))data[key]=data[key]==="on";
+ button.disabled=true;
+ try{
+  await api({...data,id:"plan"});
+  plan=data;
+  const count=form.closest("section")?.querySelector(".count");
+  if(count)count.textContent=Object.keys(planLabels).filter(key=>plan[key]).length+" / 4 已确定";
+  notify("出行条件已保存");
+ }catch(error){notify(error.message);}
+ finally{button.disabled=false;}
+});
+window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);});
+async function load(){
+ main.setAttribute("aria-busy","true");
+ try{
+  const data=await api();
+  items=data.items; plan=data.plan; ready=true;render();
+ }catch(error){main.innerHTML='<div class="empty"><p>'+esc(error.message)+'</p><button type="button" id="retry">重新加载</button></div>';}
+ finally{main.removeAttribute("aria-busy");}
+}
+render();load();
