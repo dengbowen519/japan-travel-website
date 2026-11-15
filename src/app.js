@@ -36,6 +36,37 @@ function input(name,value,extra=""){return '<input name="'+name+'" value="'+esc(
 function chip(value,pending=false){return '<span class="chip'+(pending?' pending':'')+'">'+esc(value)+'</span>';}
 function button(id,label="编辑"){return '<button type="button" data-edit="'+esc(id)+'">'+label+'</button>';}
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
+const samplePhotos={
+ "wish-1":{file:"skytree",caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"},
+ "wish-6":{file:"shibuya-sky",caption:"涩谷 SKY 屋顶观景区",author:"Kakidai",source:"Shibuya_Scramble_Square_-_SHIBUYA_SKY_3.jpg"},
+ "wish-15":{file:"rurikoin",caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}
+};
+function sampleCard(item,photo){
+ const url="/photos/"+photo.file+".webp";
+ const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
+ const place=esc(item.region)+" · "+esc(item.type);
+ const season=item.season!=="未定"?" · "+esc(item.season):"";
+ const status=chip(item.added)+chip("地点"+item.confirm,item.confirm==="待确认")+(item.priority==="优先"?chip("优先"):"");
+ const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
+ return '<article class="card photo-card"><div class="photo-card-head">'+
+  '<a class="photo-cover" href="'+url+'" target="_blank" rel="noopener" aria-label="打开照片：'+esc(photo.caption)+'">'+
+  '<img src="'+url+'" alt="'+esc(photo.caption)+'" width="108" height="104" loading="lazy" decoding="async"></a>'+
+  '<div class="photo-card-title"><p class="meta">'+place+season+'</p><h3>'+esc(item.name)+'</h3>'+
+  '<div class="chips">'+status+workValues(item).map(x=>chip(x)).join("")+'</div></div></div>'+
+  '<details class="photo-card-details"><summary>地点详情</summary><div class="photo-card-notes">'+
+  (item.note?'<p>'+esc(item.note)+'</p>':'')+
+  '<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
+  (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+
+  '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>（缩放并转为 WebP）</p>'+
+  '</div></details><div class="card-foot"><span class="meta">'+checks+'</span>'+button(item.id)+'</div></article>';
+}
+function listCard(item){
+ const photo=samplePhotos[item.id];
+ const matches = item.id==="wish-1" ? /晴空塔|天空塔|skytree/i.test(item.name) :
+  item.id==="wish-6" ? /(?:涩谷|渋谷).*sky|shibuya\s*sky/i.test(item.name) :
+  /[琉瑠]璃光院/.test(item.name);
+ return photo && matches ? sampleCard(item,photo) : card(item);
+}
 function card(item){
  return '<article class="card"><p class="meta">'+esc(item.region)+' · '+esc(item.type)+(item.season!=="未定"?' · '+esc(item.season):'')+'</p><h3>'+esc(item.name)+'</h3><div class="chips">'+chip(item.priority)+chip(item.added)+(item.confirm==="待确认"?chip(item.confirm,true):'')+workValues(item).map(x=>chip(x)).join("")+'</div>'+(item.note?'<p>'+esc(item.note)+'</p>':'')+'<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+(item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+'<div class="card-foot"><span class="meta">'+(item.ticketDone?'票务已核对':'')+(item.ticketDone&&item.routeDone?' · ':'')+(item.routeDone?'交通已核对':'')+'</span>'+button(item.id)+'</div></article>';
 }
@@ -69,7 +100,7 @@ function results(){
   const keys=group==="work"?(workValues(item).length?workValues(item):["未关联作品"]):[group?(item[group]||"未定"):""];
   for(const key of keys){if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(item);}
  }
- $("results").innerHTML=[...groups].map(([name,entries])=>(name?'<h2 class="group-title">'+esc(name)+'</h2>':'')+'<div class="cards">'+entries.map(card).join("")+'</div>').join("");
+ $("results").innerHTML=[...groups].map(([name,entries])=>(name?'<h2 class="group-title">'+esc(name)+'</h2>':'')+'<div class="cards">'+entries.map(listCard).join("")+'</div>').join("");
 }
 function check(){
  const chosen=items.filter(x=>x.added==="已加入");

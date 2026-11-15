@@ -4,6 +4,11 @@ export default {
  async fetch(request,env){
   const path=new URL(request.url).pathname;
   if(path==="/" && request.method==="GET") return new Response(page,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+  if(request.method==="GET" && Object.hasOwn(photos,path)){
+   return new Response(Uint8Array.from(atob(photos[path]),char=>char.charCodeAt(0)),{
+    headers:{"Content-Type":"image/webp","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}
+   });
+  }
   if(path!=="/api/records") return json({error:"页面不存在"},404);
   try {
    if(request.method==="GET"){

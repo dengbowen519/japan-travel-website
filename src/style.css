@@ -77,3 +77,15 @@ dialog::backdrop{background:#10251db5}
 .toast{position:fixed;right:18px;bottom:18px;background:var(--green);color:white;padding:10px 14px;border-radius:8px;max-width:calc(100% - 36px);z-index:3}
 @media(max-width:850px){.cards,.bar{grid-template-columns:repeat(2,minmax(0,1fr))}.stats,.regions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.shell{padding-inline:14px}.top{padding-block:12px;flex-wrap:wrap;gap:8px}.top nav{order:3;width:100%}.top nav a{flex:1;text-align:center}.hero{min-height:240px;padding:24px 17px}.hero-art{opacity:.38}.cards{grid-template-columns:1fr}.metric,.region{padding:10px}.metric strong{font-size:1.35rem}.plan-fields{grid-template-columns:1fr}.tools{gap:7px}.tools .group{min-width:100px}.edit-grid{gap:8px}.modal-foot button{padding-inline:8px}}
+
+.photo-card{gap:12px;border-color:#cdd8c9}
+.photo-card-head{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:start;gap:12px}
+.photo-cover{display:block;overflow:hidden;border-radius:8px;background:#e6e9df;aspect-ratio:27/26}
+.photo-cover img{width:100%;height:100%;display:block;object-fit:cover}
+.photo-cover:hover img{filter:brightness(1.06)}
+.photo-card-title h3{line-height:1.32;margin:4px 0 9px}
+.photo-card-details{font-size:.86rem;color:var(--green)}
+.photo-card-details summary{cursor:pointer;width:max-content;max-width:100%;font-weight:650;padding-block:4px}
+.photo-card-notes{display:grid;gap:6px;margin-top:6px}
+.photo-card-notes a{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:580px){.photo-card-head{grid-template-columns:88px minmax(0,1fr)}}
