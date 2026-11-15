@@ -2,7 +2,7 @@ import { mkdirSync,readFileSync,writeFileSync } from "node:fs";
 import { seed,plan } from "../src/seed.mjs";
 const read=(file)=>readFileSync(new URL("../src/"+file,import.meta.url),"utf8");
 const page=read("index.html").replace("/* STYLE */",()=>read("style.css")).replace("/* APP */",()=>read("app.js"));
-const photos=Object.fromEntries(["skytree","shibuya-sky","rurikoin"].map(key=>[
+const photos=Object.fromEntries(["skytree","shibuya-escalator","rurikoin"].map(key=>[
  "/photos/"+key+".webp",readFileSync(new URL("../src/photos/"+key+".webp",import.meta.url)).toString("base64")
 ]));
 mkdirSync("dist/server",{recursive:true});

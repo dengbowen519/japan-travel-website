@@ -38,7 +38,7 @@ function button(id,label="编辑"){return '<button type="button" data-edit="'+es
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
 const samplePhotos={
  "wish-1":{file:"skytree",caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"},
- "wish-6":{file:"shibuya-sky",caption:"涩谷 SKY 屋顶观景区",author:"Kakidai",source:"Shibuya_Scramble_Square_-_SHIBUYA_SKY_3.jpg"},
+ "wish-6":{file:"shibuya-escalator",caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"},
  "wish-15":{file:"rurikoin",caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}
 };
 function sampleCard(item,photo){
@@ -57,7 +57,7 @@ function sampleCard(item,photo){
   (item.note?'<p>'+esc(item.note)+'</p>':'')+
   '<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
   (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+
-  '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>（缩放并转为 WebP）</p>'+
+  '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/'+(photo.licensePath||"by-sa/4.0")+'/" target="_blank" rel="noopener">CC '+(photo.license||"BY-SA 4.0")+'</a>（缩放并转为 WebP）</p>'+
   '</div></details><div class="card-foot"><span class="meta">'+checks+'</span>'+button(item.id)+'</div></article>';
 }
 function listCard(item){
@@ -82,9 +82,39 @@ function filterValues(key){
  const stored=items.flatMap(x=>key==="work"?workValues(x):[x[key]]);
  return [["","全部"],...[...new Set([...initial,...stored,...(filters[key]?[filters[key]]:[])].filter(Boolean))].map(x=>[x,x])];
 }
+const shortcuts=[
+ ["","", "全部"],
+ ["added","已加入","已加入"],
+ ["priority","优先","优先考虑"],
+ ["confirm","待确认","待确认"]
+];
+const shortcutKeys=shortcuts.slice(1).map(([key])=>key);
+function filterField(key){
+ return field(fields[key][0],select(key,filterValues(key),filters[key]||"","data-filter"));
+}
+function syncShortcuts(){
+ const active=shortcutKeys.filter(key=>filters[key]);
+ main.querySelectorAll("[data-shortcut]").forEach((button,index)=>{
+  const [key,value]=shortcuts[index];
+  const selected=key ? active.length===1 && filters[key]===value : active.length===0;
+  button.setAttribute("aria-pressed",String(selected));
+ });
+}
 function list(){
  const groupOptions=[["","不分组"],...filterKeys.slice(0,5).map(key=>[key,fields[key][0]])];
- main.innerHTML='<h1>地点清单</h1><p class="sub">查找、筛选并编辑想去的地点。</p><section class="panel filters" aria-label="筛选地点"><div class="tools"><div class="search">'+field("搜索",input("query",query,'type="search" placeholder="地点、作品、交通或想法"'))+'</div><div class="group">'+field("分组方式",select("group",groupOptions,group))+'</div></div><div class="bar">'+filterKeys.slice(0,5).map(key=>field(fields[key][0],select(key,filterValues(key),filters[key]||"","data-filter"))).join("")+'</div><div class="extra">'+filterKeys.slice(5).map(key=>field(fields[key][0],select(key,filterValues(key),filters[key]||"","data-filter"))).join("")+'<button type="button" id="reset">清除筛选</button></div></section><p id="count" class="count" aria-live="polite"></p><div id="results"></div>';
+ const extraKeys=["type","work","priority","added","confirm"];
+ const showMore=extraKeys.some(key=>filters[key]&&!shortcuts.some(([k,v])=>k===key&&v===filters[key]));
+ main.innerHTML='<h1>地点清单</h1><section class="panel list-controls" aria-label="筛选地点">'+
+  '<div class="list-search">'+field("搜索",input("query",query,'type="search" placeholder="地点、作品、交通或想法"'))+'</div>'+
+  '<div class="list-shortcuts" role="group" aria-label="快捷筛选">'+
+  shortcuts.map(([, ,label],index)=>'<button type="button" data-shortcut="'+index+'">'+label+'</button>').join("")+
+  '</div><div class="list-filters">'+filterField("region")+filterField("season")+
+  '<button type="button" id="reset">清除筛选</button></div>'+
+  '<details class="list-extra"'+(showMore?' open':'')+'><summary>更多筛选与分组</summary>'+
+  '<div class="list-extra-fields">'+extraKeys.map(filterField).join("")+
+  field("分组方式",select("group",groupOptions,group))+'</div></details></section>'+
+  '<p id="count" class="count" aria-live="polite"></p><div id="results"></div>';
+ syncShortcuts();
  results();
 }
 function results(){
@@ -168,6 +198,15 @@ document.addEventListener("click",event=>{
   group="region";query="";
   if(view()==="list")render();
  }
+ if(target.hasAttribute("data-shortcut")){
+  const [key,value]=shortcuts[Number(target.dataset.shortcut)];
+  for(const statusKey of shortcutKeys){
+   filters[statusKey]=statusKey===key?value:"";
+   main.querySelector('[name="'+statusKey+'"]').value=filters[statusKey];
+  }
+  syncShortcuts();
+  results();
+ }
  if(target.id==="reset"){filters={};query="";list();$("main").querySelector('[name="query"]').focus();}
  if(target.id==="retry")load();
 });
@@ -178,7 +217,10 @@ main.addEventListener("change",async event=>{
  const el=event.target;
  if(view()==="list"){
   if(el.name==="group") group=el.value;
-  else if(el.hasAttribute("data-filter")) filters[el.name]=el.value;
+  else if(el.hasAttribute("data-filter")){
+   filters[el.name]=el.value;
+   syncShortcuts();
+  }
   else return;
   results();
  }

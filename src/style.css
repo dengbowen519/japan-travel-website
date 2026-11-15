@@ -89,3 +89,15 @@ dialog::backdrop{background:#10251db5}
 .photo-card-notes{display:grid;gap:6px;margin-top:6px}
 .photo-card-notes a{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:580px){.photo-card-head{grid-template-columns:88px minmax(0,1fr)}}
+
+.list-controls{padding:16px 18px;margin-bottom:15px;border-color:#d6d9ca}
+.list-search input{padding:10px 12px}
+.list-shortcuts{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.list-shortcuts button{border-radius:999px;font-size:.88rem;padding:5px 12px}
+.list-shortcuts [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.list-filters{display:grid;grid-template-columns:repeat(2,minmax(0,12rem)) auto;align-items:end;justify-content:start;gap:9px;margin-top:12px}
+.list-filters button{font-size:.86rem;min-height:40px;white-space:nowrap}
+.list-extra{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font-size:.86rem}
+.list-extra summary{cursor:pointer;width:max-content;padding:3px 0;color:var(--green);font-weight:650}
+.list-extra-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:9px}
+@media(max-width:580px){.list-controls{padding:12px}.list-filters{grid-template-columns:repeat(2,minmax(0,1fr)) auto}.list-extra-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
