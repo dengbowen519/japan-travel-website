@@ -35,7 +35,7 @@ function field(label,input,wide=false){return '<label class="field'+(wide?' wide
 function options(values,selected){return values.map(([value,label])=>'<option value="'+esc(value)+'"'+(selected===value?' selected':'')+'>'+esc(label)+'</option>').join("");}
 function select(name,values,selected,extra=""){return '<select name="'+name+'" '+extra+'>'+options(values,selected)+'</select>';}
 function input(name,value,extra=""){return '<input name="'+name+'" value="'+esc(value)+'" '+extra+'>';}
-function chip(value,pending=false){return '<span class="chip'+(pending?' pending':'')+'">'+esc(value)+'</span>';}
+function chip(value,tone=""){return '<span class="chip'+(tone?' '+tone:'')+'">'+esc(value)+'</span>';}
 function button(id,label="编辑"){return '<button type="button" data-edit="'+esc(id)+'">'+label+'</button>';}
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
 const samplePhotos={
@@ -43,24 +43,36 @@ const samplePhotos={
  "wish-6":{file:"shibuya-escalator",caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"},
  "wish-15":{file:"rurikoin",caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}
 };
-function sampleCard(item,photo){
- const url="/photos/"+photo.file+".webp";
- const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
- const place=esc(item.region)+" · "+esc(item.type);
- const season=item.season!=="未定"?" · "+esc(item.season):"";
- const status=chip(item.added)+chip("地点"+item.confirm,item.confirm==="待确认")+(item.priority==="优先"?chip("优先"):"");
- const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
- return '<article class="card photo-card"><div class="photo-card-head">'+
+const cardThemes=new Map([
+ ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
+ ["动漫游戏取景","anime"],["任天堂","arcade"],["主题乐园","park"]
+]);
+function placeCard(item,photo,status,content){
+ const theme=cardThemes.get(item.type)||"other";
+ const url=photo?"/photos/"+photo.file+".webp":"";
+ const cover=photo?
   '<a class="photo-cover" href="'+url+'" target="_blank" rel="noopener" aria-label="打开照片：'+esc(photo.caption)+'">'+
-  '<img src="'+url+'" alt="'+esc(photo.caption)+'" width="108" height="104" loading="lazy" decoding="async"></a>'+
-  '<div class="photo-card-title"><p class="meta">'+place+season+'</p><h3>'+esc(item.name)+'</h3>'+
-  '<div class="chips">'+status+workValues(item).map(x=>chip(x)).join("")+'</div></div></div>'+
-  '<details class="photo-card-details"><summary>地点详情</summary><div class="photo-card-notes">'+
+  '<img src="'+url+'" alt="'+esc(photo.caption)+'" width="108" height="104" loading="lazy" decoding="async"></a>':
+  '<div class="card-poster" aria-hidden="true"></div>';
+ const season=item.season!=="未定"?" · "+esc(item.season):"";
+ const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
+ return '<article class="card'+(photo?' photo-card':'')+'" data-card-theme="'+theme+'">'+
+  '<div class="card-cover">'+cover+'<span class="cover-category">'+esc(item.type)+'</span></div>'+
+  '<div class="card-body"><div class="card-heading"><p class="meta">'+esc(item.region)+season+
+  '</p><h3>'+esc(item.name)+'</h3></div><div class="chips">'+status+workValues(item).map(x=>chip(x)).join("")+
+  '</div>'+content+'<div class="card-foot"><span class="meta">'+checks+'</span>'+button(item.id)+'</div></div></article>';
+}
+function sampleCard(item,photo){
+ const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
+ const status=chip(item.added,item.added==="已加入"?"added":"")+
+  chip("地点"+item.confirm,item.confirm==="待确认"?"pending":"")+(item.priority==="优先"?chip("优先","priority"):"");
+ const details='<details class="photo-card-details"><summary>地点详情</summary><div class="photo-card-notes">'+
   (item.note?'<p>'+esc(item.note)+'</p>':'')+
   '<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
   (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+
   '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/'+(photo.licensePath||"by-sa/4.0")+'/" target="_blank" rel="noopener">CC '+(photo.license||"BY-SA 4.0")+'</a>（缩放并转为 WebP）</p>'+
-  '</div></details><div class="card-foot"><span class="meta">'+checks+'</span>'+button(item.id)+'</div></article>';
+  '</div></details>';
+ return placeCard(item,photo,status,details);
 }
 function listCard(item){
  const photo=samplePhotos[item.id];
@@ -70,7 +82,11 @@ function listCard(item){
  return photo && matches ? sampleCard(item,photo) : card(item);
 }
 function card(item){
- return '<article class="card"><p class="meta">'+esc(item.region)+' · '+esc(item.type)+(item.season!=="未定"?' · '+esc(item.season):'')+'</p><h3>'+esc(item.name)+'</h3><div class="chips">'+chip(item.priority)+chip(item.added)+(item.confirm==="待确认"?chip(item.confirm,true):'')+workValues(item).map(x=>chip(x)).join("")+'</div>'+(item.note?'<p>'+esc(item.note)+'</p>':'')+'<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+(item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+'<div class="card-foot"><span class="meta">'+(item.ticketDone?'票务已核对':'')+(item.ticketDone&&item.routeDone?' · ':'')+(item.routeDone?'交通已核对':'')+'</span>'+button(item.id)+'</div></article>';
+ const status=chip(item.priority,item.priority==="优先"?"priority":"")+chip(item.added,item.added==="已加入"?"added":"")+
+  (item.confirm==="待确认"?chip(item.confirm,"pending"):"");
+ const notes=(item.note?'<p>'+esc(item.note)+'</p>':'')+'<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
+  (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'');
+ return placeCard(item,null,status,notes);
 }
 const fujiMountain=`<div class="fuji-mountain"><span class="fuji-peak"></span><span class="fuji-face"></span><span class="fuji-snow"></span></div>`;
 const fujiArtwork=`<figure class="hero-art">
@@ -142,7 +158,7 @@ function list(){
  const groupOptions=[["","不分组"],...filterKeys.slice(0,5).map(key=>[key,fields[key][0]])];
  const extraKeys=["type","work","priority","added","confirm"];
  const showMore=extraKeys.some(key=>filters[key]&&!shortcuts.some(([k,v])=>k===key&&v===filters[key]));
- main.innerHTML='<h1>地点清单</h1><section class="panel list-controls" aria-label="筛选地点">'+
+ main.innerHTML='<h1 class="list-heading">地点清单</h1><section class="panel list-controls" aria-label="筛选地点">'+
   '<div class="list-search">'+field("搜索",input("query",query,'type="search" placeholder="地点、作品、交通或想法"'))+'</div>'+
   '<div class="list-shortcuts" role="group" aria-label="快捷筛选">'+
   shortcuts.map(([, ,label],index)=>'<button type="button" data-shortcut="'+index+'">'+label+'</button>').join("")+
@@ -170,7 +186,9 @@ function results(animate=false){
   const keys=group==="work"?(workValues(item).length?workValues(item):["未关联作品"]):[group?(item[group]||"未定"):""];
   for(const key of keys){if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(item);}
  }
- resultsEl.innerHTML=[...groups].map(([name,entries])=>(name?'<h2 class="group-title">'+esc(name)+'</h2>':'')+'<div class="cards">'+entries.map(listCard).join("")+'</div>').join("");
+ resultsEl.innerHTML=[...groups].map(([name,entries])=>
+  (name?'<h2 class="group-title"><span>'+esc(name)+'</span><small>'+entries.length+' 项</small></h2>':'')+
+  '<div class="cards">'+entries.map(listCard).join("")+'</div>').join("");
 }
 function check(){
  const chosen=items.filter(x=>x.added==="已加入");
