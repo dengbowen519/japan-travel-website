@@ -110,30 +110,257 @@ h3 { margin-bottom: 3px; font-size: 1.3125rem; line-height: 1.28; overflow-wrap:
   border-bottom: 1px solid var(--rule);
 }
 .hero-content { grid-area: copy; }
+.hero-content::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 2px;
+  margin-bottom: 17px;
+  background: var(--accent);
+}
 .hero h1 { margin-bottom: 16px; }
 .hero p { max-width: 26em; margin: 0 0 24px; color: var(--muted); text-wrap: balance; }
 .hero-art {
   grid-area: art;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(7px, 1vw, 12px);
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  box-shadow: 5px 5px 0 #e9ded1, 0 13px 30px #54312716;
+}
+.hero-art figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 35px;
+  padding: 6px 1px 0 4px;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.fuji-motion {
+  gap: 7px;
+  min-height: 40px;
+  padding: 3px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: .8125rem;
+}
+.fuji-motion::before {
+  content: "";
+  width: 9px;
+  height: 10px;
+  border-inline: 2px solid currentColor;
+}
+.hero-art[data-paused] .fuji-motion::before {
+  border: 0;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.fuji-scene {
+  --scene-x: 0px;
+  --scene-y: 0px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  aspect-ratio: 1.85;
-  border: 9px solid var(--sheet);
-  outline: 1px solid var(--line);
+  aspect-ratio: 1.62;
+  background: #9a7992;
+}
+.fuji-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 40px #241f3a45;
+}
+.fuji-sky {
+  position: absolute;
+  inset: -6%;
+  background: linear-gradient(180deg, #3f425e 2%, #716883 25%, #be889a 44%, #f4b89c 60%, #ffdbad 71%);
+  translate: calc(var(--scene-x) * .34) calc(var(--scene-y) * .34);
+}
+.fuji-dawn {
+  position: absolute;
+  inset: -20% -12% 30%;
+  background: radial-gradient(ellipse at 72% 74%, #ffedbd 0%, #ffc68f96 30%, #ff9a8038 55%, transparent 72%);
+  opacity: .78;
+  transform-origin: 71% 73%;
+  animation: fuji-dawn 11s ease-in-out infinite alternate;
+}
+.fuji-sun {
+  position: absolute;
+  left: 70%;
+  top: 27%;
+  width: 12%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff5c9 12%, #ffd694 92%);
+  box-shadow: 0 0 19px 6px #ffd08e9c, 0 0 66px 17px #ff9b7590;
+  translate: calc(var(--scene-x) * .34) calc(var(--scene-y) * .34);
+  animation: fuji-sun 9s ease-in-out infinite alternate;
+}
+.fuji-cloud {
+  position: absolute;
+  left: -12%;
+  top: 13%;
+  width: 72%;
+  height: 17%;
   background:
-    radial-gradient(circle at 76% 32%, #b95646 0 9%, transparent 9.3%),
-    linear-gradient(#e9dfd0, #f5ebdb);
-  box-shadow: 0 3px 9px #3f312114;
+    radial-gradient(ellipse at 72% 34%, #f7bbad86, transparent 58%),
+    radial-gradient(ellipse at 43% 57%, #ffcabeb3, transparent 62%),
+    radial-gradient(ellipse at 25% 64%, #e8a6af67, transparent 59%);
+  mask-image: radial-gradient(ellipse, #000 20%, #000c 45%, transparent 70%);
+  translate: calc(var(--scene-x) * -.64) calc(var(--scene-y) * .55);
+  animation: fuji-cloud 19s ease-in-out -5s infinite alternate;
 }
-.hero-art::before, .hero-art::after { content: ""; position: absolute; inset: 0; }
-.hero-art::before {
-  background: linear-gradient(155deg, #828e99, #495662);
-  clip-path: polygon(0 78%, 16% 72%, 29% 60%, 42% 36%, 47% 31%, 54% 32%, 71% 60%, 86% 69%, 100% 76%, 100% 100%, 0 100%);
+.fuji-cloud-low {
+  left: 54%;
+  top: 34%;
+  width: 69%;
+  height: 13%;
+  animation-duration: 14s;
+  animation-delay: -6s;
+  animation-direction: alternate-reverse;
 }
-.hero-art::after {
-  background: linear-gradient(to bottom, #fff8eb 35%, #ddd3c3);
-  clip-path: polygon(33% 54%, 42% 36%, 47% 31%, 54% 32%, 62% 46%, 55% 43%, 52% 47%, 48% 40%, 44% 49%, 41% 45%);
+.fuji-flock { position: absolute; inset: 0; animation: fuji-fly 24s linear -7s infinite; }
+.fuji-flock i { position: absolute; top: 30%; left: 0; width: 11px; height: 4px; animation: fuji-wings .66s ease-in-out infinite alternate; }
+.fuji-flock i:nth-child(2) { top: 34%; left: 5%; scale: .72; animation-delay: -.33s; }
+.fuji-flock i:nth-child(3) { top: 24%; left: 9%; scale: .83; animation-delay: -.15s; }
+.fuji-flock i::before, .fuji-flock i::after {
+  content: "";
+  position: absolute;
+  width: 56%;
+  height: 100%;
+  border: 0 solid #403043;
+  border-top-width: 1.25px;
+  border-radius: 50% 60% 0 0;
 }
+.fuji-flock i::before { left: 0; rotate: 18deg; }
+.fuji-flock i::after { right: 0; rotate: -19deg; }
+.fuji-ranges, .fuji-mountain, .fuji-peak, .fuji-face, .fuji-snow { position: absolute; inset: 0; }
+.fuji-ranges { translate: calc(var(--scene-x) * .52) calc(var(--scene-y) * .17); }
+.fuji-ranges::before, .fuji-ranges::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5%;
+}
+.fuji-ranges::before {
+  background: linear-gradient(150deg, #796482, #d59a9a);
+  clip-path: polygon(0 54%, 8% 52%, 15% 57%, 22% 55%, 30% 59%, 37% 56%, 50% 62%, 62% 55%, 71% 59%, 79% 52%, 88% 54%, 94% 49%, 100% 51%, 100% 68%, 0 68%);
+}
+.fuji-ranges::after {
+  background: linear-gradient(167deg, #7a687b 20%, #494b69 57%, #777288 71%);
+  clip-path: polygon(0 60%, 10% 57%, 17% 61%, 26% 59%, 38% 62%, 58% 63%, 73% 59%, 81% 61%, 90% 56%, 100% 59%, 100% 69%, 0 69%);
+}
+.fuji-mountain { translate: calc(var(--scene-x) * .68) calc(var(--scene-y) * .21); }
+.fuji-peak {
+  background:
+    radial-gradient(ellipse at 69% 49%, #af8998 0%, transparent 31%),
+    linear-gradient(152deg, #8b839a 24%, #575872 42%, #363e59 59%, #5a5975 77%);
+  clip-path: polygon(1% 66%, 13% 63%, 24% 57%, 32% 48%, 38% 39%, 43% 29%, 47% 27%, 53% 28%, 57% 32%, 64% 44%, 72% 53%, 82% 60%, 97% 66%, 97% 68%, 1% 68%);
+}
+.fuji-face {
+  background: linear-gradient(158deg, #53536d, #353b56 58%, #6c617e 77%);
+  clip-path: polygon(13% 63%, 31% 55%, 36% 49%, 41% 40%, 47% 34%, 50% 28%, 52% 29%, 50% 39%, 54% 44%, 51% 51%, 58% 56%, 64% 61%, 78% 67%, 7% 67%);
+}
+.fuji-snow {
+  background: linear-gradient(125deg, #9ca5be 37%, #dbd3dd 46%, #ffe0c8 54%, #d6aac0 64%, #908aaa 71%);
+  clip-path: polygon(32% 48%, 38% 39%, 43% 29%, 47% 27%, 53% 28%, 57% 32%, 64% 44%, 66% 48%, 60% 45%, 56% 48%, 52% 42%, 50% 43%, 48% 40%, 44% 48%, 42% 44%, 37% 48%, 38% 43%);
+}
+.fuji-lake {
+  position: absolute;
+  inset: 65% 0 0;
+  background: linear-gradient(180deg, #9f8394 3%, #ad8495 26%, #806982 55%, #463e62 96%);
+}
+.fuji-reflection {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(65% 0 0);
+  opacity: .63;
+  mask-image: linear-gradient(#000 65%, #000a 86%, transparent 100%);
+}
+.fuji-reflection .fuji-mountain {
+  transform: scaleY(-.70);
+  transform-origin: 50% 65%;
+  filter: blur(1.1px);
+}
+.fuji-sheen {
+  position: absolute;
+  inset: 65% -3% -10% 51%;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 6px, #fff0cb9c 7px 8px, transparent 9px 14px),
+    radial-gradient(ellipse at 49% 13%, #ffc78bde, transparent 72%);
+  mask-image: radial-gradient(ellipse 44% 91% at 49% 12%, #000 4%, #000d 37%, #0005 62%, transparent 100%);
+  transform-origin: 49% 0;
+  animation: fuji-ripples 5s ease-in-out infinite alternate;
+}
+.fuji-waterlines {
+  position: absolute;
+  inset: 66% -8% 0;
+  background: repeating-linear-gradient(179deg, transparent 0 8px, #fcd2c35c 9px, transparent 10px 17px, #fca3a84d 18px 19px, transparent 20px 25px);
+  mask-image: linear-gradient(90deg, #0005 2%, #000d 39%, #0004 53%, #000b 76%, transparent);
+  animation: fuji-water 8s ease-in-out -2s infinite alternate;
+}
+.fuji-mist {
+  position: absolute;
+  left: -35%;
+  top: 55%;
+  width: 165%;
+  height: 24%;
+  background:
+    radial-gradient(ellipse at 35% 52%, #f5d4d8be 0%, #ffe2d67e 21%, transparent 54%),
+    radial-gradient(ellipse at 69% 50%, #ffd2b8ba 0%, transparent 49%);
+  animation: fuji-mist 10s ease-in-out -3s infinite alternate;
+}
+.fuji-foreshore {
+  position: absolute;
+  inset: 0 -8% -4%;
+  translate: calc(var(--scene-x) * -1.22) calc(var(--scene-y) * -.85);
+}
+.fuji-foreshore::before, .fuji-foreshore::after { content: ""; position: absolute; inset: 0; }
+.fuji-foreshore::before {
+  background: linear-gradient(5deg, #251f36 5%, #433749 29%, #857089 44%);
+  clip-path: polygon(0 82%, 6% 84%, 9% 86%, 14% 87%, 19% 91%, 24% 92%, 32% 96%, 42% 98%, 51% 100%, 0 100%, 0 82%, 100% 83%, 100% 100%, 65% 100%, 74% 96%, 80% 94%, 86% 90%, 92% 89%, 96% 85%, 100% 83%);
+}
+.fuji-foreshore::after {
+  background: linear-gradient(#6e5266, #30263d 84%);
+  clip-path: polygon(6% 92%, 5% 82%, 6% 84%, 7% 91%, 8% 77%, 9% 79%, 9% 90%, 11% 83%, 11% 87%, 12% 87%, 13% 78%, 14% 80%, 13% 92%, 17% 87%, 16% 93%, 23% 94%, 26% 100%, 3% 100%, 6% 92%, 93% 90%, 96% 80%, 97% 81%, 96% 91%, 98% 84%, 99% 83%, 98% 95%, 100% 89%, 100% 100%, 84% 100%, 93% 90%);
+}
+@keyframes fuji-dawn {
+  from { opacity: .48; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1.18); }
+}
+@keyframes fuji-sun {
+  from { transform: translateY(5px) scale(.94); opacity: .86; }
+  to { transform: translateY(-10px) scale(1.05); opacity: 1; }
+}
+@keyframes fuji-cloud {
+  from { transform: translateX(-25%) scale(.96); opacity: .44; }
+  to { transform: translateX(31%) scale(1.16); opacity: .84; }
+}
+@keyframes fuji-fly {
+  from { transform: translate(-18%, 7%); }
+  to { transform: translate(110%, -13%); }
+}
+@keyframes fuji-wings {
+  from { transform: scaleY(.4) rotate(-6deg); }
+  to { transform: scaleY(1.22) rotate(5deg); }
+}
+@keyframes fuji-mist {
+  from { transform: translateX(-18%) scaleY(.62); opacity: .42; }
+  to { transform: translateX(21%) scaleY(1.12); opacity: .83; }
+}
+@keyframes fuji-ripples {
+  0%, 27% { transform: scaleX(.70) translateY(-2%); opacity: .39; }
+  65% { opacity: .86; }
+  100% { transform: scaleX(1.31) translateY(3%); opacity: .59; }
+}
+@keyframes fuji-water {
+  from { transform: translateX(-7%) scaleY(1.06); opacity: .46; }
+  to { transform: translateX(7%) translateY(3%); opacity: .78; }
+}
+.hero-art[data-paused] .fuji-scene * { animation-play-state: paused; }
 
 .stats, .regions, .cards { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stats { margin: 0 0 clamp(30px, 4vw, 54px); gap: 0; border-bottom: 1px solid var(--line); }
@@ -199,6 +426,7 @@ h3 { margin-bottom: 3px; font-size: 1.3125rem; line-height: 1.28; overflow-wrap:
 }
 .photo-cover {
   display: block;
+  position: relative;
   overflow: hidden;
   aspect-ratio: 1.05;
   border: 3px solid var(--sheet);
@@ -368,4 +596,65 @@ dialog::backdrop { background: #29201cc4; }
 
 @media (forced-colors: active) {
   select { appearance: auto; background-image: none; padding-right: 10px; }
+}
+
+@keyframes notebook-enter {
+  from { opacity: .1; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes photo-enter {
+  from { opacity: 0; transform: translateY(24px) scale(.965) rotate(-1.5deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+@keyframes card-enter {
+  from { opacity: .25; transform: translateY(16px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dialog-enter {
+  from { opacity: .12; transform: translateY(20px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > h1, .hero-content { animation: notebook-enter .56s cubic-bezier(.18, .72, .25, 1) both; }
+  .hero-art { animation: photo-enter .78s cubic-bezier(.19, .77, .23, 1) .085s both; }
+  .list-controls, main > .sub, main > .stats, main > #results, main > .check-panel {
+    animation: notebook-enter .62s cubic-bezier(.18, .72, .25, 1) .06s both;
+  }
+  main > #results, main > .check-panel:nth-of-type(n+2) { animation-delay: .13s; }
+  .results-motion > .cards > .card, .results-motion > .empty {
+    animation: card-enter .44s cubic-bezier(.18, .72, .25, 1) both;
+  }
+  .results-motion .card:nth-child(3n+2) { animation-delay: .055s; }
+  .results-motion .card:nth-child(3n+3) { animation-delay: .11s; }
+  .photo-card-details[open] .photo-card-notes { animation: card-enter .28s ease-out both; }
+  dialog[open] { animation: dialog-enter .38s cubic-bezier(.16, .78, .24, 1) both; }
+  dialog[open]::backdrop { animation: backdrop-enter .26s ease-out both; }
+  .fuji-sky, .fuji-sun, .fuji-cloud, .fuji-ranges, .fuji-mountain, .fuji-foreshore {
+    transition: translate .58s cubic-bezier(.2, .72, .23, 1);
+  }
+  .top nav a, .list-shortcuts button { transition: color .22s, border-color .22s, background-color .22s; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card { transition: translate .28s, border-color .28s, box-shadow .28s; }
+  .card:hover, .card:focus-within {
+    translate: 0 -4px;
+    border-color: #cba89a;
+    box-shadow: 0 10px 21px #46302213;
+  }
+  .photo-cover img { transition: scale .58s cubic-bezier(.2, .7, .24, 1), filter .4s; }
+  .photo-cover:hover img, .photo-cover:focus-visible img { scale: 1.11; }
+  .add, .hero .button { transition: translate .22s, box-shadow .22s, background-color .22s, border-color .22s; }
+  .add:hover, .hero .button:hover { translate: 0 -2px; box-shadow: 0 4px 0 #e6c8ba; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuji-scene { --scene-x: 0px !important; --scene-y: 0px !important; }
+  .fuji-scene * { animation: none; }
+  .fuji-flock, .fuji-motion { display: none; }
 }

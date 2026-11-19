@@ -18,6 +18,8 @@ const defaults={name:"",region:"地区待确认",season:"未定",type:"其他",w
 const workValues=(item)=>item.work.split(/[、，,]/).map(x=>x.trim()).filter(Boolean);
 let items=[], plan={}, active=null, ready=false, working=false, checkWorking=false, toastTimer;
 let filters={}, query="", group="region";
+let scenePaused=false;
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function notify(message){
  const el=$("toast"); el.textContent=message; el.hidden=false;
  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el.hidden=true;},3200);
@@ -70,11 +72,47 @@ function listCard(item){
 function card(item){
  return '<article class="card"><p class="meta">'+esc(item.region)+' · '+esc(item.type)+(item.season!=="未定"?' · '+esc(item.season):'')+'</p><h3>'+esc(item.name)+'</h3><div class="chips">'+chip(item.priority)+chip(item.added)+(item.confirm==="待确认"?chip(item.confirm,true):'')+workValues(item).map(x=>chip(x)).join("")+'</div>'+(item.note?'<p>'+esc(item.note)+'</p>':'')+'<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+(item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+'<div class="card-foot"><span class="meta">'+(item.ticketDone?'票务已核对':'')+(item.ticketDone&&item.routeDone?' · ':'')+(item.routeDone?'交通已核对':'')+'</span>'+button(item.id)+'</div></article>';
 }
+const fujiMountain=`<div class="fuji-mountain"><span class="fuji-peak"></span><span class="fuji-face"></span><span class="fuji-snow"></span></div>`;
+const fujiArtwork=`<figure class="hero-art">
+ <div class="fuji-scene" aria-hidden="true">
+  <div class="fuji-sky"></div><div class="fuji-dawn"></div><div class="fuji-sun"></div>
+  <div class="fuji-cloud fuji-cloud-high"></div><div class="fuji-cloud fuji-cloud-low"></div>
+  <div class="fuji-flock"><i></i><i></i><i></i></div>
+  <div class="fuji-ranges"></div>${fujiMountain}
+  <div class="fuji-lake"></div><div class="fuji-reflection">${fujiMountain}</div>
+  <div class="fuji-sheen"></div><div class="fuji-waterlines"></div>
+  <div class="fuji-mist"></div><div class="fuji-foreshore"></div>
+ </div>
+ <figcaption><span>富士山 · 日出</span><button type="button" class="fuji-motion" aria-label="暂停富士山动效">暂停</button></figcaption>
+</figure>`;
+function setUpFuji(){
+ const artwork=main.querySelector(".hero-art");
+ const scene=artwork.querySelector(".fuji-scene");
+ const toggle=artwork.querySelector(".fuji-motion");
+ function syncMotion(){
+  artwork.toggleAttribute("data-paused",scenePaused);
+  toggle.textContent=scenePaused?"播放":"暂停";
+  toggle.setAttribute("aria-label",scenePaused?"播放富士山动效":"暂停富士山动效");
+ }
+ syncMotion();
+ toggle.addEventListener("click",()=>{scenePaused=!scenePaused;syncMotion();});
+ scene.addEventListener("pointermove",event=>{
+  if(event.pointerType==="touch"||reducedMotion.matches||scenePaused)return;
+  const bounds=scene.getBoundingClientRect();
+  scene.style.setProperty("--scene-x",((event.clientX-bounds.left)/bounds.width-.5)*28+"px");
+  scene.style.setProperty("--scene-y",((event.clientY-bounds.top)/bounds.height-.5)*14+"px");
+ });
+ scene.addEventListener("pointerleave",()=>{
+  scene.style.removeProperty("--scene-x");
+  scene.style.removeProperty("--scene-y");
+ });
+}
 function overview(){
  const metrics=[["全部地点",items.length,"",""],["已加入",items.filter(x=>x.added==="已加入").length,"added","已加入"],["优先考虑",items.filter(x=>x.priority==="优先").length,"priority","优先"],["地点待确认",items.filter(x=>x.confirm==="待确认").length,"confirm","待确认"]];
  const areas=[...new Set(["东京","京都","大阪","北海道",...items.map(x=>x.region)])];
  const priorities=items.filter(x=>x.priority==="优先");
- main.innerHTML='<section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-content"><h1>日本旅行清单</h1><p>从东京开始。把想去的地点、作品里的场景和想看的季节慢慢记下来。</p>'+scoped("","","浏览地点清单","button")+'</div></section><div class="stats">'+metrics.map(([label,n,key,value])=>scoped(key,value,'<span>'+label+'</span><strong>'+n+'</strong>',"metric")).join("")+'</div><div class="section-title"><h2>按地区查看</h2></div><div class="regions">'+areas.map(x=>scoped("region",x,'<strong>'+esc(x)+'</strong><span>'+items.filter(i=>inRegion(i,x)).length+' 项</span>',"region")).join("")+'</div><div class="section-title"><h2>优先考虑</h2>'+scoped("priority","优先","查看全部")+'</div><div class="cards">'+(priorities.map(card).join("")||'<p class="help">可在地点编辑中设置优先级。</p>')+'</div>';
+ main.innerHTML='<section class="hero"><div class="hero-content"><h1>日本旅行清单</h1><p>从东京开始。把想去的地点、作品里的场景和想看的季节慢慢记下来。</p>'+scoped("","","浏览地点清单","button")+'</div>'+fujiArtwork+'</section><div class="stats">'+metrics.map(([label,n,key,value])=>scoped(key,value,'<span>'+label+'</span><strong>'+n+'</strong>',"metric")).join("")+'</div><div class="section-title"><h2>按地区查看</h2></div><div class="regions">'+areas.map(x=>scoped("region",x,'<strong>'+esc(x)+'</strong><span>'+items.filter(i=>inRegion(i,x)).length+' 项</span>',"region")).join("")+'</div><div class="section-title"><h2>优先考虑</h2>'+scoped("priority","优先","查看全部")+'</div><div class="cards">'+(priorities.map(card).join("")||'<p class="help">可在地点编辑中设置优先级。</p>')+'</div>';
+ setUpFuji();
 }
 function inRegion(item,value){return value==="关西"?["京都","大阪","关西其他"].includes(item.region):item.region===value;}
 function filterValues(key){
@@ -117,20 +155,22 @@ function list(){
  syncShortcuts();
  results();
 }
-function results(){
+function results(animate=false){
+ const resultsEl=$("results");
+ resultsEl.classList.toggle("results-motion",animate);
  const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
  const matched=items.filter(item=>{
   const corpus=Object.values(item).join(" ").toLowerCase();
   return terms.every(x=>corpus.includes(x)) && filterKeys.every(key=>!filters[key] || (key==="work"?workValues(item).includes(filters[key]):key==="region"?inRegion(item,filters[key]):item[key]===filters[key]));
  });
  $("count").textContent=matched.length+" 项地点";
- if(!matched.length){$("results").innerHTML='<p class="empty">没有符合条件的地点。</p>';return;}
+ if(!matched.length){resultsEl.innerHTML='<p class="empty">没有符合条件的地点。</p>';return;}
  const groups=new Map();
  for(const item of matched){
   const keys=group==="work"?(workValues(item).length?workValues(item):["未关联作品"]):[group?(item[group]||"未定"):""];
   for(const key of keys){if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(item);}
  }
- $("results").innerHTML=[...groups].map(([name,entries])=>(name?'<h2 class="group-title">'+esc(name)+'</h2>':'')+'<div class="cards">'+entries.map(listCard).join("")+'</div>').join("");
+ resultsEl.innerHTML=[...groups].map(([name,entries])=>(name?'<h2 class="group-title">'+esc(name)+'</h2>':'')+'<div class="cards">'+entries.map(listCard).join("")+'</div>').join("");
 }
 function check(){
  const chosen=items.filter(x=>x.added==="已加入");
@@ -205,7 +245,7 @@ document.addEventListener("click",event=>{
    main.querySelector('[name="'+statusKey+'"]').value=filters[statusKey];
   }
   syncShortcuts();
-  results();
+  results(true);
  }
  if(target.id==="reset"){filters={};query="";list();$("main").querySelector('[name="query"]').focus();}
  if(target.id==="retry")load();
@@ -222,7 +262,7 @@ main.addEventListener("change",async event=>{
    syncShortcuts();
   }
   else return;
-  results();
+  results(true);
  }
  if(view()==="check"&&el.dataset.check){
   const key=el.dataset.check;
