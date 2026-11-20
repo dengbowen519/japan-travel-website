@@ -47,31 +47,32 @@ const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
  ["动漫游戏取景","anime"],["任天堂","arcade"],["主题乐园","park"]
 ]);
-function cardCover(item,photo){
+function cardCover(item,photo,showDetail=false){
  const url=photo?"/photos/"+photo.file+".webp":"";
  const cover=photo?
   '<a class="photo-cover" href="'+url+'" target="_blank" rel="noopener" aria-label="打开照片：'+esc(photo.caption)+'">'+
   '<img src="'+url+'" alt="'+esc(photo.caption)+'" width="108" height="104" loading="lazy" decoding="async"></a>':
   '<div class="card-poster" aria-hidden="true"></div>';
- return '<div class="card-cover">'+cover+(item.type?'<span class="cover-category">'+esc(item.type)+'</span>':"")+'</div>';
+ const category=item.type?'<span class="cover-category">'+esc(item.type)+'</span>':"";
+ const action=showDetail?'<button type="button" class="cover-detail" data-detail="'+esc(item.id)+
+  '" aria-haspopup="dialog" aria-label="地点详情：'+esc(item.name)+'">地点详情</button>':"";
+ return '<div class="card-cover">'+cover+category+action+'</div>';
 }
 function theme(item){return cardThemes.get(item.type)||"other";}
 function workChips(item){return workValues(item).map(value=>chip(value,"work")).join("");}
 function placeCard(item,photo,status,content){
  const season=item.season!=="未定"?" · "+esc(item.season):"";
  const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
- return '<article class="card'+(photo?' photo-card':'')+'" data-card-theme="'+theme(item)+'" data-place-id="'+esc(item.id)+'">'+cardCover(item,photo)+
+ return '<article class="card'+(photo?' photo-card':'')+'" data-card-theme="'+theme(item)+'" data-place-id="'+esc(item.id)+'">'+cardCover(item,photo,true)+
   '<div class="card-body"><div class="card-heading"><p class="meta">'+esc(item.region)+season+
   '</p><h3>'+esc(item.name)+'</h3></div><div class="chips">'+status+workChips(item)+
-  '</div>'+content+'<div class="card-foot"><span class="meta">'+checks+'</span><div class="card-actions">'+
-  '<button type="button" class="card-detail-action" data-detail="'+esc(item.id)+'" aria-haspopup="dialog">查看地点</button>'+
-  button(item.id)+'</div></div></div></article>';
+  '</div>'+content+'<div class="card-foot"><span class="meta">'+checks+'</span>'+button(item.id)+'</div></div></article>';
 }
 function sampleCard(item,photo){
  const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
  const status=chip(item.added,item.added==="已加入"?"added":"")+
   chip("地点"+item.confirm,item.confirm==="待确认"?"pending":"")+(item.priority==="优先"?chip("优先","priority"):"");
- const details='<details class="photo-card-details"><summary>地点详情</summary><div class="photo-card-notes">'+
+ const details='<details class="photo-card-details"><summary>照片与行程备注</summary><div class="photo-card-notes">'+
   (item.note?'<p>'+esc(item.note)+'</p>':'')+
   '<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
   (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+
