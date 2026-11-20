@@ -281,3 +281,5 @@ export function placeArt() {
       ["/illustrations/places/" + scene + "-" + ["distance","subject","near"][layer] + ".svg", source])
   ));
 }
+
+export { glow, linear, rng, svg };

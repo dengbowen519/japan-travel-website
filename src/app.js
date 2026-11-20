@@ -38,18 +38,19 @@ function input(name,value,extra=""){return '<input name="'+name+'" value="'+esc(
 function chip(value,tone=""){return '<span class="chip'+(tone?' '+tone:'')+'">'+esc(value)+'</span>';}
 function button(id,label="编辑"){return '<button type="button" data-edit="'+esc(id)+'">'+label+'</button>';}
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
-const samplePhotos={
- "wish-1":{file:"skytree",caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"},
- "wish-6":{file:"shibuya-escalator",caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"},
- "wish-15":{file:"rurikoin",caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}
-};
+const referencePhotos=new Map([
+ ["wish-1",{file:"skytree",scene:"skytree-deck",match:/晴空塔|天空塔|skytree/i,caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"}],
+ ["wish-6",{file:"shibuya-escalator",scene:"shibuya-flight",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
+ ["wish-15",{file:"rurikoin",scene:"rurikoin-window",match:/[琉瑠]璃光院|rurik[oō]-?in/i,caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}]
+]);
+const coverLayers=["distance","subject","near"];
 const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
  ["动漫游戏取景","anime"],["任天堂","arcade"],["主题乐园","park"]
 ]);
 const placeScenes=new Map([
  ["wish-2",["tokyo-tower",/东京塔|東京タワー|tokyo tower/i]],
- ["wish-3",["akihabara",/秋[叶葉]原|akihabara/i]],
+ ["wish-3",["akihabara-radio",/秋[叶葉]原|akihabara/i]],
  ["wish-4",["kabukicho",/歌舞伎町|kabukich[oō]/i]],
  ["wish-10",["meiji",/明治神宫|明治神宮|meiji/i]],
  ["wish-11",["fushimi",/伏见稻荷|伏見稲荷|fushimi/i]],
@@ -64,21 +65,14 @@ function placeScene(item){
  return entry&&entry[1].test(item.name)?entry[0]:(cardThemes.get(item.type)||"other");
 }
 function placePhoto(item){
- if(!Object.hasOwn(samplePhotos,item.id))return null;
- const photo=samplePhotos[item.id];
- const matches = item.id==="wish-1" ? /晴空塔|天空塔|skytree/i.test(item.name) :
-  item.id==="wish-6" ? /(?:涩谷|渋谷).*sky|shibuya\s*sky/i.test(item.name) :
-  /[琉瑠]璃光院|rurik[oō]-?in/i.test(item.name);
- return photo && matches ? photo : null;
+ const photo=referencePhotos.get(item.id);
+ return photo?.match.test(item.name)?photo:null;
 }
 function cardCover(item,loading="lazy"){
- const photo=placePhoto(item);
- const scene=photo?.file||placeScene(item);
- const image=(layer,src,alt="")=>'<img class="cover-layer cover-'+layer+'" src="'+src+'" alt="'+esc(alt)+'" loading="'+loading+'" decoding="async">';
- const layers=photo
-  ? image("subject","/photos/"+photo.file+".webp",photo.caption)
-  : ["distance","subject","near"].map(layer=>image(layer,"/illustrations/places/"+scene+"-"+layer+".svg")).join("");
- return '<div class="card-cover" data-scene="'+scene+'"'+(photo?' data-photo':'')+'>'+
+ const scene=placePhoto(item)?.scene||placeScene(item);
+ const layers=coverLayers.map(layer=>'<img class="cover-layer cover-'+layer+'" src="/illustrations/places/'+
+  scene+'-'+layer+'.svg" alt="" loading="'+loading+'" decoding="async">').join("");
+ return '<div class="card-cover" data-scene="'+scene+'">'+
   '<div class="cover-scene">'+layers+'<span class="cover-light" aria-hidden="true"></span></div></div>';
 }
 function workChips(item){return workValues(item).map(value=>chip(value,"work")).join("");}

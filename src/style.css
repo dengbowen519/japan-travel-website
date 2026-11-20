@@ -434,11 +434,10 @@ main :where(.meta, .count, .help):not(.card *) { color: var(--ui-muted); }
 .cover-light {
   background: linear-gradient(180deg, #ffffff0b, transparent 22%, transparent 62%, #111b2a29);
 }
-[data-photo] .cover-subject { object-position: var(--photo-focus, center); }
-[data-scene="skytree"] { --photo-focus: 58% 34%; }
-[data-scene="shibuya-escalator"] { --photo-focus: 53% 62%; }
-[data-scene="rurikoin"] { --photo-focus: 49% 49%; }
-[data-scene="akihabara"] { background-color: #414762; }
+[data-scene="skytree-deck"] { background: #789ba5; }
+[data-scene="shibuya-flight"] { background: #9fb7bf; }
+[data-scene="rurikoin-window"] { background: #29352c; }
+[data-scene="akihabara-radio"] { background: #9f9f93; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px 5px; }
 .chip {
