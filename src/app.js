@@ -98,18 +98,11 @@ function card(item){
   (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'');
  return placeCard(item,null,status,notes);
 }
-const fujiMountain=`<div class="fuji-mountain"><span class="fuji-peak"></span><span class="fuji-face"></span><span class="fuji-snow"></span></div>`;
 const fujiArtwork=`<figure class="hero-art">
- <div class="fuji-scene" aria-hidden="true">
-  <div class="fuji-sky"></div><div class="fuji-dawn"></div><div class="fuji-sun"></div>
-  <div class="fuji-cloud fuji-cloud-high"></div><div class="fuji-cloud fuji-cloud-low"></div>
-  <div class="fuji-flock"><i></i><i></i><i></i></div>
-  <div class="fuji-ranges"></div>${fujiMountain}
-  <div class="fuji-lake"></div><div class="fuji-reflection">${fujiMountain}</div>
-  <div class="fuji-sheen"></div><div class="fuji-waterlines"></div>
-  <div class="fuji-mist"></div><div class="fuji-foreshore"></div>
+ <div class="fuji-scene" role="img" aria-label="葛饰北斋的版画《神奈川冲浪里》，巨浪、船只和远处的富士山">
+  <div class="fuji-print"></div><div class="fuji-light"></div><div class="fuji-mist"></div>
  </div>
- <figcaption><span>富士山 · 日出</span><button type="button" class="fuji-motion" aria-label="暂停富士山动效">暂停</button></figcaption>
+ <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">葛饰北斋 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停版画动效">暂停</button></figcaption>
 </figure>`;
 function setUpFuji(){
  const artwork=main.querySelector(".hero-art");
@@ -118,15 +111,15 @@ function setUpFuji(){
  function syncMotion(){
   artwork.toggleAttribute("data-paused",scenePaused);
   toggle.textContent=scenePaused?"播放":"暂停";
-  toggle.setAttribute("aria-label",scenePaused?"播放富士山动效":"暂停富士山动效");
+  toggle.setAttribute("aria-label",scenePaused?"播放版画动效":"暂停版画动效");
  }
  syncMotion();
  toggle.addEventListener("click",()=>{scenePaused=!scenePaused;syncMotion();});
  scene.addEventListener("pointermove",event=>{
   if(event.pointerType==="touch"||reducedMotion.matches||scenePaused)return;
   const bounds=scene.getBoundingClientRect();
-  scene.style.setProperty("--scene-x",((event.clientX-bounds.left)/bounds.width-.5)*28+"px");
-  scene.style.setProperty("--scene-y",((event.clientY-bounds.top)/bounds.height-.5)*14+"px");
+  scene.style.setProperty("--scene-x",((event.clientX-bounds.left)/bounds.width-.5)*12+"px");
+  scene.style.setProperty("--scene-y",((event.clientY-bounds.top)/bounds.height-.5)*8+"px");
  });
  scene.addEventListener("pointerleave",()=>{
   scene.style.removeProperty("--scene-x");
