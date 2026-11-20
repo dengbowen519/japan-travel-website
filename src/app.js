@@ -47,79 +47,51 @@ const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
  ["动漫游戏取景","anime"],["任天堂","arcade"],["主题乐园","park"]
 ]);
-const placeIllustrations=new Map([
- ["wish-1",["skytree",/晴空塔|天空塔|skytree/i]],
+const placeScenes=new Map([
+ ["wish-2",["tokyo-tower",/东京塔|東京タワー|tokyo tower/i]],
  ["wish-3",["akihabara",/秋[叶葉]原|akihabara/i]],
- ["wish-6",["shibuya-sky",/(?:涩谷|渋谷).*sky|shibuya\s*sky/i]],
- ["wish-15",["rurikoin",/[琉瑠]璃光院|rurik[oō]-?in/i]]
+ ["wish-4",["kabukicho",/歌舞伎町|kabukich[oō]/i]],
+ ["wish-10",["meiji",/明治神宫|明治神宮|meiji/i]],
+ ["wish-11",["fushimi",/伏见稻荷|伏見稲荷|fushimi/i]],
+ ["wish-12",["bamboo",/[岚嵐]山|arashiyama/i]],
+ ["wish-13",["kinkaku",/金[阁閣]寺|kinkaku/i]],
+ ["wish-14",["kiyomizu",/清水寺|kiyomizu/i]],
+ ["wish-21",["sakura",/[樱桜]花|sakura/i]],
+ ["wish-22",["snow",/北海道.*雪|hokkaido.*snow/i]]
 ]);
-function placeIllustration(item){
- const entry=placeIllustrations.get(item.id);
- return entry&&entry[1].test(item.name)?entry[0]:"";
+function placeScene(item){
+ const entry=placeScenes.get(item.id);
+ return entry&&entry[1].test(item.name)?entry[0]:(cardThemes.get(item.type)||"other");
 }
-function detailButton(item,classes=""){
- return '<button type="button" class="'+classes+'" data-detail="'+esc(item.id)+
-  '" aria-haspopup="dialog" aria-label="地点详情：'+esc(item.name)+'">地点详情</button>';
+function placePhoto(item){
+ if(!Object.hasOwn(samplePhotos,item.id))return null;
+ const photo=samplePhotos[item.id];
+ const matches = item.id==="wish-1" ? /晴空塔|天空塔|skytree/i.test(item.name) :
+  item.id==="wish-6" ? /(?:涩谷|渋谷).*sky|shibuya\s*sky/i.test(item.name) :
+  /[琉瑠]璃光院|rurik[oō]-?in/i.test(item.name);
+ return photo && matches ? photo : null;
 }
-function cardCover(item,photo,illustration,showDetail=false){
- const url=photo?"/photos/"+photo.file+".webp":"";
- const cover=illustration?
-  '<div class="card-illustration"><img src="/illustrations/'+illustration+'.svg" alt="" width="640" height="320" decoding="async"></div>':
-  photo?
-  '<a class="photo-cover" href="'+url+'" target="_blank" rel="noopener" aria-label="打开照片：'+esc(photo.caption)+'">'+
-  '<img src="'+url+'" alt="'+esc(photo.caption)+'" width="108" height="104" loading="lazy" decoding="async"></a>':
-  '<div class="card-poster" aria-hidden="true"></div>';
- const category=item.type&&!illustration?'<span class="cover-category">'+esc(item.type)+'</span>':"";
- const action=showDetail&&!illustration?detailButton(item,"cover-detail"):"";
- return '<div class="card-cover">'+cover+category+action+'</div>';
+function cardCover(item,loading="lazy"){
+ const photo=placePhoto(item);
+ const scene=photo?.file||placeScene(item);
+ const image=(layer,src,alt="")=>'<img class="cover-layer cover-'+layer+'" src="'+src+'" alt="'+esc(alt)+'" loading="'+loading+'" decoding="async">';
+ const layers=photo
+  ? image("subject","/photos/"+photo.file+".webp",photo.caption)
+  : ["distance","subject","near"].map(layer=>image(layer,"/illustrations/places/"+scene+"-"+layer+".svg")).join("");
+ return '<div class="card-cover" data-scene="'+scene+'"'+(photo?' data-photo':'')+'>'+
+  '<div class="cover-scene">'+layers+'<span class="cover-light" aria-hidden="true"></span></div></div>';
 }
-function theme(item){return cardThemes.get(item.type)||"other";}
 function workChips(item){return workValues(item).map(value=>chip(value,"work")).join("");}
-function placeCard(item,photo,status,content,illustration=""){
- const season=item.season!=="未定"?" · "+esc(item.season):"";
- const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
- const art=illustration?' data-illustration="'+illustration+'"':"";
- const kind=illustration&&item.type?' · '+esc(item.type):"";
- return '<article class="card'+(photo?' photo-card':'')+'" data-card-theme="'+theme(item)+'" data-place-id="'+esc(item.id)+'"'+art+'>'+cardCover(item,photo,illustration,true)+
-  '<div class="card-body"><div class="card-heading"><p class="meta">'+esc(item.region)+season+
-  kind+'</p><h3>'+esc(item.name)+'</h3></div><div class="chips">'+status+workChips(item)+
-  '</div>'+content+'<div class="card-foot"><span class="meta">'+checks+'</span>'+
-  (illustration?detailButton(item,"card-detail"):"")+button(item.id)+'</div></div></article>';
+function card(item){
+ const location=[item.region,item.type].filter(Boolean).join(" · ");
+ return '<article class="card" data-place-id="'+esc(item.id)+'"><div class="card-surface">'+cardCover(item)+
+  '<div class="card-body"><div class="card-heading"><p class="card-meta">'+esc(location)+'</p><h3>'+esc(item.name)+'</h3></div>'+
+  '<div class="card-actions"><button type="button" class="card-detail" data-detail="'+esc(item.id)+
+  '" aria-haspopup="dialog" aria-label="地点详情：'+esc(item.name)+'">详情</button>'+button(item.id)+'</div></div></div></article>';
 }
 function photoCredit(photo){
  const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
  return '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/'+(photo.licensePath||"by-sa/4.0")+'/" target="_blank" rel="noopener">CC '+(photo.license||"BY-SA 4.0")+'</a>（缩放并转为 WebP）</p>';
-}
-function sampleCard(item,photo){
- const status=chip(item.added,item.added==="已加入"?"added":"")+
-  chip("地点"+item.confirm,item.confirm==="待确认"?"pending":"")+(item.priority==="优先"?chip("优先","priority"):"");
- const details='<details class="photo-card-details"><summary>照片与行程备注</summary><div class="photo-card-notes">'+
-  (item.note?'<p>'+esc(item.note)+'</p>':'')+
-  '<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
-  (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'')+
-  photoCredit(photo)+
-  '</div></details>';
- return placeCard(item,photo,status,details);
-}
-function placePhoto(item){
- const photo=samplePhotos[item.id];
- const matches = item.id==="wish-1" ? /晴空塔|天空塔|skytree/i.test(item.name) :
-  item.id==="wish-6" ? /(?:涩谷|渋谷).*sky|shibuya\s*sky/i.test(item.name) :
-  /[琉瑠]璃光院/.test(item.name);
- return photo && matches ? photo : null;
-}
-function listCard(item){
- if(placeIllustration(item))return card(item);
- const photo=placePhoto(item);
- return photo?sampleCard(item,photo):card(item);
-}
-function card(item){
- const illustration=placeIllustration(item);
- const status=chip(item.priority,item.priority==="优先"?"priority":"")+chip(item.added,item.added==="已加入"?"added":"")+
-  (item.confirm==="待确认"?chip(item.confirm,"pending"):"");
- const notes=(item.note?'<p>'+esc(item.note)+'</p>':'')+'<p>'+esc(item.trip)+' · '+esc(item.ticket)+'</p>'+
-  (item.transport?'<p>交通 · '+esc(item.transport)+'</p>':'');
- return placeCard(item,null,status,notes,illustration);
 }
 const fujiArtwork=`<figure class="hero-art">
  <div class="fuji-scene" role="img" aria-label="葛饰北斋的版画《神奈川冲浪里》，巨浪、船只和远处的富士山">
@@ -199,6 +171,7 @@ function list(animate=false){
 }
 function results(animate=false){
  const resultsEl=$("results");
+ resetCardMotion();
  const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
  const matched=items.filter(item=>{
   const corpus=Object.values(item).join(" ").toLowerCase();
@@ -214,7 +187,7 @@ function results(animate=false){
  }
  resultsEl.innerHTML=[...groups].map(([name,entries])=>
   (name?'<h2 class="group-title"><span>'+esc(name)+'</span><small>'+entries.length+' 项</small></h2>':'')+
-  '<div class="cards">'+entries.map(listCard).join("")+'</div>').join("");
+  '<div class="cards">'+entries.map(card).join("")+'</div>').join("");
 }
 function check(){
  const chosen=items.filter(x=>x.added==="已加入");
@@ -227,10 +200,47 @@ function render(animate=false){
  const current=view();
  document.querySelectorAll("[data-view]").forEach(el=>el.dataset.view===current?el.setAttribute("aria-current","page"):el.removeAttribute("aria-current"));
  if(!ready)return;
+ resetCardMotion();
  ({overview,list,check})[current]();
  if(animate)enterSurface(main,"view");
 }
 let panel=null;
+const finePointer=matchMedia("(hover: hover) and (pointer: fine)");
+let pointedCard=null, pointerFrame=0, pointerPosition=null;
+function resetCardMotion(){
+ if(pointerFrame)cancelAnimationFrame(pointerFrame);
+ pointerFrame=0;
+ if(!pointedCard)return;
+ pointedCard.removeAttribute("data-pointed");
+ for(const key of ["--aim-x","--aim-y","--light-x","--light-y"])pointedCard.style.removeProperty(key);
+ pointedCard=null;
+}
+main.addEventListener("pointermove",event=>{
+ if(reducedMotion.matches||!finePointer.matches||event.pointerType==="touch")return;
+ const card=event.target.closest(".card");
+ if(card!==pointedCard)resetCardMotion();
+ if(!card)return;
+ pointedCard=card;
+ pointerPosition={x:event.clientX,y:event.clientY};
+ if(pointerFrame)return;
+ pointerFrame=requestAnimationFrame(()=>{
+  pointerFrame=0;
+  const rect=card.getBoundingClientRect();
+  const clamp=value=>Math.min(1,Math.max(0,value));
+  const x=clamp((pointerPosition.x-rect.left)/rect.width);
+  const y=clamp((pointerPosition.y-rect.top)/rect.height);
+  card.style.setProperty("--aim-x",(2*x-1).toFixed(3));
+  card.style.setProperty("--aim-y",(2*y-1).toFixed(3));
+  card.style.setProperty("--light-x",(100*x).toFixed(1)+"%");
+  card.style.setProperty("--light-y",(100*y).toFixed(1)+"%");
+  card.setAttribute("data-pointed","");
+ });
+});
+main.addEventListener("pointerout",event=>{
+ if(pointedCard&&(!event.relatedTarget||!pointedCard.contains(event.relatedTarget)))resetCardMotion();
+});
+main.addEventListener("pointercancel",resetCardMotion);
+finePointer.addEventListener?.("change",resetCardMotion);
 const panelEase="cubic-bezier(.2,.73,.24,1)";
 function motionValue(name,fallback){
  const value=Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -279,23 +289,17 @@ function flightMotion(state,from,to,duration,closing=false,startZoom){
  const flight=document.createElement("div");
  const cover=state.cover.cloneNode(true);
  flight.className="cover-flight";
- flight.dataset.cardTheme=state.cover.parentElement.dataset.cardTheme;
- const illustration=state.cover.parentElement.dataset.illustration;
- if(illustration)flight.dataset.illustration=illustration;
- flight.classList.toggle("photo-card",state.cover.parentElement.classList.contains("photo-card"));
  flight.inert=true;
  flight.setAttribute("aria-hidden","true");
- const image=cover.querySelector("img");
- if(image)image.loading="eager";
  flight.append(cover);
  state.dialog.append(flight);
  state.flight=flight;
  state.cover.style.visibility="hidden";
- const scale="scale("+motionValue("--cover-zoom",1.055)+")";
- const cardRadius=illustration?"8px":"14px";
+ const scale="scale("+motionValue("--cover-zoom",1.025)+")";
+ const cardRadius=getComputedStyle(state.origin).borderTopLeftRadius;
  const fromRadius=closing?"6px":cardRadius;
  const toRadius=closing?cardRadius:"6px";
- play(state,image||cover.querySelector(".card-poster"),[
+ play(state,cover.querySelector(".cover-scene"),[
   {transform:startZoom||(closing?scale:"scale(1)")},{transform:closing?"scale(1)":scale}
  ],{duration});
  return play(state,flight,[rectKeyframe(from,fromRadius),rectKeyframe(to,toRadius)],{duration});
@@ -304,6 +308,7 @@ function showPanel(dialog,opener,card){
  const sheet=dialog.querySelector(".overlay-sheet");
  const origin=card?.querySelector(".card-cover");
  const start=visibleFrame(origin);
+ resetCardMotion();
  const state={dialog,sheet,opener,origin,cover:sheet.querySelector(".card-cover"),
   veil:dialog.querySelector(".overlay-veil"),effects:[],flight:null,closing:null};
  panel=state;
@@ -343,7 +348,7 @@ function closePanel(dialog){
  const end=visibleFrame(state.origin);
  const shared=!!(start&&end);
  const duration=shared?motionValue("--lens-close",460):motionValue("--ui-panel-close",200);
- const plane=state.flight?.querySelector("img,.card-poster");
+ const plane=state.flight?.querySelector(".cover-scene");
  const startZoom=plane?getComputedStyle(plane).transform:undefined;
  const veilOpacity=getComputedStyle(state.veil).opacity;
  const sheetOpacity=getComputedStyle(state.sheet).opacity;
@@ -362,33 +367,28 @@ function finishPanelMotion(){
 }
 window.addEventListener("resize",finishPanelMotion);
 reducedMotion.addEventListener?.("change",()=>{
+ resetCardMotion();
  if(!reducedMotion.matches)return;
  finishPanelMotion();
  stopSurface(main);
  stopSurface($("results"));
 });
 
-function mountCover(element,item,source){
+function mountCover(element,item){
  element.hidden=!item;
- const illustration=item?placeIllustration(item):"";
- const photo=item&&!illustration&&(!source||source.classList.contains("photo-card"))?placePhoto(item):null;
- if(illustration)element.dataset.illustration=illustration;
- else delete element.dataset.illustration;
- element.classList.toggle("photo-card",!!photo);
- element.dataset.cardTheme=item?theme(item):"other";
- element.innerHTML=item?cardCover(item,photo,illustration):"";
+ element.innerHTML=item?cardCover(item,"eager"):"";
 }
 function openDetail(item,opener,source){
  if(panel)return;
- mountCover($("detail-art"),item,source);
+ mountCover($("detail-art"),item);
  $("detail-title").textContent=item.name;
- const location=[item.region,item.season==="未定"?"":item.season].filter(Boolean).join(" · ");
+ const location=[item.region,item.type,item.season==="未定"?"":item.season].filter(Boolean).join(" · ");
  const status=chip(item.priority,item.priority==="优先"?"priority":"")+chip(item.added,item.added==="已加入"?"added":"")+
   chip("地点"+item.confirm,item.confirm==="待确认"?"pending":"");
  const entries=[["个人想法",item.note],["行程",item.trip],["购票／预约",item.ticket],["交通备注",item.transport]];
  const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
  if(checks)entries.push(["出行检查",checks]);
- const photo=placeIllustration(item)?placePhoto(item):null;
+ const photo=placePhoto(item);
  const reference=photo?'<details class="photo-card-details detail-photo" data-reveal><summary>参考实拍</summary><div class="photo-card-notes">'+
   '<p><a href="/photos/'+photo.file+'.webp" target="_blank" rel="noopener">查看实拍照片</a></p>'+photoCredit(photo)+'</div></details>':"";
  $("detail-content").innerHTML='<p class="detail-location" data-reveal>'+esc(location)+'</p>'+
@@ -405,7 +405,7 @@ function open(item,opener,source){
  $("editor-title").textContent=item?"编辑地点":"新增地点";
  $("remove").hidden=!item;
  $("form-error").textContent="";
- mountCover($("editor-art"),item,source);
+ mountCover($("editor-art"),item);
  const edits=Object.entries(fields).map(([key,[label,choices]])=>{
   const values=[...new Set([...choices,...(data[key]?[data[key]]:[])])];
   if(key==="region"||key==="type"){

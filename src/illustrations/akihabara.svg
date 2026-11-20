@@ -39,10 +39,12 @@
     <path id="left-wall" d="M0 0h70v29l83 27v36l65 20v31l46 21v17l38 18v32L0 283z"/>
     <path id="right-wall" d="M640 0h-53v25l-101 22v42l-54 28v25l-53 20v18l-34 18v34l295 57z"/>
   </defs>
+  <!-- card-layer -->
   <path fill="url(#sky)" d="M0 0h640v320H0z"/>
   <ellipse cx="325" cy="175" rx="156" ry="125" fill="url(#haze)"/>
   <path fill="#6d687b" d="M168 211v-45h42v7h21v30h42v-34h16v-13h14v13h10v25h11v-15h14v14h19v-21h27v16h28v-35h33v61z"/>
   <path fill="#66647b" d="M305 214v-24h7v-12h10v10h9v20h8v-27h13v-16h12v16h11v35z"/>
+  <!-- card-layer -->
   <path fill="url(#road)" d="M301 219h46l293 60v41H0v-41z"/>
   <use href="#left-wall" fill="url(#left)"/><use href="#left-wall" fill="url(#panes)"/>
   <use href="#right-wall" fill="url(#right)"/><use href="#right-wall" fill="url(#grid)"/>
@@ -76,6 +78,7 @@
   <path d="M583 85l43-12v87l-43 7z" fill="#c98a7a" stroke="#e9b095" stroke-width="1.4"/>
   <path d="M394 186l27-9v36l-27-4z" fill="#d6bfa2"/><path d="M362 198l19-5v25l-19-4z" fill="#72b4af"/>
   <path d="M60 226l108-8v14l-108 19zm446-3 90 8v21l-90-21z" fill="#d7a47d" opacity=".72"/>
+  <!-- card-layer -->
   <path d="M28 167v95m585-100v102M240 172v62m167-60v59" fill="none" stroke="#202e3c" stroke-width="3"/>
   <path d="M22 167h15m565-5h19m-386 10h10m156 2h12" fill="none" stroke="#ffe0b3" stroke-width="3"/>
   <g fill="#1e2736">
