@@ -4,6 +4,27 @@
 <body>
 <header><div class="shell top"><a class="brand" href="#overview"><span class="stamp" aria-hidden="true">旅</span> 日本旅行清单</a><nav aria-label="页面"><a href="#overview" data-view="overview">总览</a><a href="#list" data-view="list">地点清单</a><a href="#check" data-view="check">出行检查</a></nav><button type="button" class="add" data-new>＋ 新增地点</button></div></header>
 <main class="shell" id="main" aria-busy="true"><p class="empty">正在打开旅行清单…</p></main>
-<dialog id="editor" aria-labelledby="editor-title"><form id="edit-form"><div class="modal-head"><h2 id="editor-title">地点</h2><button type="button" data-close aria-label="关闭">✕</button></div><div id="edit-fields" class="edit-grid"></div><p class="form-error" id="form-error" role="alert"></p><div class="modal-foot"><button type="button" class="danger" id="remove">删除地点</button><button type="button" data-close>取消</button><button class="primary" id="save">保存地点</button></div></form></dialog>
+<dialog id="place-detail" aria-labelledby="detail-title">
+  <div class="overlay-veil" aria-hidden="true"></div>
+  <article class="overlay-sheet">
+    <div class="overlay-art" id="detail-art"></div>
+    <div class="overlay-copy">
+      <div class="modal-head" data-reveal><h2 id="detail-title"></h2><button type="button" data-close aria-label="关闭详情" autofocus>✕</button></div>
+      <div id="detail-content"></div>
+    </div>
+  </article>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-title">
+  <div class="overlay-veil" aria-hidden="true"></div>
+  <form class="overlay-sheet overlay-editor" id="edit-form">
+    <div class="overlay-art" id="editor-art" hidden></div>
+    <div class="overlay-copy">
+      <div class="modal-head" data-reveal><h2 id="editor-title">地点</h2><button type="button" data-close aria-label="关闭">✕</button></div>
+      <div id="edit-fields" class="edit-grid"></div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="modal-foot" data-reveal><button type="button" class="danger" id="remove">删除地点</button><button type="button" data-close>取消</button><button class="primary" id="save">保存地点</button></div>
+    </div>
+  </form>
+</dialog>
 <div class="toast" role="status" id="toast" hidden></div>
 <script type="module">/* APP */</script></body></html>

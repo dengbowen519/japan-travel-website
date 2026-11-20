@@ -1,5 +1,5 @@
 const $=(id)=>document.getElementById(id);
-const main=$("main"), editor=$("editor"), form=$("edit-form");
+const main=$("main"), editor=$("editor"), form=$("edit-form"), detail=$("place-detail");
 const esc=(value)=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fields={
  region:["地区",["东京","京都","大阪","关西其他","北海道","地区待确认"]],
@@ -47,20 +47,25 @@ const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
  ["动漫游戏取景","anime"],["任天堂","arcade"],["主题乐园","park"]
 ]);
-function placeCard(item,photo,status,content){
- const theme=cardThemes.get(item.type)||"other";
+function cardCover(item,photo){
  const url=photo?"/photos/"+photo.file+".webp":"";
  const cover=photo?
   '<a class="photo-cover" href="'+url+'" target="_blank" rel="noopener" aria-label="打开照片：'+esc(photo.caption)+'">'+
   '<img src="'+url+'" alt="'+esc(photo.caption)+'" width="108" height="104" loading="lazy" decoding="async"></a>':
   '<div class="card-poster" aria-hidden="true"></div>';
+ return '<div class="card-cover">'+cover+(item.type?'<span class="cover-category">'+esc(item.type)+'</span>':"")+'</div>';
+}
+function theme(item){return cardThemes.get(item.type)||"other";}
+function workChips(item){return workValues(item).map(value=>chip(value,"work")).join("");}
+function placeCard(item,photo,status,content){
  const season=item.season!=="未定"?" · "+esc(item.season):"";
  const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
- return '<article class="card'+(photo?' photo-card':'')+'" data-card-theme="'+theme+'">'+
-  '<div class="card-cover">'+cover+'<span class="cover-category">'+esc(item.type)+'</span></div>'+
+ return '<article class="card'+(photo?' photo-card':'')+'" data-card-theme="'+theme(item)+'" data-place-id="'+esc(item.id)+'">'+cardCover(item,photo)+
   '<div class="card-body"><div class="card-heading"><p class="meta">'+esc(item.region)+season+
-  '</p><h3>'+esc(item.name)+'</h3></div><div class="chips">'+status+workValues(item).map(x=>chip(x)).join("")+
-  '</div>'+content+'<div class="card-foot"><span class="meta">'+checks+'</span>'+button(item.id)+'</div></div></article>';
+  '</p><h3>'+esc(item.name)+'</h3></div><div class="chips">'+status+workChips(item)+
+  '</div>'+content+'<div class="card-foot"><span class="meta">'+checks+'</span><div class="card-actions">'+
+  '<button type="button" class="card-detail-action" data-detail="'+esc(item.id)+'" aria-haspopup="dialog">查看地点</button>'+
+  button(item.id)+'</div></div></div></article>';
 }
 function sampleCard(item,photo){
  const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
@@ -74,12 +79,16 @@ function sampleCard(item,photo){
   '</div></details>';
  return placeCard(item,photo,status,details);
 }
-function listCard(item){
+function placePhoto(item){
  const photo=samplePhotos[item.id];
  const matches = item.id==="wish-1" ? /晴空塔|天空塔|skytree/i.test(item.name) :
   item.id==="wish-6" ? /(?:涩谷|渋谷).*sky|shibuya\s*sky/i.test(item.name) :
   /[琉瑠]璃光院/.test(item.name);
- return photo && matches ? sampleCard(item,photo) : card(item);
+ return photo && matches ? photo : null;
+}
+function listCard(item){
+ const photo=placePhoto(item);
+ return photo?sampleCard(item,photo):card(item);
 }
 function card(item){
  const status=chip(item.priority,item.priority==="优先"?"priority":"")+chip(item.added,item.added==="已加入"?"added":"")+
@@ -203,13 +212,146 @@ function render(){
  if(!ready)return;
  ({overview,list,check})[current]();
 }
-function open(item){
+let panel=null;
+const panelEase="cubic-bezier(.2,.73,.24,1)";
+function motionValue(name,fallback){
+ const value=Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+ return Number.isFinite(value)?value:fallback;
+}
+function play(state,node,keyframes,options){
+ const effect=node.animate(keyframes,{fill:"both",easing:panelEase,...options});
+ state.effects.push(effect);
+ return effect.finished.catch(()=>{});
+}
+function clearMotion(state){
+ state.effects.splice(0).forEach(effect=>effect.cancel());
+ state.flight?.remove();
+ state.flight=null;
+ state.cover?.style.removeProperty("visibility");
+}
+function visibleFrame(element,container){
+ if(!element?.isConnected)return null;
+ const rect=element.getBoundingClientRect();
+ const bounds=container?.getBoundingClientRect()||{left:0,top:0,right:innerWidth,bottom:innerHeight};
+ const visibleHeight=Math.min(rect.bottom,bounds.bottom)-Math.max(rect.top,bounds.top);
+ return rect.width>0&&rect.height>0&&visibleHeight>=rect.height*.55&&rect.right>bounds.left&&rect.left<bounds.right?rect:null;
+}
+function rectKeyframe(rect,radius){
+ return {left:rect.left+"px",top:rect.top+"px",width:rect.width+"px",height:rect.height+"px",borderRadius:radius};
+}
+function flightMotion(state,from,to,duration,closing=false,startZoom){
+ const flight=document.createElement("div");
+ const cover=state.cover.cloneNode(true);
+ flight.className="cover-flight";
+ flight.dataset.cardTheme=state.cover.parentElement.dataset.cardTheme;
+ flight.classList.toggle("photo-card",state.cover.parentElement.classList.contains("photo-card"));
+ flight.inert=true;
+ flight.setAttribute("aria-hidden","true");
+ const image=cover.querySelector("img");
+ if(image)image.loading="eager";
+ flight.append(cover);
+ state.dialog.append(flight);
+ state.flight=flight;
+ state.cover.style.visibility="hidden";
+ const scale="scale("+motionValue("--cover-zoom",1.055)+")";
+ const fromRadius=closing?"6px":"14px";
+ const toRadius=closing?"14px":"6px";
+ play(state,image||cover.querySelector(".card-poster"),[
+  {transform:startZoom||(closing?scale:"scale(1)")},{transform:closing?"scale(1)":scale}
+ ],{duration});
+ return play(state,flight,[rectKeyframe(from,fromRadius),rectKeyframe(to,toRadius)],{duration});
+}
+function showPanel(dialog,opener,card){
+ const sheet=dialog.querySelector(".overlay-sheet");
+ const origin=card?.querySelector(".card-cover");
+ const start=visibleFrame(origin);
+ const state={dialog,sheet,opener,origin,cover:sheet.querySelector(".card-cover"),
+  veil:dialog.querySelector(".overlay-veil"),effects:[],flight:null,closing:null};
+ panel=state;
+ dialog.showModal();
+ sheet.scrollTop=0;
+ if(reducedMotion.matches||typeof sheet.animate!=="function")return;
+ const duration=motionValue("--lens-open",540);
+ const stagger=motionValue("--lens-stagger",44);
+ const end=visibleFrame(state.cover,sheet);
+ const shared=!!(start&&end);
+ play(state,state.veil,[{opacity:0},{opacity:1}],{duration:duration*.8});
+ play(state,sheet,shared?[{opacity:.05},{opacity:1}]:[
+  {opacity:0,transform:"translateY(16px) scale(.98)"},{opacity:1,transform:"none"}],
+  {duration:duration*.8,delay:shared?duration*.14:0});
+ const parts=[...sheet.querySelectorAll("[data-reveal],#edit-fields > .field")];
+ parts.forEach((part,index)=>play(state,part,[
+  {opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}
+ ],{duration:duration*.52,delay:Math.min(duration*.42,duration*.15+index*stagger)}));
+ const finish=shared?flightMotion(state,start,end,duration):Promise.all(state.effects.map(effect=>effect.finished.catch(()=>{})));
+ finish.then(()=>{if(panel===state&&!state.closing)clearMotion(state);});
+}
+function closePanel(dialog){
+ const state=panel;
+ if(!state||state.dialog!==dialog)return Promise.resolve();
+ if(state.closing)return state.closing;
+ const finish=()=>{
+  clearMotion(state);
+  dialog.close();
+  panel=null;
+  if(state.opener?.isConnected)state.opener.focus({preventScroll:true});
+ };
+ if(reducedMotion.matches||typeof state.sheet.animate!=="function"){
+  finish();
+  return Promise.resolve();
+ }
+ const duration=motionValue("--lens-close",460);
+ const start=state.flight?.getBoundingClientRect()||visibleFrame(state.cover,state.sheet);
+ const end=visibleFrame(state.origin);
+ const plane=state.flight?.querySelector("img,.card-poster");
+ const startZoom=plane?getComputedStyle(plane).transform:undefined;
+ const veilOpacity=getComputedStyle(state.veil).opacity;
+ const sheetOpacity=getComputedStyle(state.sheet).opacity;
+ clearMotion(state);
+ const veil=play(state,state.veil,[{opacity:veilOpacity},{opacity:0}],{duration});
+ const sheet=play(state,state.sheet,[{opacity:sheetOpacity},{opacity:0}],{duration:duration*.72});
+ const flight=start&&end?flightMotion(state,start,end,duration,true,startZoom):null;
+ state.closing=Promise.all([veil,sheet,flight]).then(finish);
+ return state.closing;
+}
+function finishPanelMotion(){
+ panel?.effects.forEach(effect=>{if(effect.playState==="running")effect.finish();});
+}
+window.addEventListener("resize",finishPanelMotion);
+reducedMotion.addEventListener?.("change",()=>{if(reducedMotion.matches)finishPanelMotion();});
+
+function mountCover(element,item,source){
+ element.hidden=!item;
+ const photo=item&&(!source||source.classList.contains("photo-card"))?placePhoto(item):null;
+ element.classList.toggle("photo-card",!!photo);
+ element.dataset.cardTheme=item?theme(item):"other";
+ element.innerHTML=item?cardCover(item,photo):"";
+}
+function openDetail(item,opener,source){
+ if(panel)return;
+ mountCover($("detail-art"),item,source);
+ $("detail-title").textContent=item.name;
+ const location=[item.region,item.season==="未定"?"":item.season].filter(Boolean).join(" · ");
+ const status=chip(item.priority,item.priority==="优先"?"priority":"")+chip(item.added,item.added==="已加入"?"added":"")+
+  chip("地点"+item.confirm,item.confirm==="待确认"?"pending":"");
+ const entries=[["个人想法",item.note],["行程",item.trip],["购票／预约",item.ticket],["交通备注",item.transport]];
+ const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
+ if(checks)entries.push(["出行检查",checks]);
+ $("detail-content").innerHTML='<p class="detail-location" data-reveal>'+esc(location)+'</p>'+
+  '<div class="chips" data-reveal>'+status+workChips(item)+'</div>'+
+  '<dl class="detail-notes" data-reveal>'+entries.filter(([,value])=>value).map(([label,value])=>
+   '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>';
+ showPanel(detail,opener,source);
+}
+function open(item,opener,source){
+ if(panel)return;
  if(!ready){notify("请先加载旅行清单");return;}
  active=item||null;
  const data=item||defaults;
  $("editor-title").textContent=item?"编辑地点":"新增地点";
  $("remove").hidden=!item;
  $("form-error").textContent="";
+ mountCover($("editor-art"),item,source);
  const edits=Object.entries(fields).map(([key,[label,choices]])=>{
   const values=[...new Set([...choices,...(data[key]?[data[key]]:[])])];
   if(key==="region"||key==="type"){
@@ -219,7 +361,7 @@ function open(item){
   return field(label,select(key,values.map(x=>[x,x]),data[key]));
  });
  $("edit-fields").innerHTML=field("地点名称或线索",input("name",data.name,'required maxlength="160" autofocus'),true)+edits.join("")+["transport","note"].map((key,i)=>field(["交通备注","个人想法"][i],'<textarea name="'+key+'" maxlength="2000">'+esc(data[key])+'</textarea>',true)).join("");
- editor.showModal();
+ showPanel(editor,opener,source);
 }
 async function saveItem(item){
  working=true; $("save").disabled=$("remove").disabled=true;
@@ -229,27 +371,46 @@ async function saveItem(item){
   if(item.deleted) items=items.filter(x=>x.id!==item.id);
   else if(active) items=items.map(x=>x.id===item.id?item:x);
   else items.push(item);
-  editor.close(); render(); notify(item.deleted?"地点已删除":"地点已保存");
+  await closePanel(editor); render(); notify(item.deleted?"地点已删除":"地点已保存");
  }catch(error){$("form-error").textContent=error.message;}
  finally{working=false; $("save").disabled=$("remove").disabled=false;}
 }
 form.addEventListener("submit",event=>{
  event.preventDefault();
- if(working)return;
+ if(working||panel?.closing)return;
  const changes=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
  if(!changes.name){$("form-error").textContent="请输入地点名称或线索";return;}
  saveItem({...defaults,...active,...changes,id:active?.id||crypto.randomUUID()});
 });
-editor.addEventListener("cancel",event=>{if(working)event.preventDefault();});
+for(const dialog of [editor,detail]){
+ dialog.addEventListener("cancel",event=>{
+  event.preventDefault();
+  if(!working)closePanel(dialog);
+ });
+ dialog.addEventListener("click",event=>{
+  if(event.target.classList.contains("overlay-veil")&&!working)closePanel(dialog);
+ });
+}
 document.addEventListener("click",event=>{
  const target=event.target.closest("button,a");
- if(!target)return;
- if(target.hasAttribute("data-new")) open();
- if(target.hasAttribute("data-close")&&!working) editor.close();
- if(target.id==="remove"&&!working&&active&&confirm("删除这个地点？")) saveItem({id:active.id,deleted:true});
+ const card=event.target.closest("[data-place-id]");
+ if(!target){
+  if(card&&!event.target.closest("details")&&!getSelection()?.toString()){
+   const item=items.find(x=>x.id===card.dataset.placeId);
+   if(item)openDetail(item,card.querySelector("[data-detail]"),card);
+  }
+  return;
+ }
+ if(target.hasAttribute("data-new")) open(null,target);
+ if(target.hasAttribute("data-close")&&!working) closePanel(target.closest("dialog"));
+ if(target.id==="remove"&&!working&&!panel?.closing&&active&&confirm("删除这个地点？")) saveItem({id:active.id,deleted:true});
+ if(target.hasAttribute("data-detail")){
+  const item=items.find(x=>x.id===target.dataset.detail);
+  if(item)openDetail(item,target,card);
+ }
  if(target.dataset.edit){
   const item=items.find(x=>x.id===target.dataset.edit);
-  if(item)open(item);
+  if(item)open(item,target,card);
  }
  if(target.hasAttribute("data-scope")){
   filters=target.dataset.scope?{[target.dataset.scope]:target.dataset.value}:{};
