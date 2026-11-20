@@ -9,6 +9,9 @@ export default {
     headers:{"Content-Type":"image/webp","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}
    });
   }
+  if(request.method==="GET" && Object.hasOwn(illustrations,path)){
+   return new Response(illustrations[path],{headers:{"Content-Type":"image/svg+xml; charset=utf-8","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}});
+  }
   if(path!=="/api/records") return json({error:"页面不存在"},404);
   try {
    if(request.method==="GET"){

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <title>涩谷 SKY 室外扶梯与屋顶玻璃围栏</title>
+  <defs>
+    <linearGradient id="sky" x2=".18" y2="1">
+      <stop stop-color="#3c4d77"/><stop offset=".52" stop-color="#9b90a6"/>
+      <stop offset=".83" stop-color="#f6b999"/><stop offset="1" stop-color="#f5d5ac"/>
+    </linearGradient>
+    <radialGradient id="sunset" cx=".31" cy=".45" r=".56">
+      <stop stop-color="#ffe9b9" stop-opacity=".85"/><stop offset=".4" stop-color="#f8b494" stop-opacity=".43"/>
+      <stop offset="1" stop-color="#f8a091" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".26" y2="1">
+      <stop stop-color="#bfe4e3" stop-opacity=".51"/><stop offset=".39" stop-color="#abc5d5" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#283a62" stop-opacity=".76"/>
+    </linearGradient>
+    <linearGradient id="stairs" x2=".18" y2="1">
+      <stop stop-color="#d4aeae"/><stop offset=".35" stop-color="#686480"/><stop offset="1" stop-color="#242e43"/>
+    </linearGradient>
+    <linearGradient id="chrome">
+      <stop stop-color="#c0e3db"/><stop offset=".44" stop-color="#f8dcbf"/>
+      <stop offset=".7" stop-color="#c9c4d3"/><stop offset="1" stop-color="#626f88"/>
+    </linearGradient>
+    <linearGradient id="building" x2=".46" y2="1">
+      <stop stop-color="#748c9c"/><stop offset=".43" stop-color="#4c6381"/><stop offset="1" stop-color="#212c47"/>
+    </linearGradient>
+    <pattern id="windows" width="13" height="11" patternUnits="userSpaceOnUse">
+      <path d="M2 2h5v3H2zm7 0h2v3H9z" fill="#f5cfaa" opacity=".46"/>
+    </pattern>
+    <path id="skyline" d="M0 236v-62h25v-11h18v16h25v38h20v-58h26v-19h27v13h15v73h22v-46h28v-23h29v13h13v52h16v-30h33v12h11v-54h34v-10h17v74h20v-36h29v-13h14v57h21v-39h22v-14h16v52h30v-73h27v14h25v60h38v-44h29v-10h17v96z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v320H0z"/>
+  <path fill="url(#sunset)" d="M0 0h640v290H0z"/>
+  <circle cx="188" cy="118" r="29" fill="#ffe3b7" opacity=".92"/>
+  <path fill="#f4c8b7" opacity=".5" d="M0 112c79 13 139-7 199-7 27 0 60 3 85 7-53 2-86 4-130 9-52 8-91 11-154 2zm331-28c72 1 148-22 209-13 49 6 74 5 100 2v11c-49 11-86-4-131 1-64 7-116 12-178-1z"/>
+  <path fill="#9b889e" d="M0 189l30-7 27 4 24-14 23 3 32-14 48 10 38-5 20 10 33-4 40 15 67-10 40-13 54 8 17-6 57 13 45-12 45 3v73H0z"/>
+  <path fill="#73758e" d="M0 213v-21h17v-20h10v11h14v-21h18v17h11v8h22v-7h11v15h42v-23h28v10h38v-25h19v19h43v-19h11v-12h7v13h18v24h27v-12h40v9h24v-17h25v15h48v-24h18v18h22v-8h20v22h33v-18h16v10h23v-28h21v14h14v49H0z"/>
+  <use href="#skyline" fill="#555e7b"/><use href="#skyline" fill="url(#windows)"/>
+  <path fill="#354465" d="M0 224h27v-20h30v34h23v-15h34v-24h34v35h27v-26h34v15h29v-21h15v26h39v-14h29v17h25v-26h20v31h28v-23h27v16h29v-31h30v25h20v-14h28v10h23v-13h25v20h23v-16h40v74H0z"/>
+  <path fill="url(#building)" d="M531 66l35-22 74 8v268H498z"/>
+  <path fill="#9ab0bd" opacity=".38" d="M534 68l32-22-10 274h-56z"/>
+  <g fill="none" stroke="#b8c5ce" stroke-width="1.3" opacity=".42">
+    <path d="M543 63l-29 257m40-264-27 264m39-276-10 276m24-274-7 274m23-272-5 272m17-270v270m16-268 3 268"/>
+    <path d="M530 89l36-17 74 4m-114 44 38-16 76 1m-118 46 41-14 77 2m-121 44 42-13 79 2m-126 45 46-11 80 2m-132 40 52-9 80 2"/>
+  </g>
+  <path fill="url(#glass)" stroke="#c8dfdd" stroke-width="1.5" d="M0 188l188-35 101 27 60 67L0 292z"/>
+  <path fill="url(#glass)" stroke="#c6dbdc" stroke-width="1.5" d="M640 103L378 154l-83 40 109 31 236-42z"/>
+  <g fill="none" stroke="#e5e4db" opacity=".66" stroke-width="2">
+    <path d="M75 173l23 106m57-120 43 106m-10-112 55 106m-9-94 62 86m157-112 24 74m40-87 29 73m36-85 28 72"/>
+    <path d="M0 201l189-35 100 23m351-73-258 49-74 35" opacity=".58"/>
+  </g>
+  <path fill="#272f43" d="M142 320l166-121 34-1 195 122z"/>
+  <path fill="url(#stairs)" d="M198 320l117-116 19-1 140 117z"/>
+  <path fill="none" stroke="#e8d0c2" stroke-opacity=".54" stroke-width="2" d="M316 208h24m-30 6h38m-45 7h54m-62 8h72m-83 11h96m-109 14h127m-144 17h166m-189 23h216m-248 26h280"/>
+  <path fill="#637886" d="M295 196l12 4-133 120h-32zM343 196l13-4 180 128h-37z"/>
+  <path d="M147 320l153-123 15 2m207 121L350 196l-11 4M0 186l189-34 98 26m353-78-264 53-82 42" fill="none" stroke="#263647" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M147 320l153-123 15 2m207 121L350 196l-11 4M0 186l189-34 98 26m353-78-264 53-82 42" fill="none" stroke="url(#chrome)" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M241 252l58-48m101 34-47-34m-149 79-32 29m264-46 68 49" stroke="#f4dab7" stroke-width="1.6" opacity=".79"/>
+</svg>

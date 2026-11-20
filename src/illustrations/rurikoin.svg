@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <title>琉璃光院书院窗前倒映在漆黑桌面的红叶</title>
+  <defs>
+    <linearGradient id="garden" x2=".29" y2="1">
+      <stop stop-color="#4e5a43"/><stop offset=".35" stop-color="#807344"/>
+      <stop offset=".65" stop-color="#637548"/><stop offset="1" stop-color="#263f38"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".56" cy=".38" r=".56">
+      <stop stop-color="#ffedb2" stop-opacity=".94"/><stop offset=".48" stop-color="#ffc86e" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#ffbc68" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="scarlet" cx=".68" cy=".23" r=".87">
+      <stop stop-color="#ffc880"/><stop offset=".48" stop-color="#d97048"/><stop offset="1" stop-color="#943a42"/>
+    </radialGradient>
+    <radialGradient id="gold" cx=".56" cy=".34" r=".74">
+      <stop stop-color="#ffe29c"/><stop offset=".46" stop-color="#e3a853"/><stop offset="1" stop-color="#a66a42"/>
+    </radialGradient>
+    <radialGradient id="moss" cx=".65" cy=".14" r=".87">
+      <stop stop-color="#d4d580"/><stop offset=".42" stop-color="#91a266"/><stop offset="1" stop-color="#42624e"/>
+    </radialGradient>
+    <linearGradient id="wood" x2=".14" y2="1">
+      <stop stop-color="#181e22"/><stop offset=".57" stop-color="#2c2525"/><stop offset="1" stop-color="#44312a"/>
+    </linearGradient>
+    <linearGradient id="sill" x2="0" y2="1">
+      <stop stop-color="#b27750"/><stop offset=".23" stop-color="#644a3b"/><stop offset="1" stop-color="#1e2020"/>
+    </linearGradient>
+    <linearGradient id="reflection" x2="0" y2="1">
+      <stop stop-color="#282228" stop-opacity=".08"/><stop offset=".54" stop-color="#1e252a" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#172224" stop-opacity=".84"/>
+    </linearGradient>
+    <clipPath id="window"><path d="M77 32h494v161H77z"/></clipPath>
+    <clipPath id="table"><path d="M118 198h405l110 122H7z"/></clipPath>
+    <path id="leaf" d="M0 8l-1-5-6-2 3-1-4-5 6 3 2-6 2 6 6-3-4 5 3 1-6 2z"/>
+    <g id="foliage">
+      <path d="M-50 8c5-13 13-21 28-23 6-13 18-17 34-12 10-3 25 2 28 11 12 4 21 13 16 20 2 10-11 18-21 16-11 12-23 10-33 7-16 5-27 3-39-6-11 3-20-4-13-13z"/>
+      <g fill="#ffe4ab" opacity=".39">
+        <use href="#leaf" transform="translate(-37 4) rotate(-15) scale(.6)"/>
+        <use href="#leaf" transform="translate(-25 -7) rotate(25) scale(.7)"/>
+        <use href="#leaf" transform="translate(-13 -16) rotate(-23) scale(.88)"/>
+        <use href="#leaf" transform="translate(-16 12) rotate(9) scale(.62)"/>
+        <use href="#leaf" transform="translate(-1 2) rotate(31) scale(.87)"/>
+        <use href="#leaf" transform="translate(12 -19) rotate(-34) scale(.68)"/>
+        <use href="#leaf" transform="translate(23 -6) rotate(15) scale(.82)"/>
+        <use href="#leaf" transform="translate(34 10) rotate(34) scale(.7)"/>
+        <use href="#leaf" transform="translate(6 17) rotate(-28) scale(.78)"/>
+        <use href="#leaf" transform="translate(46 -3) rotate(-9) scale(.64)"/>
+      </g>
+      <g fill="#44292c" opacity=".21">
+        <use href="#leaf" transform="translate(-29 15) rotate(29) scale(.45)"/>
+        <use href="#leaf" transform="translate(-9 -4) rotate(-24) scale(.5)"/>
+        <use href="#leaf" transform="translate(11 6) rotate(40) scale(.63)"/>
+        <use href="#leaf" transform="translate(25 17) rotate(-14) scale(.55)"/>
+      </g>
+    </g>
+    <g id="outdoors">
+      <path fill="url(#garden)" d="M0 0h640v198H0z"/>
+      <path fill="url(#sun)" d="M0 0h640v198H0z"/>
+      <g fill="url(#moss)">
+        <use href="#foliage" transform="translate(177 147) scale(1.5 1.1)"/>
+        <use href="#foliage" transform="translate(276 131) scale(1.28 1.06)"/>
+        <use href="#foliage" transform="translate(456 153) scale(1.4 1.12)"/>
+        <use href="#foliage" transform="translate(542 139) scale(1.37 1.28)"/>
+      </g>
+      <path d="M200 205l5-42-10-38-32-30-48-19 50 13 32 23-18-51 6-5 25 60 20-25 47-19-43 24-18 33 7 42 4 34zm218-1-18-44-27-35-40-13 41 7 23 25-13-53-4-37 8-2 7 40 16 46 18-32 33-23 5-16 6 2-7 20-30 23-15 38 25 54z" fill="#533c34"/>
+      <path d="M207 169l-8-40m209 34-12-43m28 27 18-32" stroke="#af7956" stroke-width="2" opacity=".68"/>
+      <g fill="url(#gold)">
+        <use href="#foliage" transform="translate(235 81) rotate(-7) scale(1.3)"/>
+        <use href="#foliage" transform="translate(332 66) rotate(13) scale(1.32 1.22)"/>
+        <use href="#foliage" transform="translate(464 65) rotate(-14) scale(1.22)"/>
+        <use href="#foliage" transform="translate(472 111) rotate(18) scale(.91)"/>
+      </g>
+      <g fill="url(#scarlet)">
+        <use href="#foliage" transform="translate(106 62) rotate(-22) scale(1.62 1.29)"/>
+        <use href="#foliage" transform="translate(157 110) rotate(10) scale(1.27 1.05)"/>
+        <use href="#foliage" transform="translate(262 39) rotate(-12) scale(1.35 1.32)"/>
+        <use href="#foliage" transform="translate(348 91) rotate(-8) scale(.98 .91)"/>
+        <use href="#foliage" transform="translate(424 47) rotate(8) scale(1.57 1.27)"/>
+        <use href="#foliage" transform="translate(536 56) rotate(21) scale(1.69 1.47)"/>
+      </g>
+      <path fill="#395343" d="M0 174q107-21 182-11c64 9 106 1 149 11 81 18 126-17 220-15 36 1 66 3 89 10v29H0z" opacity=".86"/>
+      <g fill="#ffd396" opacity=".84">
+        <use href="#leaf" transform="translate(244 131) rotate(-19) scale(.64)"/>
+        <use href="#leaf" transform="translate(373 112) rotate(18) scale(.56)"/>
+        <use href="#leaf" transform="translate(502 126) rotate(35) scale(.61)"/>
+        <use href="#leaf" transform="translate(309 150) rotate(-25) scale(.45)"/>
+      </g>
+    </g>
+  </defs>
+  <path fill="url(#wood)" d="M0 0h640v320H0z"/>
+  <g clip-path="url(#window)">
+    <use href="#outdoors"/>
+  </g>
+  <path fill="url(#wood)" d="M0 0h640v32H0zM56 22h22v185H56zM272 25h11v173h-11zM559 24h21v181h-21z"/>
+  <path d="M54 31h525M78 34v153m205-154v151m275-150v154" fill="none" stroke="#c69266" stroke-width="1.8" opacity=".66"/>
+  <path fill="url(#sill)" d="M56 185h522l40 16H24z"/>
+  <path d="M24 201h593" stroke="#152023" stroke-width="5"/>
+  <path fill="#242b2b" d="M118 198h405l110 122H7z"/>
+  <g clip-path="url(#table)">
+    <g transform="translate(-39 340) scale(1.12 -.72)" opacity=".73">
+      <use href="#outdoors"/>
+      <path d="M272 0h12v194h-12z" fill="#292827"/>
+    </g>
+    <path fill="url(#reflection)" d="M0 197h640v123H0z"/>
+    <path d="M111 212h423m-440 14h444m-468 28h500m-527 31h556" fill="none" stroke="#edd3a6" stroke-opacity=".08" stroke-width="1.3"/>
+  </g>
+  <path d="M7 320l111-122h405l110 122" fill="none" stroke="#af7957" stroke-opacity=".66" stroke-width="1.5"/>
+</svg>

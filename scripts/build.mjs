@@ -6,5 +6,8 @@ const page=read("index.html").replace("/* STYLE */",()=>read("style.css")).repla
 const photos=Object.fromEntries(["skytree","shibuya-escalator","rurikoin","hokusai-great-wave","hokusai-red-fuji","hokusai-kajikazawa"].map(key=>[
  "/photos/"+key+".webp",readFileSync(new URL("../src/photos/"+key+".webp",import.meta.url)).toString("base64")
 ]));
+const illustrations=Object.fromEntries(["skytree","akihabara","shibuya-sky","rurikoin"].map(key=>[
+ "/illustrations/"+key+".svg",read("illustrations/"+key+".svg")
+]));
 mkdirSync("dist/server",{recursive:true});
-writeFileSync("dist/server/index.js", "const page="+JSON.stringify(page)+";\nconst seed="+JSON.stringify(seed)+";\nconst defaultPlan="+JSON.stringify(plan)+";\n"+"const photos="+JSON.stringify(photos)+";\n"+read("worker.js"));
+writeFileSync("dist/server/index.js", "const page="+JSON.stringify(page)+";\nconst seed="+JSON.stringify(seed)+";\nconst defaultPlan="+JSON.stringify(plan)+";\n"+"const photos="+JSON.stringify(photos)+";\nconst illustrations="+JSON.stringify(illustrations)+";\n"+read("worker.js"));
