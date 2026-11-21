@@ -40,14 +40,14 @@ function button(id,label="编辑"){return '<button type="button" data-edit="'+es
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
 const referencePhotos=new Map([
  ["wish-1",{file:"skytree",scene:"skytree-jukken",match:/晴空塔|天空塔|skytree/i,caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"}],
- ["wish-6",{file:"shibuya-escalator",scene:"shibuya-lower-walkway",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
+ ["wish-6",{file:"shibuya-escalator",scene:"shibuya-daylight-glass",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
  ["wish-15",{file:"rurikoin",scene:"rurikoin-window",match:/[琉瑠]璃光院|rurik[oō]-?in/i,caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}]
 ]);
 const coverLayers=["distance","subject","near"];
 const coverReferences=new Map([
  ["skytree-jukken",["十间桥看晴空塔", "https://livedoor.blogimg.jp/bluestylecom-skytree/imgs/9/b/9bb3af7a.jpg"]],
- ["akihabara-station-plaza",["JR 秋叶原站电气街口对面的无线电会馆", "https://visit-chiyoda.tokyo/app/upload/spot_image/05c1dc58650ca30d01d5366ee0f2e9f1.jpg"]],
- ["shibuya-lower-walkway",["从涩谷 SKY 屋顶沿室外扶梯下到 46 楼", "https://tokyosanpopo.com/wp-content/uploads/2019/11/IMG_6617.jpeg"]]
+ ["akihabara-plaza-light",["JR 秋叶原站电气街口对面的无线电会馆", "https://visit-chiyoda.tokyo/app/upload/spot_image/05c1dc58650ca30d01d5366ee0f2e9f1.jpg"]],
+ ["shibuya-daylight-glass",["从涩谷 SKY 屋顶沿室外扶梯下到 46 楼", "https://tokyosanpopo.com/wp-content/uploads/2019/11/IMG_6617.jpeg"]]
 ]);
 const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
@@ -55,7 +55,7 @@ const cardThemes=new Map([
 ]);
 const placeScenes=new Map([
  ["wish-2",["tokyo-tower",/东京塔|東京タワー|tokyo tower/i]],
- ["wish-3",["akihabara-station-plaza",/秋[叶葉]原|akihabara/i]],
+ ["wish-3",["akihabara-plaza-light",/秋[叶葉]原|akihabara/i]],
  ["wish-4",["kabukicho",/歌舞伎町|kabukich[oō]/i]],
  ["wish-10",["meiji",/明治神宫|明治神宮|meiji/i]],
  ["wish-11",["fushimi",/伏见稻荷|伏見稲荷|fushimi/i]],
@@ -215,7 +215,9 @@ function resetCardMotion(){
  pointerFrame=0;
  if(!pointedCard)return;
  pointedCard.removeAttribute("data-pointed");
- for(const key of ["--aim-x","--aim-y","--light-x","--light-y"])pointedCard.style.removeProperty(key);
+ for(const key of ["--aim-x","--aim-y","--light-x","--light-y","--material-x","--material-y","--material-visible"]){
+  pointedCard.style.removeProperty(key);
+ }
  pointedCard=null;
 }
 main.addEventListener("pointermove",event=>{
@@ -229,13 +231,19 @@ main.addEventListener("pointermove",event=>{
  pointerFrame=requestAnimationFrame(()=>{
   pointerFrame=0;
   const rect=card.getBoundingClientRect();
+  const cover=card.querySelector(".card-cover").getBoundingClientRect();
   const clamp=value=>Math.min(1,Math.max(0,value));
   const x=clamp((pointerPosition.x-rect.left)/rect.width);
   const y=clamp((pointerPosition.y-rect.top)/rect.height);
+  const coverX=(pointerPosition.x-cover.left)/cover.width;
+  const coverY=(pointerPosition.y-cover.top)/cover.height;
   card.style.setProperty("--aim-x",(2*x-1).toFixed(3));
   card.style.setProperty("--aim-y",(2*y-1).toFixed(3));
   card.style.setProperty("--light-x",(100*x).toFixed(1)+"%");
   card.style.setProperty("--light-y",(100*y).toFixed(1)+"%");
+  card.style.setProperty("--material-x",(100*clamp(coverX)).toFixed(1)+"%");
+  card.style.setProperty("--material-y",(100*clamp(coverY)).toFixed(1)+"%");
+  card.style.setProperty("--material-visible",coverX>=0&&coverX<=1&&coverY>=0&&coverY<=1?"1":"0");
   card.setAttribute("data-pointed","");
  });
 });

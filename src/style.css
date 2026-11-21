@@ -61,6 +61,10 @@
   /* 镜面反射：高光透明度和范围，位置由指针实时更新。 */
   --card-reflection: .32;
   --card-reflection-width: 72%;
+  /* 局部镜面光覆盖亮面材质。范围越大，指针高光越柔和。 */
+  --material-shine: .79;
+  --material-width: 46%;
+  --material-height: 33%;
   /* 悬停追踪、回弹和封面展开时长。JS 读取的时长保留 ms。 */
   --card-track: 140ms;
   --card-return: 350ms;
@@ -436,9 +440,9 @@ main :where(.meta, .count, .help):not(.card *) { color: var(--ui-muted); }
 }
 [data-scene="skytree-jukken"] { background: #4383bd; }
 #detail-art [data-scene="skytree-jukken"] .cover-layer { object-position: 50% 0%; }
-[data-scene="shibuya-lower-walkway"] { background: #9cbac0; }
+[data-scene="shibuya-daylight-glass"] { background: #6596a7; }
 [data-scene="rurikoin-window"] { background: #29352c; }
-[data-scene="akihabara-station-plaza"] { background: #b5b8ac; }
+[data-scene="akihabara-plaza-light"] { background: #a3a698; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px 5px; }
 .chip {
@@ -747,7 +751,7 @@ dialog::backdrop { background: transparent; }
     transition: transform var(--card-return) var(--ui-ease), box-shadow var(--card-return) var(--ui-ease);
   }
   .card:active .card-surface { --press-scale: .989; }
-  .cover-layer, .cover-light, .cover-light::after {
+  .cover-layer, .cover-light, .cover-light::before, .cover-light::after {
     transition: transform var(--card-return) var(--ui-ease), opacity var(--card-return) var(--ui-ease);
   }
   .fuji-print { animation: print-breathe var(--ui-scene-loop) ease-in-out infinite alternate; }
@@ -781,7 +785,9 @@ dialog::backdrop { background: transparent; }
     box-shadow: 0 12px 28px #151e291f, 0 3px 9px #151e2910;
     transition-duration: var(--card-track), var(--card-return);
   }
-  .card[data-pointed] :is(.cover-layer, .cover-light, .cover-light::after) { transition-duration: var(--card-track); }
+  .card[data-pointed] :is(.cover-layer, .cover-light),
+  .card[data-pointed] .cover-light::before,
+  .card[data-pointed] .cover-light::after { transition-duration: var(--card-track); }
   .cover-distance { --plane-z: var(--depth-distance); --plane-shift: var(--parallax-distance); }
   .cover-subject { --plane-z: var(--depth-subject); --plane-shift: var(--parallax-subject); }
   .cover-near { --plane-z: var(--depth-near); --plane-shift: var(--parallax-near); }
@@ -803,6 +809,30 @@ dialog::backdrop { background: transparent; }
   }
   .card[data-pointed] .cover-light { transform: translateZ(calc(var(--depth-near) + 8px)); }
   .card[data-pointed] .cover-light::after { opacity: var(--card-reflection); }
+
+  [data-scene="akihabara-plaza-light"] {
+    --material-mask: url("/illustrations/places/akihabara-plaza-light-reflection.svg");
+    --material-color: #fff1d3e8;
+    --card-reflection: .14;
+  }
+  [data-scene="shibuya-daylight-glass"] {
+    --material-mask: url("/illustrations/places/shibuya-daylight-glass-reflection.svg");
+    --material-color: #d4fbfff5;
+    --card-reflection: .14;
+  }
+  .card :is([data-scene="akihabara-plaza-light"], [data-scene="shibuya-daylight-glass"]) .cover-light::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(ellipse var(--material-width) var(--material-height) at
+      var(--material-x, 50%) var(--material-y, 40%), var(--material-color), transparent 100%);
+    mask: var(--material-mask) center / cover no-repeat;
+    mix-blend-mode: screen;
+  }
+  .card[data-pointed] :is([data-scene="akihabara-plaza-light"], [data-scene="shibuya-daylight-glass"]) .cover-light::before {
+    opacity: calc(var(--material-shine) * var(--material-visible, 0));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
