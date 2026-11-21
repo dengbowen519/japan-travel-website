@@ -77,9 +77,11 @@ function placePhoto(item){
 }
 function cardCover(item,loading="lazy"){
  const scene=placeScene(item);
+ const angleLabel=coverReferences.get(scene)?.[0];
+ const coverLabel=angleLabel?' role="img" aria-label="'+esc(angleLabel)+'"':"";
  const layers=coverLayers.map(layer=>'<img class="cover-layer cover-'+layer+'" src="/illustrations/places/'+
   scene+'-'+layer+'.svg" alt="" loading="'+loading+'" decoding="async">').join("");
- return '<div class="card-cover" data-scene="'+scene+'">'+
+ return '<div class="card-cover" data-scene="'+scene+'"'+coverLabel+'>'+
   '<div class="cover-scene">'+layers+'<span class="cover-light" aria-hidden="true"></span></div></div>';
 }
 function workChips(item){return workValues(item).map(value=>chip(value,"work")).join("");}
