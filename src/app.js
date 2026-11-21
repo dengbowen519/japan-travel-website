@@ -40,14 +40,14 @@ function button(id,label="编辑"){return '<button type="button" data-edit="'+es
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
 const referencePhotos=new Map([
  ["wish-1",{file:"skytree",scene:"skytree-jukken",match:/晴空塔|天空塔|skytree/i,caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"}],
- ["wish-6",{file:"shibuya-escalator",scene:"shibuya-ride-down",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
+ ["wish-6",{file:"shibuya-escalator",scene:"shibuya-escalator-landing",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
  ["wish-15",{file:"rurikoin",scene:"rurikoin-window",match:/[琉瑠]璃光院|rurik[oō]-?in/i,caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}]
 ]);
 const coverLayers=["distance","subject","near"];
 const coverReferences=new Map([
  ["skytree-jukken",["十间桥看晴空塔", "https://livedoor.blogimg.jp/bluestylecom-skytree/imgs/9/b/9bb3af7a.jpg"]],
- ["akihabara-chuo",["秋叶原中央通夜景", "https://www.gotokyo.org/en/spot/55/images/sub_001_pxfree.webp"]],
- ["shibuya-ride-down",["涩谷 SKY 夜间下行扶梯", "https://www.iroamly.com/images/article/japan/japan-shibuya-sky.webp"]]
+ ["akihabara-electric-exit",["秋叶原电气街口 · 无线电会馆正面", "https://shunkosha.co.jp/column/ad-board/column-56637"]],
+ ["shibuya-escalator-landing",["涩谷 SKY 从室外扶梯上端向下看", "https://www.iroamly.com/images/article/japan/japan-shibuya-sky.webp"]]
 ]);
 const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
@@ -55,7 +55,7 @@ const cardThemes=new Map([
 ]);
 const placeScenes=new Map([
  ["wish-2",["tokyo-tower",/东京塔|東京タワー|tokyo tower/i]],
- ["wish-3",["akihabara-chuo",/秋[叶葉]原|akihabara/i]],
+ ["wish-3",["akihabara-electric-exit",/秋[叶葉]原|akihabara/i]],
  ["wish-4",["kabukicho",/歌舞伎町|kabukich[oō]/i]],
  ["wish-10",["meiji",/明治神宫|明治神宮|meiji/i]],
  ["wish-11",["fushimi",/伏见稻荷|伏見稲荷|fushimi/i]],

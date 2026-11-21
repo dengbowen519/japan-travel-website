@@ -1,5 +1,6 @@
 import { glow, linear, rng, svg } from "./place-art.mjs";
-import { akihabara, shibuya, skytree } from "./landmark-art.mjs";
+import { skytree } from "./landmark-art.mjs";
+import { akihabara, shibuya } from "./streetscape-art.mjs";
 
 const canvas = "M0 0H960V600H0Z";
 const layers = ["distance", "subject", "near"];
@@ -67,8 +68,8 @@ function rurikoin() {
 
 export function referenceArt() {
   const scenes = [
-    ["skytree-jukken",skytree()], ["shibuya-ride-down",shibuya()],
-    ["rurikoin-window",rurikoin()], ["akihabara-chuo",akihabara()]
+    ["skytree-jukken",skytree()], ["shibuya-escalator-landing",shibuya()],
+    ["rurikoin-window",rurikoin()], ["akihabara-electric-exit",akihabara()]
   ];
   return Object.fromEntries(scenes.flatMap(([scene,art]) => art.map((source,index) =>
     ["/illustrations/places/" + scene + "-" + layers[index] + ".svg", source])));
