@@ -39,18 +39,23 @@ function chip(value,tone=""){return '<span class="chip'+(tone?' '+tone:'')+'">'+
 function button(id,label="编辑"){return '<button type="button" data-edit="'+esc(id)+'">'+label+'</button>';}
 function scoped(key,value,label,classes="link"){return '<a class="'+classes+'" data-scope="'+key+'" data-value="'+esc(value)+'" href="#list">'+label+'</a>';}
 const referencePhotos=new Map([
- ["wish-1",{file:"skytree",scene:"skytree-deck",match:/晴空塔|天空塔|skytree/i,caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"}],
- ["wish-6",{file:"shibuya-escalator",scene:"shibuya-flight",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
+ ["wish-1",{file:"skytree",scene:"skytree-jukken",match:/晴空塔|天空塔|skytree/i,caption:"从晴空塔俯瞰东京",author:"Yodalica",source:"Tokyo_from_the_top_of_the_SkyTree.JPG"}],
+ ["wish-6",{file:"shibuya-escalator",scene:"shibuya-ride-down",match:/(?:涩谷|渋谷).*(?:sky|スカイ)|shibuya\s*sky/i,caption:"从涩谷 SKY 室外扶梯向下看",author:"Dick Thomas Johnson",source:"Shibuya_Scramble_Square_SHIBUYA_SKY_(53085799886).jpg",license:"BY 2.0",licensePath:"by/2.0"}],
  ["wish-15",{file:"rurikoin",scene:"rurikoin-window",match:/[琉瑠]璃光院|rurik[oō]-?in/i,caption:"琉璃光院 · 秋季红叶",author:"Luka Peternel",source:"Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg"}]
 ]);
 const coverLayers=["distance","subject","near"];
+const coverReferences=new Map([
+ ["skytree-jukken",["十间桥看晴空塔", "https://livedoor.blogimg.jp/bluestylecom-skytree/imgs/9/b/9bb3af7a.jpg"]],
+ ["akihabara-chuo",["秋叶原中央通夜景", "https://www.gotokyo.org/en/spot/55/images/sub_001_pxfree.webp"]],
+ ["shibuya-ride-down",["涩谷 SKY 夜间下行扶梯", "https://www.iroamly.com/images/article/japan/japan-shibuya-sky.webp"]]
+]);
 const cardThemes=new Map([
  ["城市观景","city"],["街区","street"],["神社寺院","temple"],["自然景观","nature"],
  ["动漫游戏取景","anime"],["任天堂","arcade"],["主题乐园","park"]
 ]);
 const placeScenes=new Map([
  ["wish-2",["tokyo-tower",/东京塔|東京タワー|tokyo tower/i]],
- ["wish-3",["akihabara-radio",/秋[叶葉]原|akihabara/i]],
+ ["wish-3",["akihabara-chuo",/秋[叶葉]原|akihabara/i]],
  ["wish-4",["kabukicho",/歌舞伎町|kabukich[oō]/i]],
  ["wish-10",["meiji",/明治神宫|明治神宮|meiji/i]],
  ["wish-11",["fushimi",/伏见稻荷|伏見稲荷|fushimi/i]],
@@ -61,6 +66,8 @@ const placeScenes=new Map([
  ["wish-22",["snow",/北海道.*雪|hokkaido.*snow/i]]
 ]);
 function placeScene(item){
+ const photo=placePhoto(item);
+ if(photo)return photo.scene;
  const entry=placeScenes.get(item.id);
  return entry&&entry[1].test(item.name)?entry[0]:(cardThemes.get(item.type)||"other");
 }
@@ -69,7 +76,7 @@ function placePhoto(item){
  return photo?.match.test(item.name)?photo:null;
 }
 function cardCover(item,loading="lazy"){
- const scene=placePhoto(item)?.scene||placeScene(item);
+ const scene=placeScene(item);
  const layers=coverLayers.map(layer=>'<img class="cover-layer cover-'+layer+'" src="/illustrations/places/'+
   scene+'-'+layer+'.svg" alt="" loading="'+loading+'" decoding="async">').join("");
  return '<div class="card-cover" data-scene="'+scene+'">'+
@@ -383,8 +390,12 @@ function openDetail(item,opener,source){
  const checks=[item.ticketDone?"票务已核对":"",item.routeDone?"交通已核对":""].filter(Boolean).join(" · ");
  if(checks)entries.push(["出行检查",checks]);
  const photo=placePhoto(item);
- const reference=photo?'<details class="photo-card-details detail-photo" data-reveal><summary>参考实拍</summary><div class="photo-card-notes">'+
-  '<p><a href="/photos/'+photo.file+'.webp" target="_blank" rel="noopener">查看实拍照片</a></p>'+photoCredit(photo)+'</div></details>':"";
+ const angle=coverReferences.get(placeScene(item));
+ const coverLink=angle?'<p><a href="'+angle[1]+'" target="_blank" rel="noopener">'+angle[0]+' · 封面取景参考</a></p>':"";
+ const extraPhoto=photo?'<p><a href="/photos/'+photo.file+'.webp" target="_blank" rel="noopener">'+
+  (angle?'查看另一张实拍':'查看实拍照片')+'</a></p>'+photoCredit(photo):"";
+ const reference=coverLink||extraPhoto?'<details class="photo-card-details detail-photo" data-reveal><summary>参考实拍</summary><div class="photo-card-notes">'+
+  coverLink+extraPhoto+'</div></details>':"";
  $("detail-content").innerHTML='<p class="detail-location" data-reveal>'+esc(location)+'</p>'+
   '<div class="chips" data-reveal>'+status+workChips(item)+'</div>'+
   '<dl class="detail-notes" data-reveal>'+entries.filter(([,value])=>value).map(([label,value])=>
