@@ -436,9 +436,9 @@ main :where(.meta, .count, .help):not(.card *) { color: var(--ui-muted); }
 }
 [data-scene="skytree-jukken"] { background: #4383bd; }
 #detail-art [data-scene="skytree-jukken"] .cover-layer { object-position: 50% 0%; }
-[data-scene="shibuya-escalator-landing"] { background: #152b3b; }
+[data-scene="shibuya-lower-walkway"] { background: #9cbac0; }
 [data-scene="rurikoin-window"] { background: #29352c; }
-[data-scene="akihabara-electric-exit"] { background: #c3d1ca; }
+[data-scene="akihabara-station-plaza"] { background: #b5b8ac; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px 5px; }
 .chip {

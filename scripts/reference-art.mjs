@@ -68,8 +68,8 @@ function rurikoin() {
 
 export function referenceArt() {
   const scenes = [
-    ["skytree-jukken",skytree()], ["shibuya-escalator-landing",shibuya()],
-    ["rurikoin-window",rurikoin()], ["akihabara-electric-exit",akihabara()]
+    ["skytree-jukken",skytree()], ["shibuya-lower-walkway",shibuya()],
+    ["rurikoin-window",rurikoin()], ["akihabara-station-plaza",akihabara()]
   ];
   return Object.fromEntries(scenes.flatMap(([scene,art]) => art.map((source,index) =>
     ["/illustrations/places/" + scene + "-" + layers[index] + ".svg", source])));
