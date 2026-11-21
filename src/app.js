@@ -96,9 +96,14 @@ function photoCredit(photo){
  const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
  return '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/'+(photo.licensePath||"by-sa/4.0")+'/" target="_blank" rel="noopener">CC '+(photo.license||"BY-SA 4.0")+'</a>（缩放并转为 WebP）</p>';
 }
+const fujiEffects="/* WAVE EFFECTS */";
 const fujiArtwork=`<figure class="hero-art">
  <div class="fuji-scene" role="img" aria-label="葛饰北斋的版画《神奈川冲浪里》，巨浪、船只和远处的富士山">
-  <div class="fuji-print"></div><div class="fuji-light"></div><div class="fuji-mist"></div>
+  <div class="fuji-stage">
+   <img class="fuji-print" src="/illustrations/hokusai-wave.svg" width="1380" height="928" alt="" fetchpriority="high">
+   ${fujiEffects}
+  </div>
+  <span class="fuji-focus" aria-hidden="true"></span>
  </div>
  <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">葛饰北斋 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停版画动效">暂停</button></figcaption>
 </figure>`;
@@ -106,23 +111,41 @@ function setUpFuji(){
  const artwork=main.querySelector(".hero-art");
  const scene=artwork.querySelector(".fuji-scene");
  const toggle=artwork.querySelector(".fuji-motion");
+ let pendingFrame=0, pointer;
+ function resetPerspective(){
+  cancelAnimationFrame(pendingFrame);
+  pendingFrame=0;
+  scene.removeAttribute("data-watching");
+  for(const property of ["--wave-x","--wave-y","--wave-light-x","--wave-light-y"]){
+   scene.style.removeProperty(property);
+  }
+ }
  function syncMotion(){
   artwork.toggleAttribute("data-paused",scenePaused);
   toggle.textContent=scenePaused?"播放":"暂停";
   toggle.setAttribute("aria-label",scenePaused?"播放版画动效":"暂停版画动效");
+  if(scenePaused)resetPerspective();
  }
  syncMotion();
  toggle.addEventListener("click",()=>{scenePaused=!scenePaused;syncMotion();});
  scene.addEventListener("pointermove",event=>{
   if(event.pointerType==="touch"||reducedMotion.matches||scenePaused)return;
-  const bounds=scene.getBoundingClientRect();
-  scene.style.setProperty("--scene-x",((event.clientX-bounds.left)/bounds.width-.5)*12+"px");
-  scene.style.setProperty("--scene-y",((event.clientY-bounds.top)/bounds.height-.5)*8+"px");
+  pointer={x:event.clientX,y:event.clientY};
+  if(pendingFrame)return;
+  pendingFrame=requestAnimationFrame(()=>{
+   pendingFrame=0;
+   const bounds=scene.getBoundingClientRect();
+   const x=(pointer.x-bounds.left)/bounds.width;
+   const y=(pointer.y-bounds.top)/bounds.height;
+   scene.style.setProperty("--wave-x",(x*2-1).toFixed(3));
+   scene.style.setProperty("--wave-y",(y*2-1).toFixed(3));
+   scene.style.setProperty("--wave-light-x",(x*100).toFixed(1)+"%");
+   scene.style.setProperty("--wave-light-y",(y*100).toFixed(1)+"%");
+   scene.setAttribute("data-watching","");
+  });
  });
- scene.addEventListener("pointerleave",()=>{
-  scene.style.removeProperty("--scene-x");
-  scene.style.removeProperty("--scene-y");
- });
+ scene.addEventListener("pointerleave",resetPerspective);
+ scene.addEventListener("pointercancel",resetPerspective);
 }
 function overview(){
  const metrics=[["全部地点",items.length,"",""],["已加入",items.filter(x=>x.added==="已加入").length,"added","已加入"],["优先考虑",items.filter(x=>x.priority==="优先").length,"priority","优先"],["地点待确认",items.filter(x=>x.confirm==="待确认").length,"confirm","待确认"]];
