@@ -96,16 +96,13 @@ function photoCredit(photo){
  const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
  return '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/'+(photo.licensePath||"by-sa/4.0")+'/" target="_blank" rel="noopener">CC '+(photo.license||"BY-SA 4.0")+'</a>（缩放并转为 WebP）</p>';
 }
-const fujiEffects="/* WAVE EFFECTS */";
+const fujiLayers="/* WAVE LAYERS */";
 const fujiArtwork=`<figure class="hero-art">
- <div class="fuji-scene" role="img" aria-label="葛饰北斋的版画《神奈川冲浪里》，巨浪、船只和远处的富士山">
-  <div class="fuji-stage">
-   <img class="fuji-print" src="/illustrations/hokusai-wave.svg" width="1380" height="928" alt="" fetchpriority="high">
-   ${fujiEffects}
-  </div>
+ <div class="fuji-scene" role="img" aria-label="以《神奈川冲浪里》为参考的分层插画，巨浪、三艘船与远处的富士山">
+  <div class="fuji-stage">${fujiLayers}</div>
   <span class="fuji-focus" aria-hidden="true"></span>
  </div>
- <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">葛饰北斋 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停版画动效">暂停</button></figcaption>
+ <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">构图参考 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停插画动效">暂停</button></figcaption>
 </figure>`;
 function setUpFuji(){
  const artwork=main.querySelector(".hero-art");
@@ -123,7 +120,7 @@ function setUpFuji(){
  function syncMotion(){
   artwork.toggleAttribute("data-paused",scenePaused);
   toggle.textContent=scenePaused?"播放":"暂停";
-  toggle.setAttribute("aria-label",scenePaused?"播放版画动效":"暂停版画动效");
+  toggle.setAttribute("aria-label",scenePaused?"播放插画动效":"暂停插画动效");
   if(scenePaused)resetPerspective();
  }
  syncMotion();
