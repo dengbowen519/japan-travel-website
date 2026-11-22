@@ -246,45 +246,32 @@ button.fuji-motion {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .fuji-scene {
-  /* 视点强度。在下方各图层单独调节 Z 轴距离和视差幅度。 */
+  /* 视差强度。大图各层的 Z 距离与移动幅度在下方分开调整。 */
   --wave-perspective: 1120px;
-  --wave-tilt: 4.2deg;
-  /* 光斑强度、追踪时长与自动浪光节拍。 */
-  --wave-glare: .42;
-  --wave-response: 380ms;
-  --wave-sweep-time: 10.8s;
-  --wave-haze-time: 8s;
+  --wave-tilt: 2.6deg;
+  /* 指针追踪与船、近浪的起伏周期。 */
+  --wave-response: 420ms;
   --wave-swell-time: 7.4s;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  aspect-ratio: 1380 / 928;
+  aspect-ratio: 3 / 2;
   border-radius: max(0px, calc(var(--ui-radius-hero) - .375rem));
-  background: #e7dabb;
+  background: #c58e53;
   box-shadow: 0 12px 26px #203c4e1a, 0 2px 5px #2a2d3420;
   perspective: var(--wave-perspective);
 }
-.fuji-stage, .wave-plane, .fuji-focus {
+.fuji-stage, .wave-plane {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 .fuji-stage { transform-style: preserve-3d; }
-.wave-plane { display: block; width: 100%; height: 100%; overflow: visible; }
-.wave-plane-sky { --wave-z: -32px; --wave-travel: -5px; }
-.wave-plane-mountain { --wave-z: -25px; --wave-travel: -3.6px; }
-.wave-plane-rear { --wave-z: -13px; --wave-travel: -1.7px; }
-.wave-plane-breaker { --wave-z: 1px; --wave-travel: 2.9px; }
-.wave-plane-boats { --wave-z: 4px; --wave-travel: 4.4px; }
-.wave-plane-swell { --wave-z: 12px; --wave-travel: 6.3px; }
-.wave-plane-near-boat { --wave-z: 16px; --wave-travel: 7.4px; }
-.wave-plane-front { --wave-z: 25px; --wave-travel: 10px; }
-.wave-plane-spray { --wave-z: 34px; --wave-travel: 15px; }
-.fuji-focus {
-  background: radial-gradient(ellipse 42% 38% at var(--wave-light-x, 65%) var(--wave-light-y, 24%), #fff4d799, transparent);
-  mix-blend-mode: soft-light;
-  opacity: 0;
-}
+.wave-plane { display: block; width: 100%; height: 100%; }
+.wave-plane-sky { --wave-z: -7px; --wave-travel: -2.8px; }
+.wave-plane-breaker { --wave-z: 0px; --wave-travel: 2.2px; }
+.wave-plane-near-boat { --wave-z: 3px; --wave-travel: 5.5px; }
+.wave-plane-front { --wave-z: 7px; --wave-travel: 7.6px; }
 .fuji-scene::after {
   content: "";
   position: absolute;
@@ -293,39 +280,13 @@ button.fuji-motion {
   box-shadow: inset 0 0 0 1px #b3a18b58, inset 0 -13px 36px #162d441e;
   pointer-events: none;
 }
-.wave-haze { opacity: .67; }
-.wave-sweep { transform: translateX(622px); opacity: .26; }
-.wave-drop { opacity: var(--drop-light); }
-
-@keyframes wave-sweep {
-  0% { transform: translateX(50px); opacity: 0; }
-  27%, 71% { opacity: .79; }
-  100% { transform: translateX(1130px); opacity: 0; }
+@keyframes painted-skiff-rise {
+  from { translate: -.5px .65px; }
+  to { translate: .8px -1.15px; }
 }
-@keyframes wave-haze {
-  from { transform: translate(-12px, 3px); opacity: .53; }
-  to { transform: translate(27px, -9px); opacity: .89; }
-}
-@keyframes wave-foam-light {
-  from { opacity: .67; }
-  to { opacity: .98; }
-}
-@keyframes wave-spray-drift {
-  from { transform: translate(-5px, 0); }
-  to { transform: translate(13px, -10px); }
-}
-@keyframes wave-rear-rock {
-  from { translate: -1px 1px; }
-  to { translate: 1px -1.5px; }
-}
-@keyframes wave-foreground-rock {
-  from { translate: -1.5px 1.5px; }
-  to { translate: 2.5px -2px; }
-}
-@keyframes wave-droplet {
-  0%, 100% { opacity: 0; transform: translate(-11px, 8px); }
-  42% { opacity: var(--drop-light); }
-  85% { opacity: .14; transform: translate(22px, -21px); }
+@keyframes painted-shore-rise {
+  from { translate: -.9px 0; }
+  to { translate: 1.6px -1.45px; }
 }
 .hero-art[data-paused] .fuji-scene * { animation-play-state: paused; }
 
@@ -803,23 +764,11 @@ dialog::backdrop { background: transparent; }
   .cover-layer, .cover-light, .cover-light::before, .cover-light::after {
     transition: transform var(--card-return) var(--ui-ease), opacity var(--card-return) var(--ui-ease);
   }
-  .wave-sweep { animation: wave-sweep var(--wave-sweep-time) ease-in-out -3s infinite; }
-  .wave-haze { animation: wave-haze var(--wave-haze-time) ease-in-out -3s infinite alternate; }
-  :is(.wave-plane-rear, .wave-plane-boats) {
-    animation: wave-rear-rock calc(var(--wave-swell-time) * 1.2) ease-in-out infinite alternate;
-  }
-  :is(.wave-plane-swell, .wave-plane-near-boat) {
-    animation: wave-foreground-rock var(--wave-swell-time) ease-in-out infinite alternate;
-  }
-  .wave-plane-front { animation: wave-foreground-rock var(--wave-swell-time) ease-in-out -2s infinite alternate; }
-  .wave-foam-light { animation: wave-foam-light 3.8s ease-in-out infinite alternate; }
-  .wave-spray-crest { animation: wave-spray-drift 6.1s ease-in-out infinite alternate; }
-  .wave-spray-near { animation: wave-spray-drift 4.8s ease-in-out infinite alternate; }
-  .wave-drop-moving { animation: wave-droplet var(--drop-cycle) ease-out var(--drop-delay) infinite; }
+  .wave-plane-near-boat { animation: painted-skiff-rise var(--wave-swell-time) ease-in-out infinite alternate; }
+  .wave-plane-front { animation: painted-shore-rise var(--wave-swell-time) ease-in-out -1.35s infinite alternate; }
   .fuji-stage, .wave-plane {
     transition: transform var(--wave-response) var(--ui-ease);
   }
-  .fuji-focus { transition: opacity var(--wave-response) var(--ui-ease); }
   .fuji-scene[data-watching] .fuji-stage {
     transform: rotateX(calc(-1 * var(--wave-y) * var(--wave-tilt)))
       rotateY(calc(var(--wave-x) * var(--wave-tilt))) scale(1.035);
@@ -828,7 +777,6 @@ dialog::backdrop { background: transparent; }
     transform: translate3d(calc(var(--wave-x) * var(--wave-travel)),
       calc(var(--wave-y) * var(--wave-travel) * .66), var(--wave-z));
   }
-  .fuji-scene[data-watching] .fuji-focus { opacity: var(--wave-glare); }
 
   /* 原生 details 保留键盘行为。支持高度插值时启用展开与收起过渡。 */
   @supports (interpolate-size: allow-keywords) and selector(details::details-content) {

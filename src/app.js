@@ -96,11 +96,14 @@ function photoCredit(photo){
  const original="https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(photo.source);
  return '<p class="meta">'+esc(photo.caption)+' · <a href="'+original+'" target="_blank" rel="noopener">'+esc(photo.author)+'</a> · <a href="https://creativecommons.org/licenses/'+(photo.licensePath||"by-sa/4.0")+'/" target="_blank" rel="noopener">CC '+(photo.license||"BY-SA 4.0")+'</a>（缩放并转为 WebP）</p>';
 }
-const fujiLayers="/* WAVE LAYERS */";
 const fujiArtwork=`<figure class="hero-art">
- <div class="fuji-scene" role="img" aria-label="以《神奈川冲浪里》为参考的分层插画，巨浪、三艘船与远处的富士山">
-  <div class="fuji-stage">${fujiLayers}</div>
-  <span class="fuji-focus" aria-hidden="true"></span>
+ <div class="fuji-scene" role="img" aria-label="神奈川海上绘景。特写巨浪与渔船，浪洞外是金色天空和富士山">
+  <div class="fuji-stage" data-artwork="kanagawa-painted">
+   <img class="wave-plane wave-plane-sky" src="/photos/kanagawa-painted/dusk.webp" width="1536" height="1024" alt="" draggable="false">
+   <img class="wave-plane wave-plane-breaker" src="/photos/kanagawa-painted/breaker.webp" width="1536" height="1024" alt="" draggable="false" fetchpriority="high">
+   <img class="wave-plane wave-plane-near-boat" src="/photos/kanagawa-painted/skiff.webp" width="1536" height="1024" alt="" draggable="false">
+   <img class="wave-plane wave-plane-front" src="/photos/kanagawa-painted/shore-break.webp" width="1536" height="1024" alt="" draggable="false">
+  </div>
  </div>
  <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">构图参考 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停插画动效">暂停</button></figcaption>
 </figure>`;
@@ -113,7 +116,7 @@ function setUpFuji(){
   cancelAnimationFrame(pendingFrame);
   pendingFrame=0;
   scene.removeAttribute("data-watching");
-  for(const property of ["--wave-x","--wave-y","--wave-light-x","--wave-light-y"]){
+  for(const property of ["--wave-x","--wave-y"]){
    scene.style.removeProperty(property);
   }
  }
@@ -136,8 +139,6 @@ function setUpFuji(){
    const y=(pointer.y-bounds.top)/bounds.height;
    scene.style.setProperty("--wave-x",(x*2-1).toFixed(3));
    scene.style.setProperty("--wave-y",(y*2-1).toFixed(3));
-   scene.style.setProperty("--wave-light-x",(x*100).toFixed(1)+"%");
-   scene.style.setProperty("--wave-light-y",(y*100).toFixed(1)+"%");
    scene.setAttribute("data-watching","");
   });
  });
