@@ -98,12 +98,15 @@ function photoCredit(photo){
 }
 const fujiArtwork=`<figure class="hero-art">
  <div class="fuji-scene" role="img" aria-label="神奈川海上绘景。特写巨浪与渔船，浪洞外是金色天空和富士山">
-  <div class="fuji-stage" data-artwork="kanagawa-painted">
-   <img class="wave-plane wave-plane-sky" src="/photos/kanagawa-painted/dusk.webp" width="1536" height="1024" alt="" draggable="false">
-   <img class="wave-plane wave-plane-breaker" src="/photos/kanagawa-painted/breaker.webp" width="1536" height="1024" alt="" draggable="false" fetchpriority="high">
-   <img class="wave-plane wave-plane-near-boat" src="/photos/kanagawa-painted/skiff.webp" width="1536" height="1024" alt="" draggable="false">
-   <img class="wave-plane wave-plane-front" src="/photos/kanagawa-painted/shore-break.webp" width="1536" height="1024" alt="" draggable="false">
-  </div>
+  <div class="fuji-stage" data-artwork="kanagawa-svg">
+    <img class="wave-plane wave-plane-sky" src="/illustrations/kanagawa-sky.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high">
+    <img class="wave-plane wave-plane-swell" src="/illustrations/kanagawa-swell.svg" width="1536" height="1024" alt="" draggable="false">
+    <img class="wave-plane wave-plane-breaker" src="/illustrations/kanagawa-breaker.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high">
+    <img class="wave-plane wave-plane-spray" src="/illustrations/kanagawa-spray.svg" width="1536" height="1024" alt="" draggable="false">
+    <img class="wave-plane wave-plane-near-boat" src="/illustrations/kanagawa-skiff.svg" width="1536" height="1024" alt="" draggable="false">
+    <img class="wave-plane wave-plane-front" src="/illustrations/kanagawa-front.svg" width="1536" height="1024" alt="" draggable="false">
+    <img class="wave-plane wave-plane-grain" src="/illustrations/kanagawa-grain.svg" width="1536" height="1024" alt="" draggable="false">
+   </div>
  </div>
  <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">构图参考 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停插画动效">暂停</button></figcaption>
 </figure>`;

@@ -8,12 +8,12 @@ const waves=greatWaveLayers();
 const page=read("index.html").replace("/* STYLE */",()=>read("style.css")).replace("/* APP */",()=>read("app.js"));
 // The Met Open Access, collection objects 45434, 55736, and 56727.
 const photoNames=["skytree","shibuya-escalator","rurikoin","hokusai-great-wave","hokusai-red-fuji","hokusai-kajikazawa"];
-// Newly painted, registration-aligned parts for the home page hero.
-photoNames.push(...["dusk","breaker","skiff","shore-break"].map(layer=>"kanagawa-painted/"+layer));
 const photos=Object.fromEntries(photoNames.map(key=>[
  "/photos/"+key+".webp",readFileSync(new URL("../src/photos/"+key+".webp",import.meta.url)).toString("base64")
 ]));
-const illustrations=Object.fromEntries(["skytree","akihabara","shibuya-sky","rurikoin"].map(key=>[
+// Home page hero: layered vector "Under the Wave off Kanagawa"; every layer shares viewBox 0 0 1536 1024.
+const kanagawaLayers=["sky","swell","breaker","spray","skiff","front","grain"].map(layer=>"kanagawa-"+layer);
+const illustrations=Object.fromEntries(["skytree","akihabara","shibuya-sky","rurikoin",...kanagawaLayers].map(key=>[
  "/illustrations/"+key+".svg",read("illustrations/"+key+".svg")
 ]));
 Object.assign(illustrations,placeArt(),referenceArt());
