@@ -14,15 +14,6 @@ const fields = {
   ticket: ["购票／预约难度", ["待查", "无需购票／预约", "容易", "一般", "较难", "需预约（待核实）"]]
 };
 
-const cityCodes = new Map([
-  ["东京", "TYO"],
-  ["京都", "KYO"],
-  ["大阪", "OSA"],
-  ["关西其他", "KIX"],
-  ["北海道", "SPK"],
-  ["地区待确认", "TBD"]
-]);
-
 const searchFields = ["name", "region", "season", "type", "work", "priority", "added", "confirm", "trip", "ticket", "transport", "note"];
 const planLabels = {
   graduation: "毕业安排已定",
@@ -56,8 +47,17 @@ const iconSvg = {
   download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   map: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.7-6-11a6 6 0 1 1 12 0c0 5.3-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
   bookmarkOutline: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
-  bookmarkSolid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>'
+  bookmarkSolid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
+  sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+  moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  monitor: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
 };
+
+/* 真实镂空票根左右 SVG 半圆切口（彻底无外侧闭合线） */
+const seamSvg =
+  '<svg class="seam-cap" width="10" height="20" viewBox="0 0 10 20" aria-hidden="true"><path d="M10 0H0.5A9.5 9.5 0 0 1 0.5 20H10Z" fill="var(--surface)"/><path d="M0.5 0A9.5 9.5 0 0 1 0.5 20" fill="none" stroke="var(--card-border)" stroke-width="1"/></svg>' +
+  '<div class="seam-mid"><span class="ticket-seam-line"></span></div>' +
+  '<svg class="seam-cap" width="10" height="20" viewBox="0 0 10 20" aria-hidden="true"><path d="M0 0H9.5A9.5 9.5 0 0 0 9.5 20H0Z" fill="var(--surface)"/><path d="M9.5 0A9.5 9.5 0 0 0 9.5 20" fill="none" stroke="var(--card-border)" stroke-width="1"/></svg>';
 
 let items = [], plan = {}, active = null, detailItemId = null;
 let ready = false, working = false, toastTimer, removeConfirmTimer;
@@ -68,6 +68,47 @@ let scenePaused = false;
 const savingIds = new Set();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const mobileViewport = matchMedia("(max-width: 767px)");
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+
+/* 主题切换：默认跟随系统，点击一键明暗切换，第三下回到跟随系统 */
+function getThemePref() {
+  try {
+    const val = localStorage.getItem("theme");
+    return val === "light" || val === "dark" ? val : "auto";
+  } catch { return "auto"; }
+}
+function effectiveTheme(pref = getThemePref()) {
+  if (pref === "light" || pref === "dark") return pref;
+  return systemDark.matches ? "dark" : "light";
+}
+function syncThemeUI() {
+  const pref = getThemePref();
+  const root = document.documentElement;
+  if (pref === "auto") delete root.dataset.theme;
+  else root.dataset.theme = pref;
+
+  const isDark = effectiveTheme(pref) === "dark";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", isDark ? "#0b101b" : "#f6f2ea");
+
+  const iconEl = $("theme-icon");
+  const labelEl = $("theme-label");
+  if (iconEl) iconEl.innerHTML = pref === "auto" ? iconSvg.monitor : (isDark ? iconSvg.moon : iconSvg.sun);
+  if (labelEl) labelEl.textContent = pref === "auto" ? "跟随系统" : (isDark ? "深色" : "浅色");
+}
+function cycleTheme() {
+  const pref = getThemePref();
+  const sys = systemDark.matches ? "dark" : "light";
+  const opp = sys === "dark" ? "light" : "dark";
+  const next = pref === "auto" ? opp : (pref === opp ? sys : "auto");
+  try {
+    if (next === "auto") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", next);
+  } catch {}
+  syncThemeUI();
+  notify(next === "auto" ? "已切回跟随系统" : (next === "dark" ? "已切换为深色模式" : "已切换为浅色模式"));
+}
+systemDark.addEventListener?.("change", syncThemeUI);
 
 function notify(message) {
   const el = $("toast");
@@ -209,32 +250,29 @@ function cardCover(item, loading = "lazy") {
 }
 
 function card(item, index = 0) {
-  const code = cityCodes.get(item.region) || "JPN";
   const metaText = [item.region, item.type, item.season && item.season !== "未定" ? item.season : ""].filter(Boolean).join(" · ");
   const works = workValues(item);
   const isSaved = item.added === "已加入";
   let badge = "";
   if (item.priority === "优先") {
-    badge = '<span class="card-badge card-badge-priority">' + iconSvg.star + " 必去</span>";
+    badge = '<span class="card-badge">' + iconSvg.star + " 必去</span>";
   } else if (item.confirm === "待确认") {
     badge = '<span class="card-badge card-badge-pending">待核实</span>';
   }
   return '<article class="card" data-place-id="' + esc(item.id) + '" style="--i:' + index + '">' +
     '<div class="card-surface">' +
       '<button type="button" class="card-hit" data-detail="' + esc(item.id) + '" aria-haspopup="dialog" aria-label="查看详情：' + esc(item.name) + '"></button>' +
-      badge +
-      '<button type="button" class="bookmark-btn' + (isSaved ? " is-saved" : "") + '" data-toggle-added="' + esc(item.id) + '" aria-pressed="' + isSaved + '" aria-label="' + esc((isSaved ? "移出行程：" : "加入收藏：") + item.name) + '" title="' + (isSaved ? "已加入行程（点击取消）" : "加入收藏") + '"' + (savingIds.has(item.id) ? " disabled" : "") + ">" +
-        '<span class="bookmark-orb" aria-hidden="true">' + (isSaved ? iconSvg.bookmarkSolid : iconSvg.bookmarkOutline) + "</span>" +
-      "</button>" +
-      cardCover(item) +
-      '<div class="ticket-seam" aria-hidden="true">' +
-        '<span class="ticket-notch ticket-notch-l"></span>' +
-        '<span class="ticket-seam-line"></span>' +
-        '<span class="ticket-notch ticket-notch-r"></span>' +
+      '<div class="ticket-top">' +
+        badge +
+        '<button type="button" class="bookmark-btn' + (isSaved ? " is-saved" : "") + '" data-toggle-added="' + esc(item.id) + '" aria-pressed="' + isSaved + '" aria-label="' + esc((isSaved ? "移出行程：" : "加入收藏：") + item.name) + '" title="' + (isSaved ? "已加入行程（点击取消）" : "加入收藏") + '"' + (savingIds.has(item.id) ? " disabled" : "") + ">" +
+          '<span class="bookmark-orb" aria-hidden="true">' + (isSaved ? iconSvg.bookmarkSolid : iconSvg.bookmarkOutline) + "</span>" +
+        "</button>" +
+        cardCover(item) +
       "</div>" +
+      '<div class="ticket-seam" aria-hidden="true">' + seamSvg + "</div>" +
       '<div class="ticket-stub">' +
         '<div class="stub-top">' +
-          '<div class="stub-loc"><span class="stub-code">' + esc(code) + "</span><span>" + esc(metaText) + "</span></div>" +
+          '<span class="stub-loc">' + esc(metaText) + "</span>" +
           (works.length ? '<span class="stub-work">' + esc(works[0]) + (works.length > 1 ? " +" + (works.length - 1) : "") + "</span>" : "") +
         "</div>" +
         "<h3>" + esc(item.name) + "</h3>" +
@@ -314,16 +352,15 @@ function renderSpotlight(regionKey) {
   const listInRegion = items.filter((x) => inRegion(x, regionKey));
   const savedInRegion = listInRegion.filter((x) => x.added === "已加入").length;
   const preview = listInRegion.slice(0, 5);
-  const code = cityCodes.get(regionKey) || "JPN";
   const desc = regionKey === "地区待确认"
     ? "具体城市或建筑名尚待确认的灵感，点下方标题可直接查看线索"
-    : "共收录 " + listInRegion.length + " 处 · " + savedInRegion + " 处已点亮加入行程";
+    : "共收录 " + listInRegion.length + " 处 · " + savedInRegion + " 处已加入行程";
 
   return '<div class="atlas-spotlight-head">' +
-      "<h3>" + esc(regionKey) + ' <span class="stub-code" style="margin-left:.3rem;vertical-align:middle">' + esc(code) + "</span></h3>" +
+      "<h3>" + esc(regionKey) + "</h3>" +
       '<span class="atlas-spotlight-meta">' + listInRegion.length + " 处</span>" +
     "</div>" +
-    '<p class="meta" style="margin:0">' + esc(desc) + "</p>" +
+    '<p class="meta" style="margin:0;color:var(--muted);font-size:.8125rem">' + esc(desc) + "</p>" +
     '<div class="atlas-places">' +
       (preview.map((item) =>
         '<button type="button" class="atlas-place-chip" data-detail="' + esc(item.id) + '">' +
@@ -333,7 +370,7 @@ function renderSpotlight(regionKey) {
       ).join("") || '<span class="meta">暂未收录地点</span>') +
     "</div>" +
     '<div class="atlas-spotlight-foot">' +
-      '<span class="meta">' + (listInRegion.length > 5 ? "还有 " + (listInRegion.length - 5) + " 处…" : "点击地点可打开详情抽屉") + "</span>" +
+      '<span style="color:var(--muted);font-size:.8125rem">' + (listInRegion.length > 5 ? "还有 " + (listInRegion.length - 5) + " 处…" : "点击地点可打开详情") + "</span>" +
       scoped({ region: regionKey }, "查看" + esc(regionKey) + "清单 →", "link") +
     "</div>";
 }
@@ -364,14 +401,14 @@ function overview() {
   if (!stationKeys.includes(activeAtlasRegion)) activeAtlasRegion = "东京";
 
   const planParts = [plan.timing, plan.days ? plan.days + " 天" : "", plan.budget].filter(Boolean);
-  const kicker = planParts.length ? planParts.join(" · ") : "暗夜画廊 × 票根手账 · 随时记录旅途灵感";
+  const kicker = planParts.length ? planParts.join(" · ") : "随时记录想去的日本街景、作品取景与季节";
 
   main.innerHTML =
     '<section class="hero">' +
       '<div class="hero-content">' +
         '<div class="hero-kicker"><span class="hero-kicker-dot" aria-hidden="true"></span><span>' + esc(kicker) + "</span></div>" +
         "<h1>日本旅行手账</h1>" +
-        '<p class="hero-lead">从东京开始。把随手想去的街景、作品里的取景地和四季风景，整理成一张张发光的旅行票根。</p>' +
+        '<p class="hero-lead">从东京开始。把想去的城市风景、作品里的场景和想看的季节，整理成一张张旅行票根。</p>' +
         '<div class="hero-summary" id="hero-summary">' +
           "<div>" + total + "<span>处灵感</span></div>" +
           "<div>" + savedCount + "<span>已收藏</span></div>" +
@@ -385,23 +422,20 @@ function overview() {
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>列岛航线</h2><p>点选或悬停城市节点，查看该站收藏与航线连线</p></div>' +
+    '<div class="section-title"><h2>列岛航线</h2><p>点选或悬停城市节点，查看该站收藏与连线</p></div>' +
     '<section class="japan-atlas" aria-label="日本列岛航线图">' +
       '<div class="atlas-map-wrap">' +
         '<svg class="atlas-svg" viewBox="0 0 460 460" aria-hidden="true">' +
           '<path class="atlas-grid" d="M0 115H460M0 230H460M0 345H460M115 0V460M230 0V460M345 0V460"/>' +
           '<circle class="atlas-radar" cx="270" cy="240" r="110"/><circle class="atlas-radar" cx="270" cy="240" r="195"/>' +
           '<rect class="atlas-tbd-box" x="26" y="42" width="150" height="84" rx="14"/>' +
-          '<!-- 柔和贝塞尔曲线日本列岛轮廓 -->' +
           '<path class="atlas-land" d="M308 66 C322 44, 344 38, 358 46 C374 52, 395 40, 412 46 C426 54, 422 72, 405 82 C398 94, 412 104, 404 114 C384 124, 368 138, 356 130 C342 122, 336 138, 322 138 C306 138, 298 122, 304 106 C300 94, 294 82, 308 66 Z"/>' +
           '<path class="atlas-land" d="M318 156 C334 152, 344 166, 346 196 C348 228, 344 260, 336 286 C326 308, 312 314, 304 302 C292 298, 276 314, 256 316 C236 318, 224 334, 206 340 C188 346, 152 346, 122 358 C100 366, 86 358, 92 346 C108 330, 144 320, 174 312 C196 304, 214 282, 238 274 C264 264, 286 240, 296 208 C302 184, 306 160, 318 156 Z"/>' +
           '<path class="atlas-land" d="M148 364 C166 352, 190 350, 202 358 C206 368, 190 382, 168 386 C148 388, 138 374, 148 364 Z"/>' +
           '<path class="atlas-land" d="M68 370 C88 358, 110 364, 118 378 C122 400, 108 424, 92 436 C78 440, 68 424, 72 404 C62 394, 54 380, 68 370 Z"/>' +
           '<path class="atlas-island-sub" d="M254 226 C260 220, 266 226, 262 238 C256 244, 250 236, 254 226 Z"/>' +
           '<path class="atlas-island-sub" d="M56 346 C62 342, 66 348, 62 356 C56 358, 52 352, 56 346 Z"/>' +
-          '<!-- 指南针 -->' +
-          '<g transform="translate(415 415)" stroke="rgba(148,163,184,.5)" stroke-width="1.2" fill="none"><circle r="15"/><path d="M0 -11V11M-4 -4 0-11 4-4"/><text x="0" y="-19" fill="rgba(148,163,184,.7)" font-size="9" text-anchor="middle" stroke="none">N</text></g>' +
-          '<!-- 双层发光列岛航线 -->' +
+          '<g transform="translate(415 415)" stroke="var(--muted)" stroke-width="1.2" fill="none"><circle r="15"/><path d="M0 -11V11M-4 -4 0-11 4-4"/><text x="0" y="-19" fill="var(--muted)" font-size="9" text-anchor="middle" stroke="none">N</text></g>' +
           '<path class="atlas-route-glow" data-route="hokkaido-tokyo" d="M345 88 C365 162, 344 226, 308 286"/>' +
           '<path class="atlas-route-dash" data-route="hokkaido-tokyo" d="M345 88 C365 162, 344 226, 308 286"/>' +
           '<path class="atlas-route-glow" data-route="tokyo-kyoto" d="M308 286 C272 316, 240 314, 216 296"/>' +
@@ -457,7 +491,7 @@ function list(animate = false) {
   main.innerHTML =
     '<div class="list-heading">' +
       "<h1>想去清单</h1>" +
-      '<p class="list-heading-sub" id="list-heading-sub">共 ' + total + " 张风景票根 · " + savedCount + " 处已点亮收藏</p>" +
+      '<p class="list-heading-sub" id="list-heading-sub">共 ' + total + " 张风景票根 · " + savedCount + " 处已收藏</p>" +
     "</div>" +
     '<section class="filter-dock" aria-label="筛选清单">' +
       '<div class="filter-row">' +
@@ -572,39 +606,41 @@ function check() {
   main.innerHTML =
     "<h1>出发准备</h1>" +
     '<p class="sub">敲定出发前提后，核对已收藏地点的门票交通，并逐步确认备忘里的线索。</p>' +
-    '<section class="trip-pass" aria-label="夜行特快出发通行证">' +
-      '<div class="pass-header">' +
-        '<div class="pass-brand">' +
-          '<svg class="pass-ring" viewBox="0 0 44 44" aria-hidden="true">' +
-            '<circle class="pass-ring-bg" cx="22" cy="22" r="18"/>' +
-            '<circle class="pass-ring-fg" id="pass-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ringCircumference + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"/>' +
-          "</svg>" +
-          '<div><div class="pass-title">NIGHT EXPRESS · 出发通行证</div><div class="pass-sub" id="pass-sub">出发前提 ' + planDone + " / 4 · 已收藏 " + chosen.length + " 处</div></div>" +
+    '<section class="trip-pass" aria-label="出发通行证">' +
+      '<div class="pass-top">' +
+        '<div class="pass-header">' +
+          '<div class="pass-brand">' +
+            '<svg class="pass-ring" viewBox="0 0 44 44" aria-hidden="true">' +
+              '<circle class="pass-ring-bg" cx="22" cy="22" r="18"/>' +
+              '<circle class="pass-ring-fg" id="pass-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ringCircumference + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"/>' +
+            "</svg>" +
+            '<div><div class="pass-title">出发通行证</div><div class="pass-sub" id="pass-sub">出发前提 ' + planDone + " / 4 · 已收藏 " + chosen.length + " 处</div></div>" +
+          "</div>" +
+          '<span class="pass-code" id="pass-code">已完成 ' + planDone + " / 4</span>" +
         "</div>" +
-        '<span class="pass-code" id="pass-code">' + Math.round((planDone / 4) * 100) + "% READY</span>" +
+        '<form id="plan-form">' +
+          '<div class="pass-body">' +
+            '<div class="pass-fields">' +
+              '<label class="pass-field"><span>预计天数</span>' + input("days", plan.days, 'type="number" min="1" max="365" placeholder="例如：7 天"') + "</label>" +
+              '<label class="pass-field"><span>预算估算</span>' + input("budget", plan.budget, 'maxlength="300" placeholder="例如：1.2 万 RMB"') + "</label>" +
+              '<label class="pass-field"><span>出发窗口</span>' + input("timing", plan.timing, 'maxlength="300" placeholder="例如：11 月下旬看红叶"') + "</label>" +
+            "</div>" +
+            '<div class="pass-save-row">' +
+              '<button class="primary" id="save-plan">保存票面</button>' +
+              '<span class="pass-hint" id="plan-hint">点击下方前提条件自动保存</span>' +
+            "</div>" +
+          "</div>" +
+        "</form>" +
       "</div>" +
-      '<form id="plan-form">' +
-        '<div class="pass-body">' +
-          '<div class="pass-fields">' +
-            '<label class="pass-field"><span>预计天数</span>' + input("days", plan.days, 'type="number" min="1" max="365" placeholder="例如：7 天"') + "</label>" +
-            '<label class="pass-field"><span>预算估算</span>' + input("budget", plan.budget, 'maxlength="300" placeholder="例如：1.2 万 RMB"') + "</label>" +
-            '<label class="pass-field"><span>出发窗口</span>' + input("timing", plan.timing, 'maxlength="300" placeholder="例如：11 月下旬看红叶"') + "</label>" +
-          "</div>" +
-          '<div class="pass-save-row">' +
-            '<button class="primary" id="save-plan">保存票面</button>' +
-            '<span class="pass-hint" id="plan-hint">点击下方前提条件自动保存</span>' +
-          "</div>" +
-        "</div>" +
-        '<div class="pass-tear" aria-hidden="true"></div>' +
-        '<div class="pass-stamps" role="group" aria-label="出发前提确认">' +
-          Object.entries(planLabels).map(([key, label]) =>
-            '<button type="button" class="pass-stamp" data-plan-toggle="' + key + '" aria-pressed="' + Boolean(plan[key]) + '">' +
-              "<span>" + esc(label) + "</span>" +
-              '<span class="pass-seal" aria-hidden="true">' + iconSvg.check + "</span>" +
-            "</button>"
-          ).join("") +
-        "</div>" +
-      "</form>" +
+      '<div class="ticket-seam" aria-hidden="true">' + seamSvg + "</div>" +
+      '<div class="pass-stamps" role="group" aria-label="出发前提确认">' +
+        Object.entries(planLabels).map(([key, label]) =>
+          '<button type="button" class="pass-stamp" data-plan-toggle="' + key + '" aria-pressed="' + Boolean(plan[key]) + '">' +
+            "<span>" + esc(label) + "</span>" +
+            '<span class="pass-seal" aria-hidden="true">' + iconSvg.check + "</span>" +
+          "</button>"
+        ).join("") +
+      "</div>" +
     "</section>" +
     '<div class="check-bar">' +
       '<div class="seg-group" role="tablist" aria-label="核对分类">' +
@@ -679,7 +715,7 @@ function burstPetals() {
   const layer = $("petal-layer");
   if (!layer) return;
   layer.innerHTML = "";
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 14; i++) {
     const petal = document.createElement("span");
     petal.className = "petal-item";
     petal.style.left = (6 + Math.random() * 88).toFixed(1) + "vw";
@@ -687,7 +723,7 @@ function burstPetals() {
     petal.style.setProperty("--spin", Math.round(200 + Math.random() * 260) + "deg");
     petal.style.setProperty("--dur", (2.1 + Math.random() * 1.1).toFixed(2) + "s");
     petal.style.setProperty("--delay", (Math.random() * 0.45).toFixed(2) + "s");
-    petal.innerHTML = '<svg width="14" height="14" viewBox="0 0 20 20"><path d="M10 2c4 2 7 6 6 11-2 4-5 5-6 5s-4-1-6-5C3 8 6 4 10 2z" fill="' + (i % 3 === 0 ? "#fde68a" : "#7dd3fc") + '" opacity=".85"/></svg>';
+    petal.innerHTML = '<svg width="14" height="14" viewBox="0 0 20 20"><path d="M10 2c4 2 7 6 6 11-2 4-5 5-6 5s-4-1-6-5C3 8 6 4 10 2z" fill="#f3b7c2" opacity=".88"/></svg>';
     layer.append(petal);
   }
   setTimeout(() => { layer.innerHTML = ""; }, 3600);
@@ -730,7 +766,7 @@ function exportMarkdown() {
   notify("已导出 Markdown 手账");
 }
 
-/* 3D 封面悬停与抽屉/底栏滑出动画（彻底取消 SVG 飞行特效） */
+/* 3D 封面悬停与抽屉/底栏滑出动画 */
 let panel = null;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 let pointedCard = null, pointerFrame = 0, pointerPosition = null;
@@ -800,12 +836,8 @@ function enterSurface(node, kind) {
 }
 
 function sheetTransform(dialog, entering) {
-  if (mobileViewport.matches) {
-    return entering ? ["translateY(100%)", "translateY(0)"] : ["translateY(0)", "translateY(100%)"];
-  }
-  if (dialog === detail) {
-    return entering ? ["translateX(44px)", "translateX(0)"] : ["translateX(0)", "translateX(44px)"];
-  }
+  if (mobileViewport.matches) return entering ? ["translateY(100%)", "translateY(0)"] : ["translateY(0)", "translateY(100%)"];
+  if (dialog === detail) return entering ? ["translateX(44px)", "translateX(0)"] : ["translateX(0)", "translateX(44px)"];
   return entering ? ["translateY(14px) scale(.97)", "none"] : ["none", "translateY(10px) scale(.98)"];
 }
 
@@ -883,10 +915,10 @@ function renderDetailBody(item) {
     '<p class="detail-location">' + esc(location) + "</p>" +
     '<div class="detail-quick-bar">' +
       '<button type="button" data-detail-toggle="' + esc(item.id) + '" aria-pressed="' + isSaved + '"' +
-      (isSaved ? ' style="background:var(--amber);border-color:var(--amber);color:#0b101b;font-weight:700"' : "") +
+      (isSaved ? ' style="background:var(--amber);border-color:var(--amber);color:#fff;font-weight:700"' : "") +
       (savingIds.has(item.id) ? " disabled" : "") + ">" + (isSaved ? iconSvg.bookmarkSolid + " 已加入行程" : iconSvg.bookmarkOutline + " 加入收藏") + "</button>" +
       '<button type="button" data-detail-priority="' + esc(item.id) + '" aria-pressed="' + isPriority + '"' +
-      (isPriority ? ' style="background:var(--sky-soft);border-color:var(--sky);color:var(--sky-hover)"' : "") +
+      (isPriority ? ' style="background:var(--accent-soft);border-color:var(--accent);color:var(--accent)"' : "") +
       (savingIds.has(item.id) ? " disabled" : "") + ">" + iconSvg.star + (isPriority ? " 已设为必去" : " 设为必去") + "</button>" +
     "</div>" +
     '<div class="detail-chips">' +
@@ -1058,7 +1090,7 @@ async function patchItem(id, patch, message, opts = {}) {
       const sub = $("list-heading-sub");
       if (sub) {
         const savedCount = items.filter((x) => x.added === "已加入").length;
-        sub.textContent = "共 " + items.length + " 张风景票根 · " + savedCount + " 处已点亮收藏";
+        sub.textContent = "共 " + items.length + " 张风景票根 · " + savedCount + " 处已收藏";
       }
       if ((listState.only === "added" && "added" in patch) || (listState.only === "priority" && "priority" in patch) || (listState.only === "confirm" && "confirm" in patch)) {
         results(false);
@@ -1118,7 +1150,7 @@ async function savePlan(planForm, message, checkCelebration = false) {
     const sub = $("pass-sub");
     if (sub) sub.textContent = "出发前提 " + nowDone + " / 4 · 已收藏 " + items.filter((x) => x.added === "已加入").length + " 处";
     const code = $("pass-code");
-    if (code) code.textContent = Math.round((nowDone / 4) * 100) + "% READY";
+    if (code) code.textContent = "已完成 " + nowDone + " / 4";
     const hint = $("plan-hint");
     if (hint) { hint.textContent = "已保存"; hint.removeAttribute("data-dirty"); }
     if (checkCelebration && prevDone < 4 && nowDone === 4) {
@@ -1152,15 +1184,7 @@ document.addEventListener("click", async (event) => {
   const target = event.target.closest("button, a");
   if (!target) return;
 
-  if (target.hasAttribute("data-jump-search")) {
-    if (view() !== "list") {
-      location.hash = "#list";
-      setTimeout(() => $("list-search-input")?.focus(), 80);
-    } else {
-      $("list-search-input")?.focus();
-    }
-    return;
-  }
+  if (target.id === "theme-toggle") { cycleTheme(); return; }
   if (target.hasAttribute("data-new")) open(null, target);
   if (target.hasAttribute("data-new-prefill")) open(null, target, target.dataset.newPrefill);
   if (target.hasAttribute("data-close") && !working) closePanel(target.closest("dialog"));
@@ -1357,6 +1381,7 @@ async function load() {
   }
 }
 
+syncThemeUI();
 applyHash();
 render();
 load();
