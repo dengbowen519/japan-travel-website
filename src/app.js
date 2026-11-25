@@ -14,6 +14,15 @@ const fields = {
   ticket: ["购票／预约难度", ["待查", "无需购票／预约", "容易", "一般", "较难", "需预约（待核实）"]]
 };
 
+const cityCodes = new Map([
+  ["东京", "TYO"],
+  ["京都", "KYO"],
+  ["大阪", "OSA"],
+  ["关西其他", "KIX"],
+  ["北海道", "SPK"],
+  ["地区待确认", "TBD"]
+]);
+
 const searchFields = ["name", "region", "season", "type", "work", "priority", "added", "confirm", "trip", "ticket", "transport", "note"];
 const planLabels = {
   graduation: "毕业安排已定",
@@ -40,16 +49,17 @@ const defaults = {
 
 const workValues = (item) => String(item.work || "").split(/[、，,]/).map((x) => x.trim()).filter(Boolean);
 const iconSvg = {
-  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   star: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg>',
   check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>',
-  plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
   download: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
-  map: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.7-6-11a6 6 0 1 1 12 0c0 5.3-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>'
+  map: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.7-6-11a6 6 0 1 1 12 0c0 5.3-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>',
+  bookmarkOutline: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>',
+  bookmarkSolid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>'
 };
 
-let items = [], plan = {}, active = null, detailItemId = null, detailSourceCard = null;
+let items = [], plan = {}, active = null, detailItemId = null;
 let ready = false, working = false, toastTimer, removeConfirmTimer;
 let listState = { region: "", only: "", tag: "", q: "" };
 let activeAtlasRegion = "东京";
@@ -57,6 +67,7 @@ let checkTab = "chosen";
 let scenePaused = false;
 const savingIds = new Set();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const mobileViewport = matchMedia("(max-width: 767px)");
 
 function notify(message) {
   const el = $("toast");
@@ -78,25 +89,18 @@ async function api(item) {
   return result;
 }
 
-function field(label, inputHtml) {
-  return '<label class="field"><span>' + esc(label) + "</span>" + inputHtml + "</label>";
-}
+function field(label, inputHtml) { return '<label class="field"><span>' + esc(label) + "</span>" + inputHtml + "</label>"; }
 function options(values, selected) {
   return values.map(([value, label]) => '<option value="' + esc(value) + '"' + (selected === value ? " selected" : "") + ">" + esc(label) + "</option>").join("");
 }
-function select(name, values, selected, extra = "") {
-  return '<select name="' + name + '" ' + extra + ">" + options(values, selected) + "</select>";
-}
-function input(name, value, extra = "") {
-  return '<input name="' + name + '" value="' + esc(value) + '" ' + extra + ">";
-}
+function select(name, values, selected, extra = "") { return '<select name="' + name + '" ' + extra + ">" + options(values, selected) + "</select>"; }
+function input(name, value, extra = "") { return '<input name="' + name + '" value="' + esc(value) + '" ' + extra + ">"; }
 function mapsUrl(item) {
   const parts = [item.name];
   if (item.region && item.region !== "地区待确认") parts.push(item.region);
   parts.push("日本");
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(parts.join(" "));
 }
-
 function inRegion(item, value) {
   return value === "关西" ? ["京都", "大阪", "关西其他"].includes(item.region) : item.region === value;
 }
@@ -205,27 +209,33 @@ function cardCover(item, loading = "lazy") {
 }
 
 function card(item, index = 0) {
-  const location = [item.region, item.type, item.season && item.season !== "未定" ? item.season : ""].filter(Boolean).join(" · ");
+  const code = cityCodes.get(item.region) || "JPN";
+  const metaText = [item.region, item.type, item.season && item.season !== "未定" ? item.season : ""].filter(Boolean).join(" · ");
   const works = workValues(item);
-  const isAdded = item.added === "已加入";
+  const isSaved = item.added === "已加入";
   let badge = "";
   if (item.priority === "优先") {
     badge = '<span class="card-badge card-badge-priority">' + iconSvg.star + " 必去</span>";
   } else if (item.confirm === "待确认") {
-    badge = '<span class="card-badge card-badge-pending">线索待核实</span>';
+    badge = '<span class="card-badge card-badge-pending">待核实</span>';
   }
   return '<article class="card" data-place-id="' + esc(item.id) + '" style="--i:' + index + '">' +
     '<div class="card-surface">' +
       '<button type="button" class="card-hit" data-detail="' + esc(item.id) + '" aria-haspopup="dialog" aria-label="查看详情：' + esc(item.name) + '"></button>' +
       badge +
-      '<button type="button" class="stamp-btn' + (isAdded ? " is-stamped" : "") + '" data-toggle-added="' + esc(item.id) + '" aria-pressed="' + isAdded + '" aria-label="' + esc((isAdded ? "取消收录：" : "盖章收录：") + item.name) + '" title="' + (isAdded ? "已收录（点击取消）" : "盖章收录") + '"' + (savingIds.has(item.id) ? " disabled" : "") + '>' +
-        '<span class="stamp-seal" aria-hidden="true">' + (isAdded ? "入" : iconSvg.plus) + "</span>" +
+      '<button type="button" class="bookmark-btn' + (isSaved ? " is-saved" : "") + '" data-toggle-added="' + esc(item.id) + '" aria-pressed="' + isSaved + '" aria-label="' + esc((isSaved ? "移出行程：" : "加入收藏：") + item.name) + '" title="' + (isSaved ? "已加入行程（点击取消）" : "加入收藏") + '"' + (savingIds.has(item.id) ? " disabled" : "") + ">" +
+        '<span class="bookmark-orb" aria-hidden="true">' + (isSaved ? iconSvg.bookmarkSolid : iconSvg.bookmarkOutline) + "</span>" +
       "</button>" +
       cardCover(item) +
-      '<div class="card-body">' +
-        '<div class="card-meta-row">' +
-          '<p class="card-meta">' + esc(location) + "</p>" +
-          (works.length ? '<span class="card-work-tag">' + esc(works[0]) + (works.length > 1 ? " +" + (works.length - 1) : "") + "</span>" : "") +
+      '<div class="ticket-seam" aria-hidden="true">' +
+        '<span class="ticket-notch ticket-notch-l"></span>' +
+        '<span class="ticket-seam-line"></span>' +
+        '<span class="ticket-notch ticket-notch-r"></span>' +
+      "</div>" +
+      '<div class="ticket-stub">' +
+        '<div class="stub-top">' +
+          '<div class="stub-loc"><span class="stub-code">' + esc(code) + "</span><span>" + esc(metaText) + "</span></div>" +
+          (works.length ? '<span class="stub-work">' + esc(works[0]) + (works.length > 1 ? " +" + (works.length - 1) : "") + "</span>" : "") +
         "</div>" +
         "<h3>" + esc(item.name) + "</h3>" +
         (item.note ? '<p class="card-note">' + esc(item.note) + "</p>" : "") +
@@ -293,36 +303,37 @@ function setUpFuji() {
 }
 
 const atlasCoords = [
-  { key: "北海道", label: "北海道", x: 74, y: 20, route: "hokkaido-tokyo" },
-  { key: "东京", label: "东京", x: 69, y: 63, route: "tokyo-kyoto" },
-  { key: "京都", label: "京都", x: 47, y: 66, route: "tokyo-kyoto" },
-  { key: "大阪", label: "大阪", x: 41, y: 77, route: "kyoto-osaka" },
+  { key: "北海道", label: "北海道", x: 75, y: 19, route: "hokkaido-tokyo" },
+  { key: "东京", label: "东京", x: 67, y: 62, route: "tokyo-kyoto" },
+  { key: "京都", label: "京都", x: 47, y: 64, route: "tokyo-kyoto" },
+  { key: "大阪", label: "大阪", x: 39, y: 76, route: "kyoto-osaka" },
   { key: "地区待确认", label: "待核实线索", x: 22, y: 21, route: "" }
 ];
 
 function renderSpotlight(regionKey) {
   const listInRegion = items.filter((x) => inRegion(x, regionKey));
-  const addedInRegion = listInRegion.filter((x) => x.added === "已加入").length;
+  const savedInRegion = listInRegion.filter((x) => x.added === "已加入").length;
   const preview = listInRegion.slice(0, 5);
+  const code = cityCodes.get(regionKey) || "JPN";
   const desc = regionKey === "地区待确认"
-    ? "记在备忘里、具体地名或所在城市还待确认的灵感线索"
-    : "共收录 " + listInRegion.length + " 处地点，其中 " + addedInRegion + " 处已盖章加入行程";
+    ? "具体城市或建筑名尚待确认的灵感，点下方标题可直接查看线索"
+    : "共收录 " + listInRegion.length + " 处 · " + savedInRegion + " 处已点亮加入行程";
 
   return '<div class="atlas-spotlight-head">' +
-      "<h3>" + esc(regionKey) + "</h3>" +
+      "<h3>" + esc(regionKey) + ' <span class="stub-code" style="margin-left:.3rem;vertical-align:middle">' + esc(code) + "</span></h3>" +
       '<span class="atlas-spotlight-meta">' + listInRegion.length + " 处</span>" +
     "</div>" +
     '<p class="meta" style="margin:0">' + esc(desc) + "</p>" +
     '<div class="atlas-places">' +
       (preview.map((item) =>
         '<button type="button" class="atlas-place-chip" data-detail="' + esc(item.id) + '">' +
-          (item.added === "已加入" ? '<span class="atlas-place-stamp" aria-hidden="true"></span>' : "") +
+          (item.added === "已加入" ? '<span class="atlas-place-dot" aria-hidden="true"></span>' : "") +
           esc(item.name) +
         "</button>"
       ).join("") || '<span class="meta">暂未收录地点</span>') +
     "</div>" +
     '<div class="atlas-spotlight-foot">' +
-      '<span class="meta">' + (listInRegion.length > 5 ? "还有 " + (listInRegion.length - 5) + " 处…" : "点击地点可快速打开详情") + "</span>" +
+      '<span class="meta">' + (listInRegion.length > 5 ? "还有 " + (listInRegion.length - 5) + " 处…" : "点击地点可打开详情抽屉") + "</span>" +
       scoped({ region: regionKey }, "查看" + esc(regionKey) + "清单 →", "link") +
     "</div>";
 }
@@ -335,7 +346,7 @@ function selectAtlasRegion(regionKey) {
     btn.setAttribute("aria-pressed", String(btn.dataset.atlasRegion === regionKey));
   });
   const activeRoute = atlasCoords.find((c) => c.key === regionKey)?.route || "";
-  atlas.querySelectorAll(".atlas-route").forEach((path) => {
+  atlas.querySelectorAll("[data-route]").forEach((path) => {
     const match = activeRoute && (path.dataset.route === activeRoute || (regionKey === "京都" && path.dataset.route === "kyoto-osaka"));
     path.classList.toggle("is-active", Boolean(match));
   });
@@ -345,7 +356,7 @@ function selectAtlasRegion(regionKey) {
 
 function overview() {
   const total = items.length;
-  const addedCount = items.filter((x) => x.added === "已加入").length;
+  const savedCount = items.filter((x) => x.added === "已加入").length;
   const priorityItems = items.filter((x) => x.priority === "优先");
   const pendingCount = items.filter((x) => x.confirm === "待确认").length;
   const extraAreas = [...new Set(items.map((x) => x.region))].filter((r) => !atlasCoords.some((a) => a.key === r));
@@ -353,41 +364,50 @@ function overview() {
   if (!stationKeys.includes(activeAtlasRegion)) activeAtlasRegion = "东京";
 
   const planParts = [plan.timing, plan.days ? plan.days + " 天" : "", plan.budget].filter(Boolean);
-  const kicker = planParts.length ? planParts.join(" · ") : "随时记下想去的地方、作品场景与季节";
+  const kicker = planParts.length ? planParts.join(" · ") : "暗夜画廊 × 票根手账 · 随时记录旅途灵感";
 
   main.innerHTML =
     '<section class="hero">' +
       '<div class="hero-content">' +
         '<div class="hero-kicker"><span class="hero-kicker-dot" aria-hidden="true"></span><span>' + esc(kicker) + "</span></div>" +
         "<h1>日本旅行手账</h1>" +
-        '<p class="hero-lead">从东京出发。把随手刷到的街景、动漫巡礼与想看的四季风景，整理成轻盈的明信片清单。</p>' +
+        '<p class="hero-lead">从东京开始。把随手想去的街景、作品里的取景地和四季风景，整理成一张张发光的旅行票根。</p>' +
         '<div class="hero-summary" id="hero-summary">' +
-          "<div>" + total + " <span>处灵感</span></div>" +
-          "<div>" + addedCount + " <span>已盖章收录</span></div>" +
-          "<div>" + priorityItems.length + " <span>必去</span></div>" +
-          (pendingCount ? "<div>" + pendingCount + " <span>待核实</span></div>" : "") +
+          "<div>" + total + "<span>处灵感</span></div>" +
+          "<div>" + savedCount + "<span>已收藏</span></div>" +
+          "<div>" + priorityItems.length + "<span>必去</span></div>" +
+          (pendingCount ? "<div>" + pendingCount + "<span>待核实</span></div>" : "") +
         "</div>" +
         '<div class="hero-actions">' +
-          scoped({}, "翻开清单", "button hero-cta") +
-          '<a class="button button-quiet" href="#check">出发准备 →</a>' +
+          scoped({}, "浏览清单", "button hero-cta") +
+          '<a class="button button-glass" href="#check">出发准备 →</a>' +
         "</div>" +
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>沿列岛找灵感</h2><p>点选城市，快速预览想去地点</p></div>' +
-    '<section class="japan-atlas" aria-label="日本旅行路线图">' +
+    '<div class="section-title"><h2>列岛航线</h2><p>点选或悬停城市节点，查看该站收藏与航线连线</p></div>' +
+    '<section class="japan-atlas" aria-label="日本列岛航线图">' +
       '<div class="atlas-map-wrap">' +
-        '<svg class="atlas-svg" viewBox="0 0 420 440" aria-hidden="true">' +
-          '<path class="atlas-grid" d="M0 110H420M0 220H420M0 330H420M140 0V440M280 0V440"/>' +
-          '<!-- 简化日本列岛轮廓：北海道、本州、四国、九州 -->' +
-          '<path class="atlas-land" d="M276 58l26-26 32 6 38-10 14 22-24 24 8 24-28 22-28-6-16 14-24-8 6-26-14-14z"/>' +
-          '<path class="atlas-land" d="M286 144l18 8 8 42-6 48-2 36-20 18-32-12-22 14-36-2-24 20-34 8-48 16-36 12-10-16 28-18 52-18 40-16 32-24 26-38 22-48 18-30z"/>' +
-          '<path class="atlas-land" d="M132 346l30-14 26 4-8 22-30 10-22-8z"/>' +
-          '<path class="atlas-land" d="M62 356l26-12 20 16-6 36-22 28-20-10 4-30-14-10z"/>' +
-          '<!-- 航线与新干线连线 -->' +
-          '<path class="atlas-route" data-route="hokkaido-tokyo" d="M311 88Q332 182 290 277"/>' +
-          '<path class="atlas-route" data-route="tokyo-kyoto" d="M290 277Q246 304 197 290"/>' +
-          '<path class="atlas-route" data-route="kyoto-osaka" d="M197 290Q184 316 172 339"/>' +
+        '<svg class="atlas-svg" viewBox="0 0 460 460" aria-hidden="true">' +
+          '<path class="atlas-grid" d="M0 115H460M0 230H460M0 345H460M115 0V460M230 0V460M345 0V460"/>' +
+          '<circle class="atlas-radar" cx="270" cy="240" r="110"/><circle class="atlas-radar" cx="270" cy="240" r="195"/>' +
+          '<rect class="atlas-tbd-box" x="26" y="42" width="150" height="84" rx="14"/>' +
+          '<!-- 柔和贝塞尔曲线日本列岛轮廓 -->' +
+          '<path class="atlas-land" d="M308 66 C322 44, 344 38, 358 46 C374 52, 395 40, 412 46 C426 54, 422 72, 405 82 C398 94, 412 104, 404 114 C384 124, 368 138, 356 130 C342 122, 336 138, 322 138 C306 138, 298 122, 304 106 C300 94, 294 82, 308 66 Z"/>' +
+          '<path class="atlas-land" d="M318 156 C334 152, 344 166, 346 196 C348 228, 344 260, 336 286 C326 308, 312 314, 304 302 C292 298, 276 314, 256 316 C236 318, 224 334, 206 340 C188 346, 152 346, 122 358 C100 366, 86 358, 92 346 C108 330, 144 320, 174 312 C196 304, 214 282, 238 274 C264 264, 286 240, 296 208 C302 184, 306 160, 318 156 Z"/>' +
+          '<path class="atlas-land" d="M148 364 C166 352, 190 350, 202 358 C206 368, 190 382, 168 386 C148 388, 138 374, 148 364 Z"/>' +
+          '<path class="atlas-land" d="M68 370 C88 358, 110 364, 118 378 C122 400, 108 424, 92 436 C78 440, 68 424, 72 404 C62 394, 54 380, 68 370 Z"/>' +
+          '<path class="atlas-island-sub" d="M254 226 C260 220, 266 226, 262 238 C256 244, 250 236, 254 226 Z"/>' +
+          '<path class="atlas-island-sub" d="M56 346 C62 342, 66 348, 62 356 C56 358, 52 352, 56 346 Z"/>' +
+          '<!-- 指南针 -->' +
+          '<g transform="translate(415 415)" stroke="rgba(148,163,184,.5)" stroke-width="1.2" fill="none"><circle r="15"/><path d="M0 -11V11M-4 -4 0-11 4-4"/><text x="0" y="-19" fill="rgba(148,163,184,.7)" font-size="9" text-anchor="middle" stroke="none">N</text></g>' +
+          '<!-- 双层发光列岛航线 -->' +
+          '<path class="atlas-route-glow" data-route="hokkaido-tokyo" d="M345 88 C365 162, 344 226, 308 286"/>' +
+          '<path class="atlas-route-dash" data-route="hokkaido-tokyo" d="M345 88 C365 162, 344 226, 308 286"/>' +
+          '<path class="atlas-route-glow" data-route="tokyo-kyoto" d="M308 286 C272 316, 240 314, 216 296"/>' +
+          '<path class="atlas-route-dash" data-route="tokyo-kyoto" d="M308 286 C272 316, 240 314, 216 296"/>' +
+          '<path class="atlas-route-glow" data-route="kyoto-osaka" d="M216 296 C204 316, 192 332, 180 350"/>' +
+          '<path class="atlas-route-dash" data-route="kyoto-osaka" d="M216 296 C204 316, 192 332, 180 350"/>' +
         "</svg>" +
         atlasCoords.map((c) => {
           const count = items.filter((i) => inRegion(i, c.key)).length;
@@ -399,7 +419,7 @@ function overview() {
         }).join("") +
       "</div>" +
       '<div class="atlas-side">' +
-        '<div class="atlas-stations" role="group" aria-label="城市列表">' +
+        '<div class="atlas-stations" role="group" aria-label="城市航站列表">' +
           stationKeys.map((key) => {
             const count = items.filter((i) => inRegion(i, key)).length;
             return '<button type="button" class="atlas-station" data-atlas-region="' + esc(key) + '" aria-pressed="' + (activeAtlasRegion === key) + '">' +
@@ -410,8 +430,8 @@ function overview() {
         '<div class="atlas-spotlight" id="atlas-spotlight">' + renderSpotlight(activeAtlasRegion) + "</div>" +
       "</div>" +
     "</section>" +
-    '<div class="section-title" id="priorities"><h2>重点必去</h2>' + scoped({ only: "priority" }, "全部必去 →") + "</div>" +
-    '<div class="cards priority-cards">' + (priorityItems.map((item, idx) => card(item, idx)).join("") || '<p class="empty">还没有标为「必去」的地点，可在地点详情中一键点亮。</p>') + "</div>";
+    '<div class="section-title" id="priorities"><h2>重点必去</h2>' + scoped({ only: "priority" }, "查看全部必去 →") + "</div>" +
+    '<div class="cards priority-cards">' + (priorityItems.map((item, idx) => card(item, idx)).join("") || '<p class="empty">还没有标为「必去」的地点，可在地点详情中点亮。</p>') + "</div>";
 
   setUpFuji();
   selectAtlasRegion(activeAtlasRegion);
@@ -419,7 +439,7 @@ function overview() {
 
 function list(animate = false) {
   const total = items.length;
-  const addedCount = items.filter((x) => x.added === "已加入").length;
+  const savedCount = items.filter((x) => x.added === "已加入").length;
   const regions = [
     ["", "全部"],
     ["东京", "东京"],
@@ -437,9 +457,9 @@ function list(animate = false) {
   main.innerHTML =
     '<div class="list-heading">' +
       "<h1>想去清单</h1>" +
-      '<p class="list-heading-sub" id="list-heading-sub">共 ' + total + " 处灵感 · 已盖章收录 " + addedCount + " 处 · 点明信片右上角印章可快速收录</p>" +
+      '<p class="list-heading-sub" id="list-heading-sub">共 ' + total + " 张风景票根 · " + savedCount + " 处已点亮收藏</p>" +
     "</div>" +
-    '<section class="filter-dock" aria-label="筛选手账">' +
+    '<section class="filter-dock" aria-label="筛选清单">' +
       '<div class="filter-row">' +
         '<div class="region-pills" role="group" aria-label="按地区筛选">' +
           regions.map(([val, label]) =>
@@ -448,13 +468,13 @@ function list(animate = false) {
         "</div>" +
         '<div class="search-box">' +
           '<span class="search-icon">' + iconSvg.search + "</span>" +
-          '<input type="search" name="query" value="' + esc(listState.q) + '" placeholder="搜地点、作品或想法…" aria-label="搜索地点">' +
+          '<input type="search" id="list-search-input" name="query" value="' + esc(listState.q) + '" placeholder="搜地点、作品或想法…" aria-label="搜索地点">' +
           '<button type="button" class="search-clear" id="clear-query" aria-label="清空搜索"' + (listState.q ? "" : " hidden") + ">" + iconSvg.close + "</button>" +
         "</div>" +
       "</div>" +
       '<div class="filter-row">' +
         '<div class="quick-toggles" role="group" aria-label="状态筛选">' +
-          [["added", "已收录"], ["priority", "★ 必去"], ["confirm", "线索待核实"]].map(([val, label]) =>
+          [["added", "已收藏"], ["priority", "★ 必去"], ["confirm", "待核实线索"]].map(([val, label]) =>
             '<button type="button" data-only="' + val + '" aria-pressed="' + (listState.only === val) + '">' + label + "</button>"
           ).join("") +
         "</div>" +
@@ -462,7 +482,7 @@ function list(animate = false) {
           '<select class="filter-select" name="tag" aria-label="按季节或作品筛选">' +
             '<option value="">季节 / 作品：全部</option>' +
             (seasons.length ? '<optgroup label="想去的季节">' + seasons.map((s) => '<option value="season:' + esc(s) + '"' + (listState.tag === "season:" + s ? " selected" : "") + ">季节 · " + esc(s) + "</option>").join("") + "</optgroup>" : "") +
-            (works.length ? '<optgroup label="作品圣地巡礼">' + works.map((w) => '<option value="work:' + esc(w) + '"' + (listState.tag === "work:" + w ? " selected" : "") + ">" + esc(w) + "</option>").join("") + "</optgroup>" : "") +
+            (works.length ? '<optgroup label="作品巡礼">' + works.map((w) => '<option value="work:' + esc(w) + '"' + (listState.tag === "work:" + w ? " selected" : "") + ">" + esc(w) + "</option>").join("") + "</optgroup>" : "") +
           "</select>" +
           '<button type="button" class="button-subtle" id="reset-list"' + (listState.region || listState.only || listState.tag || listState.q ? "" : " hidden") + ">重置</button>" +
           '<button type="button" class="button-subtle" data-export>' + iconSvg.download + " 导出</button>" +
@@ -500,7 +520,7 @@ function results(animate = false) {
   const countEl = $("count");
   if (countEl) {
     countEl.textContent = matched.length === items.length
-      ? "共 " + matched.length + " 张明信片"
+      ? "共 " + matched.length + " 张票根"
       : "当前显示 " + matched.length + " 张（共 " + items.length + " 张）";
   }
 
@@ -541,6 +561,8 @@ function check() {
   const pending = items.filter((x) => x.confirm === "待确认");
   const planDone = Object.keys(planLabels).filter((k) => plan[k]).length;
   const bothDone = chosen.filter((x) => x.ticketDone && x.routeDone).length;
+  const ringCircumference = 113.1;
+  const ringOffset = ringCircumference * (1 - planDone / 4);
 
   const regionOrder = [...new Set([...fields.region[1], ...chosen.map((x) => x.region)])];
   const chosenByRegion = regionOrder
@@ -549,11 +571,17 @@ function check() {
 
   main.innerHTML =
     "<h1>出发准备</h1>" +
-    '<p class="sub">敲定出发前提后，核对已收录地点的门票交通，并逐步确认备忘里的线索。</p>' +
-    '<section class="trip-pass" aria-label="日本旅行手账通行证">' +
+    '<p class="sub">敲定出发前提后，核对已收藏地点的门票交通，并逐步确认备忘里的线索。</p>' +
+    '<section class="trip-pass" aria-label="夜行特快出发通行证">' +
       '<div class="pass-header">' +
-        '<div class="pass-brand"><span>JAPAN TRAVEL PASS · 出发通行证</span></div>' +
-        '<span class="pass-code" id="pass-code">前提 ' + planDone + " / 4 · 已收录 " + chosen.length + " 处</span>" +
+        '<div class="pass-brand">' +
+          '<svg class="pass-ring" viewBox="0 0 44 44" aria-hidden="true">' +
+            '<circle class="pass-ring-bg" cx="22" cy="22" r="18"/>' +
+            '<circle class="pass-ring-fg" id="pass-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ringCircumference + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"/>' +
+          "</svg>" +
+          '<div><div class="pass-title">NIGHT EXPRESS · 出发通行证</div><div class="pass-sub" id="pass-sub">出发前提 ' + planDone + " / 4 · 已收藏 " + chosen.length + " 处</div></div>" +
+        "</div>" +
+        '<span class="pass-code" id="pass-code">' + Math.round((planDone / 4) * 100) + "% READY</span>" +
       "</div>" +
       '<form id="plan-form">' +
         '<div class="pass-body">' +
@@ -564,15 +592,15 @@ function check() {
           "</div>" +
           '<div class="pass-save-row">' +
             '<button class="primary" id="save-plan">保存票面</button>' +
-            '<span class="pass-hint" id="plan-hint">点击下方前提印章会自动保存</span>' +
+            '<span class="pass-hint" id="plan-hint">点击下方前提条件自动保存</span>' +
           "</div>" +
         "</div>" +
         '<div class="pass-tear" aria-hidden="true"></div>' +
-        '<div class="pass-stamps" role="group" aria-label="出发前提盖章">' +
+        '<div class="pass-stamps" role="group" aria-label="出发前提确认">' +
           Object.entries(planLabels).map(([key, label]) =>
             '<button type="button" class="pass-stamp" data-plan-toggle="' + key + '" aria-pressed="' + Boolean(plan[key]) + '">' +
               "<span>" + esc(label) + "</span>" +
-              '<span class="pass-seal" aria-hidden="true">済</span>' +
+              '<span class="pass-seal" aria-hidden="true">' + iconSvg.check + "</span>" +
             "</button>"
           ).join("") +
         "</div>" +
@@ -580,10 +608,10 @@ function check() {
     "</section>" +
     '<div class="check-bar">' +
       '<div class="seg-group" role="tablist" aria-label="核对分类">' +
-        '<button type="button" class="seg-btn" role="tab" data-check-tab="chosen" aria-selected="' + (checkTab === "chosen") + '" aria-pressed="' + (checkTab === "chosen") + '">已收录核对 (' + bothDone + "/" + chosen.length + ")</button>" +
+        '<button type="button" class="seg-btn" role="tab" data-check-tab="chosen" aria-selected="' + (checkTab === "chosen") + '" aria-pressed="' + (checkTab === "chosen") + '">已收藏核对 (' + bothDone + "/" + chosen.length + ")</button>" +
         '<button type="button" class="seg-btn" role="tab" data-check-tab="clues" aria-selected="' + (checkTab === "clues") + '" aria-pressed="' + (checkTab === "clues") + '">待核实线索 (' + pending.length + ")</button>" +
       "</div>" +
-      '<button type="button" class="button-subtle" data-export>' + iconSvg.download + " 导出手账 (.md)</button>" +
+      '<button type="button" class="button-subtle" data-export>' + iconSvg.download + " 导出清单 (.md)</button>" +
     "</div>" +
     (checkTab === "chosen"
       ? '<section class="check-panel">' +
@@ -603,7 +631,7 @@ function check() {
                   "</div>"
                 ).join("")
               ).join("")
-            : '<p class="empty">还没有盖章收录的地点，先去「想去清单」里印几个吧。</p>') +
+            : '<p class="empty">还没有点亮收藏的地点，先去「清单」里收藏几个吧。</p>') +
         "</section>"
       : '<div class="clue-grid">' +
           (pending.length
@@ -629,7 +657,6 @@ function check() {
 }
 
 function view() { return parseHash().viewName; }
-
 function syncDocumentTitle(current) {
   const titles = { overview: "日本旅行手账", list: "想去清单 · 日本旅行手账", check: "出发准备 · 日本旅行手账" };
   document.title = titles[current] || "日本旅行手账";
@@ -647,20 +674,20 @@ function render(animate = false) {
   if (animate) enterSurface(main, "view");
 }
 
-function burstSakura() {
+function burstPetals() {
   if (reducedMotion.matches) return;
-  const layer = $("sakura-layer");
+  const layer = $("petal-layer");
   if (!layer) return;
   layer.innerHTML = "";
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 16; i++) {
     const petal = document.createElement("span");
-    petal.className = "sakura-petal";
+    petal.className = "petal-item";
     petal.style.left = (6 + Math.random() * 88).toFixed(1) + "vw";
     petal.style.setProperty("--drift", Math.round((Math.random() - 0.5) * 140) + "px");
     petal.style.setProperty("--spin", Math.round(200 + Math.random() * 260) + "deg");
     petal.style.setProperty("--dur", (2.1 + Math.random() * 1.1).toFixed(2) + "s");
     petal.style.setProperty("--delay", (Math.random() * 0.45).toFixed(2) + "s");
-    petal.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20"><path d="M10 2c4 2 7 6 6 11-2 4-5 5-6 5s-4-1-6-5C3 8 6 4 10 2z" fill="#f3b7c2" opacity=".88"/></svg>';
+    petal.innerHTML = '<svg width="14" height="14" viewBox="0 0 20 20"><path d="M10 2c4 2 7 6 6 11-2 4-5 5-6 5s-4-1-6-5C3 8 6 4 10 2z" fill="' + (i % 3 === 0 ? "#fde68a" : "#7dd3fc") + '" opacity=".85"/></svg>';
     layer.append(petal);
   }
   setTimeout(() => { layer.innerHTML = ""; }, 3600);
@@ -703,7 +730,7 @@ function exportMarkdown() {
   notify("已导出 Markdown 手账");
 }
 
-/* 3D 卡片悬停与浮层转场逻辑 */
+/* 3D 封面悬停与抽屉/底栏滑出动画（彻底取消 SVG 飞行特效） */
 let panel = null;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 let pointedCard = null, pointerFrame = 0, pointerPosition = null;
@@ -754,7 +781,7 @@ main.addEventListener("pointerout", (event) => {
 main.addEventListener("pointercancel", resetCardMotion);
 finePointer.addEventListener?.("change", resetCardMotion);
 
-const panelEase = "cubic-bezier(.2,.73,.24,1)";
+const panelEase = "cubic-bezier(.22, .88, .3, 1)";
 function motionValue(name, fallback) {
   const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
   return Number.isFinite(value) ? value : fallback;
@@ -766,126 +793,66 @@ function enterSurface(node, kind) {
   const style = getComputedStyle(node);
   const shift = style.getPropertyValue("--ui-" + kind + "-shift").trim();
   const animation = node.animate([
-    { opacity: .72, transform: "translateY(" + shift + ") scale(" + (kind === "view" ? ".996" : "1") + ")" },
+    { opacity: .75, transform: "translateY(" + shift + ")" },
     { opacity: 1, transform: "none" }
-  ], { duration: motionValue("--ui-" + kind + "-enter", 250), easing: style.getPropertyValue("--ui-ease").trim() });
+  ], { duration: motionValue("--ui-" + kind + "-enter", 240), easing: style.getPropertyValue("--ui-ease").trim() });
   animation.id = "surface-entry";
 }
-function play(state, node, keyframes, opts) {
-  const effect = node.animate(keyframes, { fill: "both", easing: panelEase, ...opts });
-  state.effects.push(effect);
-  return effect.finished.catch(() => {});
+
+function sheetTransform(dialog, entering) {
+  if (mobileViewport.matches) {
+    return entering ? ["translateY(100%)", "translateY(0)"] : ["translateY(0)", "translateY(100%)"];
+  }
+  if (dialog === detail) {
+    return entering ? ["translateX(44px)", "translateX(0)"] : ["translateX(0)", "translateX(44px)"];
+  }
+  return entering ? ["translateY(14px) scale(.97)", "none"] : ["none", "translateY(10px) scale(.98)"];
 }
-function clearMotion(state) {
-  state.effects.splice(0).forEach((e) => e.cancel());
-  state.flight?.remove();
-  state.flight = null;
-  state.cover?.style.removeProperty("visibility");
-}
-function visibleFrame(element, container) {
-  if (!element?.isConnected) return null;
-  const rect = element.getBoundingClientRect();
-  const bounds = container?.getBoundingClientRect() || { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-  const visibleHeight = Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top);
-  return rect.width > 0 && rect.height > 0 && visibleHeight >= rect.height * .55 && rect.right > bounds.left && rect.left < bounds.right ? rect : null;
-}
-function rectKeyframe(rect, radius) {
-  return { left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px", borderRadius: radius };
-}
-function flightMotion(state, from, to, duration, closing = false, startZoom) {
-  const flight = document.createElement("div");
-  const cover = state.cover.cloneNode(true);
-  flight.className = "cover-flight";
-  flight.inert = true;
-  flight.setAttribute("aria-hidden", "true");
-  flight.append(cover);
-  state.dialog.append(flight);
-  state.flight = flight;
-  state.cover.style.visibility = "hidden";
-  const scale = "scale(" + motionValue("--cover-zoom", 1.025) + ")";
-  const cardRadius = getComputedStyle(state.origin).borderTopLeftRadius;
-  const fromRadius = closing ? "10px" : cardRadius;
-  const toRadius = closing ? cardRadius : "10px";
-  play(state, cover.querySelector(".cover-scene"), [
-    { transform: startZoom || (closing ? scale : "scale(1)") },
-    { transform: closing ? "scale(1)" : scale }
-  ], { duration });
-  return play(state, flight, [rectKeyframe(from, fromRadius), rectKeyframe(to, toRadius)], { duration });
-}
-function showPanel(dialog, opener, cardEl) {
-  const sheet = dialog.querySelector(".overlay-sheet");
-  const origin = cardEl?.querySelector(".card-cover");
-  const start = visibleFrame(origin);
+
+function showPanel(dialog, opener) {
   resetCardMotion();
-  const state = {
-    dialog, sheet, opener, origin, cover: sheet.querySelector(".card-cover"),
-    veil: dialog.querySelector(".overlay-veil"), effects: [], flight: null, closing: null
-  };
+  const sheet = dialog.querySelector(".drawer-sheet, .editor-sheet");
+  const veil = dialog.querySelector(".overlay-veil");
+  const state = { dialog, sheet, veil, opener, effects: [], closing: null };
   panel = state;
   dialog.showModal();
   sheet.scrollTop = 0;
   if (reducedMotion.matches || typeof sheet.animate !== "function") return;
-  const end = visibleFrame(state.cover, sheet);
-  const shared = !!(start && end);
-  const duration = shared ? motionValue("--lens-open", 340) : motionValue("--ui-panel-open", 240);
-  const stagger = motionValue("--lens-stagger", 26);
-  play(state, state.veil, [{ opacity: .4 }, { opacity: 1 }], { duration: duration * .65 });
-  play(state, sheet, shared ? [{ opacity: .6 }, { opacity: 1 }] : [
-    { opacity: 0, transform: "translateY(8px) scale(.995)" },
-    { opacity: 1, transform: "none" }
-  ], { duration: duration * .7 });
-  const parts = [...sheet.querySelectorAll("[data-reveal]")];
-  parts.forEach((part, index) => play(state, part, [
-    { opacity: 0, transform: "translateY(6px)" },
-    { opacity: 1, transform: "none" }
-  ], { duration: duration * .55, delay: Math.min(duration * .3, index * stagger) }));
-  const finish = shared ? flightMotion(state, start, end, duration) : Promise.all(state.effects.map((e) => e.finished.catch(() => {})));
-  finish.then(() => { if (panel === state && !state.closing) clearMotion(state); });
+  const [fromT, toT] = sheetTransform(dialog, true);
+  const dur = mobileViewport.matches ? 280 : 250;
+  const vAnim = veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, fill: "both", easing: panelEase });
+  const sAnim = sheet.animate([{ opacity: mobileViewport.matches ? 1 : .2, transform: fromT }, { opacity: 1, transform: toT }], { duration: dur, fill: "both", easing: panelEase });
+  state.effects.push(vAnim, sAnim);
+  Promise.all([vAnim.finished, sAnim.finished]).catch(() => {}).then(() => {
+    if (panel === state && !state.closing) state.effects.splice(0).forEach((e) => e.cancel());
+  });
 }
+
 function closePanel(dialog, restoreFocus = true) {
   const state = panel;
   if (!state || state.dialog !== dialog) return Promise.resolve();
   if (state.closing) return state.closing;
   resetRemoveConfirm();
   const finish = () => {
-    clearMotion(state);
+    state.effects.splice(0).forEach((e) => e.cancel());
     dialog.close();
     panel = null;
-    if (dialog === detail) { detailItemId = null; detailSourceCard = null; }
+    if (dialog === detail) detailItemId = null;
     if (restoreFocus && state.opener?.isConnected) state.opener.focus({ preventScroll: true });
   };
   if (reducedMotion.matches || typeof state.sheet.animate !== "function") {
     finish();
     return Promise.resolve();
   }
-  const start = state.flight?.getBoundingClientRect() || visibleFrame(state.cover, state.sheet);
-  const end = visibleFrame(state.origin);
-  const shared = !!(start && end);
-  const duration = shared ? motionValue("--lens-close", 460) : motionValue("--ui-panel-close", 200);
-  const plane = state.flight?.querySelector(".cover-scene");
-  const startZoom = plane ? getComputedStyle(plane).transform : undefined;
-  const veilOpacity = getComputedStyle(state.veil).opacity;
-  const sheetOpacity = getComputedStyle(state.sheet).opacity;
-  const sheetTransform = getComputedStyle(state.sheet).transform;
-  clearMotion(state);
-  const veil = play(state, state.veil, [{ opacity: veilOpacity }, { opacity: 0 }], { duration });
-  const sheet = play(state, state.sheet, shared ? [{ opacity: sheetOpacity }, { opacity: 0 }] : [
-    { opacity: sheetOpacity, transform: sheetTransform },
-    { opacity: 0, transform: "translateY(6px) scale(.995)" }
-  ], { duration: duration * .72 });
-  const flight = shared ? flightMotion(state, start, end, duration, true, startZoom) : null;
-  state.closing = Promise.all([veil, sheet, flight]).then(finish);
+  state.effects.splice(0).forEach((e) => e.cancel());
+  const [fromT, toT] = sheetTransform(dialog, false);
+  const dur = mobileViewport.matches ? 230 : 200;
+  const vAnim = state.veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, fill: "both", easing: panelEase });
+  const sAnim = state.sheet.animate([{ opacity: 1, transform: fromT }, { opacity: mobileViewport.matches ? 1 : 0, transform: toT }], { duration: dur, fill: "both", easing: panelEase });
+  state.effects.push(vAnim, sAnim);
+  state.closing = Promise.all([vAnim.finished, sAnim.finished]).catch(() => {}).then(finish);
   return state.closing;
 }
-function finishPanelMotion() { panel?.effects.forEach((e) => { if (e.playState === "running") e.finish(); }); }
-window.addEventListener("resize", finishPanelMotion);
-reducedMotion.addEventListener?.("change", () => {
-  resetCardMotion();
-  if (!reducedMotion.matches) return;
-  finishPanelMotion();
-  stopSurface(main);
-  stopSurface($("results"));
-});
 
 function mountCover(element, item) {
   element.hidden = !item;
@@ -895,7 +862,7 @@ function mountCover(element, item) {
 function renderDetailBody(item) {
   $("detail-title").textContent = item.name;
   const location = [item.region, item.type, item.season === "未定" ? "" : item.season].filter(Boolean).join(" · ");
-  const isAdded = item.added === "已加入";
+  const isSaved = item.added === "已加入";
   const isPriority = item.priority === "优先";
 
   const photo = placePhoto(item);
@@ -903,7 +870,7 @@ function renderDetailBody(item) {
   const coverLink = angle ? '<p><a href="' + angle[1] + '" target="_blank" rel="noopener">' + angle[0] + " · 封面取景参考</a></p>" : "";
   const extraPhoto = photo ? '<p><a href="/photos/' + photo.file + '.webp" target="_blank" rel="noopener">' +
     (angle ? "查看另一张实拍" : "查看实拍照片") + "</a></p>" + photoCredit(photo) : "";
-  const reference = coverLink || extraPhoto ? '<details class="photo-card-details detail-photo" data-reveal><summary>参考实拍</summary><div class="photo-card-notes">' +
+  const reference = coverLink || extraPhoto ? '<details class="photo-card-details detail-photo"><summary>参考实拍</summary><div class="photo-card-notes">' +
     coverLink + extraPhoto + "</div></details>" : "";
 
   const cells = [
@@ -913,24 +880,24 @@ function renderDetailBody(item) {
   ].filter(([, v]) => v);
 
   $("detail-content").innerHTML =
-    '<p class="detail-location" data-reveal>' + esc(location) + "</p>" +
-    '<div class="detail-quick-bar" data-reveal>' +
-      '<button type="button" data-detail-toggle="' + esc(item.id) + '" aria-pressed="' + isAdded + '"' +
-      (isAdded ? ' style="--btn-bg:var(--vermilion-soft);--btn-border:var(--vermilion-border);--btn-ink:var(--vermilion-ink)"' : "") +
-      (savingIds.has(item.id) ? " disabled" : "") + ">" + (isAdded ? "已盖章收录（入）" : "盖章收录") + "</button>" +
+    '<p class="detail-location">' + esc(location) + "</p>" +
+    '<div class="detail-quick-bar">' +
+      '<button type="button" data-detail-toggle="' + esc(item.id) + '" aria-pressed="' + isSaved + '"' +
+      (isSaved ? ' style="background:var(--amber);border-color:var(--amber);color:#0b101b;font-weight:700"' : "") +
+      (savingIds.has(item.id) ? " disabled" : "") + ">" + (isSaved ? iconSvg.bookmarkSolid + " 已加入行程" : iconSvg.bookmarkOutline + " 加入收藏") + "</button>" +
       '<button type="button" data-detail-priority="' + esc(item.id) + '" aria-pressed="' + isPriority + '"' +
-      (isPriority ? ' style="--btn-bg:var(--gold-soft);--btn-border:var(--gold-border);--btn-ink:var(--gold-ink)"' : "") +
+      (isPriority ? ' style="background:var(--sky-soft);border-color:var(--sky);color:var(--sky-hover)"' : "") +
       (savingIds.has(item.id) ? " disabled" : "") + ">" + iconSvg.star + (isPriority ? " 已设为必去" : " 设为必去") + "</button>" +
     "</div>" +
-    '<div class="detail-chips" data-reveal>' +
+    '<div class="detail-chips">' +
       (item.confirm === "待确认" ? '<span class="chip chip-pending">地点线索待核实</span>' : "") +
       workValues(item).map((w) => '<span class="chip chip-work">' + esc(w) + "</span>").join("") +
     "</div>" +
-    (item.note ? '<blockquote class="detail-quote" data-reveal>' + esc(item.note) + "</blockquote>" : "") +
-    (cells.length ? '<dl class="detail-grid" data-reveal>' + cells.map(([label, val, wide]) =>
+    (item.note ? '<blockquote class="detail-quote">' + esc(item.note) + "</blockquote>" : "") +
+    (cells.length ? '<dl class="detail-grid">' + cells.map(([label, val, wide]) =>
       '<div class="detail-cell' + (wide ? " wide" : "") + '"><dt>' + esc(label) + "</dt><dd>" + esc(val) + "</dd></div>"
     ).join("") + "</dl>" : "") +
-    (isAdded ? '<div class="detail-checks" data-reveal><span>行前核对</span>' +
+    (isSaved ? '<div class="detail-checks"><span>行前核对</span>' +
       '<button type="button" class="check-pill" data-detail-check="ticketDone" data-id="' + esc(item.id) + '" aria-pressed="' + Boolean(item.ticketDone) + '"' + (savingIds.has(item.id) ? " disabled" : "") + ">" + iconSvg.check + " 票务已核对</button>" +
       '<button type="button" class="check-pill" data-detail-check="routeDone" data-id="' + esc(item.id) + '" aria-pressed="' + Boolean(item.routeDone) + '"' + (savingIds.has(item.id) ? " disabled" : "") + ">" + iconSvg.check + " 交通已核对</button>" +
     "</div>" : "") +
@@ -941,13 +908,12 @@ function renderDetailBody(item) {
     '<button type="button" class="primary" data-detail-edit="' + esc(item.id) + '">编辑详情</button>';
 }
 
-function openDetail(item, opener, source) {
+function openDetail(item, opener) {
   if (panel) return;
   detailItemId = item.id;
-  detailSourceCard = source || null;
   mountCover($("detail-art"), item);
   renderDetailBody(item);
-  showPanel(detail, opener, source);
+  showPanel(detail, opener);
 }
 
 function resetRemoveConfirm() {
@@ -959,7 +925,7 @@ function resetRemoveConfirm() {
   removeBtn.textContent = "删除地点";
 }
 
-function open(item, opener, source, prefillName = "") {
+function open(item, opener, prefillName = "") {
   if (panel) return;
   if (!ready) { notify("请先加载旅行手账"); return; }
   active = item || null;
@@ -989,9 +955,9 @@ function open(item, opener, source, prefillName = "") {
     "</div>" +
     '<div class="field"><span>快捷标记</span>' +
       '<div class="edit-pills">' +
-        '<button type="button" data-edit-flag="added" aria-pressed="' + (data.added === "已加入") + '">收入行程</button>' +
+        '<button type="button" data-edit-flag="added" aria-pressed="' + (data.added === "已加入") + '">加入行程</button>' +
         '<button type="button" data-edit-flag="priority" aria-pressed="' + (data.priority === "优先") + '">★ 优先必去</button>' +
-        '<button type="button" data-edit-flag="confirm" aria-pressed="' + (data.confirm === "待确认") + '">地点待核实</button>' +
+        '<button type="button" data-edit-flag="confirm" aria-pressed="' + (data.confirm === "待确认") + '">线索待核实</button>' +
       "</div>" +
     "</div>" +
     field("一句话想法", '<textarea name="note" maxlength="2000" placeholder="为什么想去？从哪里看到的线索？">' + esc(data.note) + "</textarea>") +
@@ -1012,30 +978,38 @@ function open(item, opener, source, prefillName = "") {
       "</div>" +
     "</details>";
 
-  showPanel(editor, opener, source);
+  showPanel(editor, opener);
 }
 
-function triggerStampVisual(btn) {
-  btn.classList.remove("just-stamped");
+function triggerBookmarkVisual(cardEl, btn) {
+  btn.classList.remove("just-saved");
   void btn.offsetWidth;
-  btn.classList.add("just-stamped");
-  btn.addEventListener("animationend", () => btn.classList.remove("just-stamped"), { once: true });
-  setTimeout(() => btn.classList.remove("just-stamped"), 650);
+  btn.classList.add("just-saved");
+  btn.addEventListener("animationend", () => btn.classList.remove("just-saved"), { once: true });
+  setTimeout(() => btn.classList.remove("just-saved"), 600);
+
+  const surface = cardEl.querySelector(".card-surface");
+  if (surface) {
+    surface.classList.remove("just-punched");
+    void surface.offsetWidth;
+    surface.classList.add("just-punched");
+    surface.addEventListener("animationend", () => surface.classList.remove("just-punched"), { once: true });
+  }
 }
 
-function syncCardStampDom(item, animateStamp = false) {
+function syncCardBookmarkDom(item, animateSave = false) {
   main.querySelectorAll('[data-place-id="' + CSS.escape(item.id) + '"]').forEach((cardEl) => {
     const btn = cardEl.querySelector("[data-toggle-added]");
     if (!btn) return;
-    const isAdded = item.added === "已加入";
-    btn.classList.toggle("is-stamped", isAdded);
-    btn.setAttribute("aria-pressed", String(isAdded));
-    btn.setAttribute("aria-label", (isAdded ? "取消收录：" : "盖章收录：") + item.name);
-    btn.title = isAdded ? "已收录（点击取消）" : "盖章收录";
+    const isSaved = item.added === "已加入";
+    btn.classList.toggle("is-saved", isSaved);
+    btn.setAttribute("aria-pressed", String(isSaved));
+    btn.setAttribute("aria-label", (isSaved ? "移出行程：" : "加入收藏：") + item.name);
+    btn.title = isSaved ? "已加入行程（点击取消）" : "加入收藏";
     btn.disabled = savingIds.has(item.id);
-    const seal = btn.querySelector(".stamp-seal");
-    if (seal) seal.innerHTML = isAdded ? "入" : iconSvg.plus;
-    if (animateStamp && isAdded) triggerStampVisual(btn);
+    const orb = btn.querySelector(".bookmark-orb");
+    if (orb) orb.innerHTML = isSaved ? iconSvg.bookmarkSolid : iconSvg.bookmarkOutline;
+    if (animateSave && isSaved) triggerBookmarkVisual(cardEl, btn);
   });
 }
 
@@ -1049,7 +1023,7 @@ function syncBusyControls(id, busy) {
   });
 }
 
-async function patchItem(id, patch, message, options = {}) {
+async function patchItem(id, patch, message, opts = {}) {
   if (savingIds.has(id)) return false;
   const item = items.find((x) => x.id === id);
   if (!item) return false;
@@ -1062,34 +1036,34 @@ async function patchItem(id, patch, message, options = {}) {
     try { navigator.vibrate?.(10); } catch {}
     if (detail.open && detailItemId === id) {
       renderDetailBody(updated);
-      if (options.restoreSelector) detail.querySelector(options.restoreSelector)?.focus({ preventScroll: true });
+      if (opts.restoreSelector) detail.querySelector(opts.restoreSelector)?.focus({ preventScroll: true });
     }
     const current = view();
     if (current === "overview") {
-      syncCardStampDom(updated, options.animateStamp);
+      syncCardBookmarkDom(updated, opts.animateSave);
       const summary = $("hero-summary");
       if (summary) {
-        const addedCount = items.filter((x) => x.added === "已加入").length;
+        const savedCount = items.filter((x) => x.added === "已加入").length;
         const priorityCount = items.filter((x) => x.priority === "优先").length;
         const pendingCount = items.filter((x) => x.confirm === "待确认").length;
         summary.innerHTML =
-          "<div>" + items.length + " <span>处灵感</span></div>" +
-          "<div>" + addedCount + " <span>已盖章收录</span></div>" +
-          "<div>" + priorityCount + " <span>必去</span></div>" +
-          (pendingCount ? "<div>" + pendingCount + " <span>待核实</span></div>" : "");
+          "<div>" + items.length + "<span>处灵感</span></div>" +
+          "<div>" + savedCount + "<span>已收藏</span></div>" +
+          "<div>" + priorityCount + "<span>必去</span></div>" +
+          (pendingCount ? "<div>" + pendingCount + "<span>待核实</span></div>" : "");
       }
       const box = $("atlas-spotlight");
       if (box) box.innerHTML = renderSpotlight(activeAtlasRegion);
     } else if (current === "list") {
       const sub = $("list-heading-sub");
       if (sub) {
-        const addedCount = items.filter((x) => x.added === "已加入").length;
-        sub.textContent = "共 " + items.length + " 处灵感 · 已盖章收录 " + addedCount + " 处 · 点明信片右上角印章可快速收录";
+        const savedCount = items.filter((x) => x.added === "已加入").length;
+        sub.textContent = "共 " + items.length + " 张风景票根 · " + savedCount + " 处已点亮收藏";
       }
       if ((listState.only === "added" && "added" in patch) || (listState.only === "priority" && "priority" in patch) || (listState.only === "confirm" && "confirm" in patch)) {
         results(false);
       } else {
-        syncCardStampDom(updated, options.animateStamp);
+        syncCardBookmarkDom(updated, opts.animateSave);
         if ("priority" in patch || "confirm" in patch) results(false);
       }
     } else if (current === "check") {
@@ -1117,7 +1091,7 @@ async function saveItem(item) {
     else items.push(item);
     await closePanel(editor);
     render();
-    notify(item.deleted ? "已从手账删除" : "地点已保存");
+    notify(item.deleted ? "已从清单删除" : "地点已保存");
   } catch (error) {
     $("form-error").textContent = error.message;
   } finally {
@@ -1139,16 +1113,17 @@ async function savePlan(planForm, message, checkCelebration = false) {
     await api({ ...next, id: "plan" });
     plan = next;
     const nowDone = Object.keys(planLabels).filter((k) => plan[k]).length;
+    const ringFg = $("pass-ring-fg");
+    if (ringFg) ringFg.setAttribute("stroke-dashoffset", (113.1 * (1 - nowDone / 4)).toFixed(1));
+    const sub = $("pass-sub");
+    if (sub) sub.textContent = "出发前提 " + nowDone + " / 4 · 已收藏 " + items.filter((x) => x.added === "已加入").length + " 处";
     const code = $("pass-code");
-    if (code) code.textContent = "前提 " + nowDone + " / 4 · 已收录 " + items.filter((x) => x.added === "已加入").length + " 处";
+    if (code) code.textContent = Math.round((nowDone / 4) * 100) + "% READY";
     const hint = $("plan-hint");
-    if (hint) {
-      hint.textContent = "已保存";
-      hint.removeAttribute("data-dirty");
-    }
+    if (hint) { hint.textContent = "已保存"; hint.removeAttribute("data-dirty"); }
     if (checkCelebration && prevDone < 4 && nowDone === 4) {
-      burstSakura();
-      notify("四个出发前提都齐了，可以开始查机票了");
+      burstPetals();
+      notify("四个出发前提都齐了，准备出发吧");
     } else if (message) {
       notify(message);
     }
@@ -1175,11 +1150,19 @@ for (const dialog of [editor, detail]) {
 
 document.addEventListener("click", async (event) => {
   const target = event.target.closest("button, a");
-  const cardEl = event.target.closest("[data-place-id]");
   if (!target) return;
 
+  if (target.hasAttribute("data-jump-search")) {
+    if (view() !== "list") {
+      location.hash = "#list";
+      setTimeout(() => $("list-search-input")?.focus(), 80);
+    } else {
+      $("list-search-input")?.focus();
+    }
+    return;
+  }
   if (target.hasAttribute("data-new")) open(null, target);
-  if (target.hasAttribute("data-new-prefill")) open(null, target, null, target.dataset.newPrefill);
+  if (target.hasAttribute("data-new-prefill")) open(null, target, target.dataset.newPrefill);
   if (target.hasAttribute("data-close") && !working) closePanel(target.closest("dialog"));
 
   if (target.id === "remove" && !working && !panel?.closing && active) {
@@ -1196,32 +1179,30 @@ document.addEventListener("click", async (event) => {
 
   if (target.hasAttribute("data-detail")) {
     const item = items.find((x) => x.id === target.dataset.detail);
-    if (item) openDetail(item, target, cardEl);
+    if (item) openDetail(item, target);
   }
   if (target.dataset.edit) {
     const item = items.find((x) => x.id === target.dataset.edit);
-    if (item) open(item, target, cardEl);
+    if (item) open(item, target);
   }
   if (target.dataset.detailEdit) {
     const item = items.find((x) => x.id === target.dataset.detailEdit);
-    const source = detailSourceCard;
-    const opener = source?.querySelector('[data-detail="' + CSS.escape(target.dataset.detailEdit) + '"]');
     await closePanel(detail, false);
-    if (item) open(item, opener?.isConnected ? opener : main.querySelector('[data-detail="' + CSS.escape(item.id) + '"]'), source?.isConnected ? source : null);
+    if (item) open(item, main.querySelector('[data-detail="' + CSS.escape(item.id) + '"]'));
   }
 
   if (target.dataset.toggleAdded) {
     const item = items.find((x) => x.id === target.dataset.toggleAdded);
     if (item) {
       const next = item.added === "已加入" ? "待选" : "已加入";
-      patchItem(item.id, { added: next }, next === "已加入" ? "已盖章收录" : "已取消收录", { animateStamp: next === "已加入" });
+      patchItem(item.id, { added: next }, next === "已加入" ? "已加入收藏行程" : "已取消收藏", { animateSave: next === "已加入" });
     }
   }
   if (target.dataset.detailToggle) {
     const item = items.find((x) => x.id === target.dataset.detailToggle);
     if (item) {
       const next = item.added === "已加入" ? "待选" : "已加入";
-      patchItem(item.id, { added: next }, next === "已加入" ? "已盖章收录" : "已取消收录", { restoreSelector: "[data-detail-toggle]" });
+      patchItem(item.id, { added: next }, next === "已加入" ? "已加入收藏行程" : "已取消收藏", { restoreSelector: "[data-detail-toggle]" });
     }
   }
   if (target.dataset.detailPriority) {
@@ -1254,7 +1235,7 @@ document.addEventListener("click", async (event) => {
   }
   if (target.id === "clear-query") {
     listState.q = "";
-    const qInput = main.querySelector('[name="query"]');
+    const qInput = $("list-search-input");
     if (qInput) { qInput.value = ""; qInput.focus(); }
     syncListUrl();
     results(true);
@@ -1284,9 +1265,7 @@ document.addEventListener("click", async (event) => {
     const item = items.find((x) => x.id === target.dataset.id);
     if (item) patchItem(item.id, { [key]: !item[key] }, "核对状态已保存");
   }
-  if (target.dataset.confirmPlace) {
-    patchItem(target.dataset.confirmPlace, { confirm: "已确认" }, "已标记地点确认");
-  }
+  if (target.dataset.confirmPlace) patchItem(target.dataset.confirmPlace, { confirm: "已确认" }, "已标记地点确认");
 
   if (target.dataset.pickRegion) {
     const val = target.dataset.pickRegion;
