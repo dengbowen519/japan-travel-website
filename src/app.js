@@ -340,13 +340,7 @@ function setUpFuji() {
   scene.addEventListener("pointercancel", resetPerspective);
 }
 
-const atlasCoords = [
-  { key: "北海道", label: "北海道", x: 75, y: 19, route: "hokkaido-tokyo" },
-  { key: "东京", label: "东京", x: 67, y: 62, route: "tokyo-kyoto" },
-  { key: "京都", label: "京都", x: 47, y: 64, route: "tokyo-kyoto" },
-  { key: "大阪", label: "大阪", x: 39, y: 76, route: "kyoto-osaka" },
-  { key: "地区待确认", label: "待核实线索", x: 22, y: 21, route: "" }
-];
+const japanMap = /* JAPAN_MAP_DATA */;
 
 function renderSpotlight(regionKey) {
   const listInRegion = items.filter((x) => inRegion(x, regionKey));
@@ -379,14 +373,29 @@ function selectAtlasRegion(regionKey) {
   activeAtlasRegion = regionKey;
   const atlas = main.querySelector(".japan-atlas");
   if (!atlas) return;
-  atlas.querySelectorAll("[data-atlas-region]").forEach((btn) => {
+  const city = japanMap.cities.find((c) => c.key === regionKey);
+  const activeRoutes = new Set(city?.routes || []);
+  atlas.querySelectorAll(".atlas-pin[data-atlas-region], .atlas-station[data-atlas-region]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.atlasRegion === regionKey));
   });
-  const activeRoute = atlasCoords.find((c) => c.key === regionKey)?.route || "";
-  atlas.querySelectorAll("[data-route]").forEach((path) => {
-    const match = activeRoute && (path.dataset.route === activeRoute || (regionKey === "京都" && path.dataset.route === "kyoto-osaka"));
-    path.classList.toggle("is-active", Boolean(match));
+  atlas.querySelectorAll(".atlas-pref[data-atlas-region]").forEach((pref) => {
+    pref.classList.toggle("is-active", pref.dataset.atlasRegion === regionKey);
   });
+  atlas.querySelectorAll(".atlas-beacon[data-beacon]").forEach((beacon) => {
+    beacon.classList.toggle("is-active", beacon.dataset.beacon === regionKey);
+  });
+  atlas.querySelectorAll(".atlas-leader[data-leader]").forEach((line) => {
+    line.classList.toggle("is-active", line.dataset.leader === regionKey);
+  });
+  atlas.querySelectorAll("[data-route]").forEach((path) => {
+    path.classList.toggle("is-active", activeRoutes.has(path.dataset.route));
+  });
+  const captionEl = $("atlas-caption");
+  if (captionEl) {
+    captionEl.textContent = city?.caption || (regionKey === "地区待确认"
+      ? "待核实 · 城市待定线索"
+      : regionKey + " · 列岛补充区域");
+  }
   const box = $("atlas-spotlight");
   if (box) box.innerHTML = renderSpotlight(regionKey);
 }
@@ -396,12 +405,14 @@ function overview() {
   const savedCount = items.filter((x) => x.added === "已加入").length;
   const priorityItems = items.filter((x) => x.priority === "优先");
   const pendingCount = items.filter((x) => x.confirm === "待确认").length;
-  const extraAreas = [...new Set(items.map((x) => x.region))].filter((r) => !atlasCoords.some((a) => a.key === r));
-  const stationKeys = [...atlasCoords.map((a) => a.key), ...extraAreas];
+  const atlasRegionKeys = [...japanMap.cities.map((c) => c.key), "地区待确认"];
+  const extraAreas = [...new Set(items.map((x) => x.region))].filter((r) => !atlasRegionKeys.includes(r));
+  const stationKeys = [...atlasRegionKeys, ...extraAreas];
   if (!stationKeys.includes(activeAtlasRegion)) activeAtlasRegion = "东京";
 
   const planParts = [plan.timing, plan.days ? plan.days + " 天" : "", plan.budget].filter(Boolean);
   const kicker = planParts.length ? planParts.join(" · ") : "随时记录想去的日本街景、作品取景与季节";
+  const tbdCount = items.filter((i) => inRegion(i, "地区待确认")).length;
 
   main.innerHTML =
     '<section class="hero">' +
@@ -422,35 +433,64 @@ function overview() {
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>列岛航线</h2><p>点选或悬停城市节点，查看该站收藏与连线</p></div>' +
+    '<div class="section-title"><h2>列岛航线</h2><p>点选或悬停城市节点与列岛区域，查看该站收藏与连线</p></div>' +
     '<section class="japan-atlas" aria-label="日本列岛航线图">' +
       '<div class="atlas-map-wrap">' +
-        '<svg class="atlas-svg" viewBox="0 0 460 460" aria-hidden="true">' +
-          '<path class="atlas-grid" d="M0 115H460M0 230H460M0 345H460M115 0V460M230 0V460M345 0V460"/>' +
-          '<circle class="atlas-radar" cx="270" cy="240" r="110"/><circle class="atlas-radar" cx="270" cy="240" r="195"/>' +
-          '<rect class="atlas-tbd-box" x="26" y="42" width="150" height="84" rx="14"/>' +
-          '<path class="atlas-land" d="M308 66 C322 44, 344 38, 358 46 C374 52, 395 40, 412 46 C426 54, 422 72, 405 82 C398 94, 412 104, 404 114 C384 124, 368 138, 356 130 C342 122, 336 138, 322 138 C306 138, 298 122, 304 106 C300 94, 294 82, 308 66 Z"/>' +
-          '<path class="atlas-land" d="M318 156 C334 152, 344 166, 346 196 C348 228, 344 260, 336 286 C326 308, 312 314, 304 302 C292 298, 276 314, 256 316 C236 318, 224 334, 206 340 C188 346, 152 346, 122 358 C100 366, 86 358, 92 346 C108 330, 144 320, 174 312 C196 304, 214 282, 238 274 C264 264, 286 240, 296 208 C302 184, 306 160, 318 156 Z"/>' +
-          '<path class="atlas-land" d="M148 364 C166 352, 190 350, 202 358 C206 368, 190 382, 168 386 C148 388, 138 374, 148 364 Z"/>' +
-          '<path class="atlas-land" d="M68 370 C88 358, 110 364, 118 378 C122 400, 108 424, 92 436 C78 440, 68 424, 72 404 C62 394, 54 380, 68 370 Z"/>' +
-          '<path class="atlas-island-sub" d="M254 226 C260 220, 266 226, 262 238 C256 244, 250 236, 254 226 Z"/>' +
-          '<path class="atlas-island-sub" d="M56 346 C62 342, 66 348, 62 356 C56 358, 52 352, 56 346 Z"/>' +
-          '<g transform="translate(415 415)" stroke="var(--muted)" stroke-width="1.2" fill="none"><circle r="15"/><path d="M0 -11V11M-4 -4 0-11 4-4"/><text x="0" y="-19" fill="var(--muted)" font-size="9" text-anchor="middle" stroke="none">N</text></g>' +
-          '<path class="atlas-route-glow" data-route="hokkaido-tokyo" d="M345 88 C365 162, 344 226, 308 286"/>' +
-          '<path class="atlas-route-dash" data-route="hokkaido-tokyo" d="M345 88 C365 162, 344 226, 308 286"/>' +
-          '<path class="atlas-route-glow" data-route="tokyo-kyoto" d="M308 286 C272 316, 240 314, 216 296"/>' +
-          '<path class="atlas-route-dash" data-route="tokyo-kyoto" d="M308 286 C272 316, 240 314, 216 296"/>' +
-          '<path class="atlas-route-glow" data-route="kyoto-osaka" d="M216 296 C204 316, 192 332, 180 350"/>' +
-          '<path class="atlas-route-dash" data-route="kyoto-osaka" d="M216 296 C204 316, 192 332, 180 350"/>' +
+        '<svg class="atlas-svg" viewBox="' + esc(japanMap.viewBox) + '" role="img" aria-label="日本列岛 47 都道府县交互地图">' +
+          '<g class="atlas-graticule" aria-hidden="true">' +
+            japanMap.graticule.lat.map((g) => '<line x1="0" y1="' + g.y + '" x2="560" y2="' + g.y + '"/><text x="550" y="' + (g.y - 4) + '" text-anchor="end">' + esc(g.label) + "</text>").join("") +
+            japanMap.graticule.lon.map((g, idx) => '<line x1="' + g.x + '" y1="0" x2="' + g.x + '" y2="560"/>' + (idx > 0 ? '<text x="' + (g.x + 4) + '" y="14">' + esc(g.label) + "</text>" : "")).join("") +
+          "</g>" +
+          '<text class="atlas-sea-label" x="156" y="210" transform="rotate(-24 156 210)" aria-hidden="true">日 本 海</text>' +
+          '<text class="atlas-sea-label" x="458" y="270" transform="rotate(-22 458 270)" aria-hidden="true">太 平 洋</text>' +
+          '<g class="atlas-archipelago">' +
+            japanMap.prefectures.map((p) =>
+              '<path class="atlas-pref' + (p.r ? " is-interactive" : "") + '" fill-rule="evenodd" d="' + p.d + '"' +
+              (p.r ? ' data-atlas-region="' + esc(p.r) + '"' : "") + "/>"
+            ).join("") +
+          "</g>" +
+          '<g class="atlas-inset">' +
+            '<path class="atlas-inset-bg" d="M380 560V448Q380 434 394 434H560V560Z"/>' +
+            '<path class="atlas-inset-frame" d="M380 560V448Q380 434 394 434H560"/>' +
+            '<path class="atlas-pref atlas-okinawa" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
+            '<text class="atlas-inset-label" x="394" y="452">冲绳</text>' +
+          "</g>" +
+          '<g class="atlas-routes" aria-hidden="true">' +
+            japanMap.routes.map((rt) =>
+              '<path class="atlas-route-glow" data-route="' + esc(rt.id) + '" d="' + rt.d + '"/>' +
+              '<path class="atlas-route-dash" data-route="' + esc(rt.id) + '" d="' + rt.d + '"/>'
+            ).join("") +
+          "</g>" +
+          '<g class="atlas-leaders" aria-hidden="true">' +
+            japanMap.cities.map((c) =>
+              '<polyline class="atlas-leader" data-leader="' + esc(c.key) + '" points="' + c.leader.map((pt) => pt.join(",")).join(" ") + '"/>'
+            ).join("") +
+          "</g>" +
+          '<g class="atlas-beacons">' +
+            japanMap.cities.map((c) =>
+              '<g class="atlas-beacon" data-beacon="' + esc(c.key) + '" data-atlas-region="' + esc(c.key) + '">' +
+                '<circle class="atlas-beacon-hit" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="12"/>' +
+                '<circle class="atlas-beacon-pulse" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6"/>' +
+                '<circle class="atlas-beacon-ring" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6.5"/>' +
+                '<circle class="atlas-beacon-core" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="3.4"/>' +
+              "</g>"
+            ).join("") +
+          "</g>" +
         "</svg>" +
-        atlasCoords.map((c) => {
+        '<button type="button" class="atlas-pin atlas-pin-tbd" data-atlas-region="地区待确认" aria-pressed="' + (activeAtlasRegion === "地区待确认") + '">' +
+          '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
+          "<span>待核实线索</span>" +
+          '<span class="atlas-pin-count">' + tbdCount + "</span>" +
+        "</button>" +
+        japanMap.cities.map((c) => {
           const count = items.filter((i) => inRegion(i, c.key)).length;
-          return '<button type="button" class="atlas-pin" data-atlas-region="' + esc(c.key) + '" aria-pressed="' + (activeAtlasRegion === c.key) + '" style="left:' + c.x + "%;top:" + c.y + '%">' +
+          return '<button type="button" class="atlas-pin" data-atlas-region="' + esc(c.key) + '" data-anchor="' + esc(c.anchor.align) + '" aria-pressed="' + (activeAtlasRegion === c.key) + '" style="left:' + (c.anchor.x / 5.6).toFixed(2) + "%;top:" + (c.anchor.y / 5.6).toFixed(2) + '%">' +
             '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
             "<span>" + esc(c.label) + "</span>" +
             '<span class="atlas-pin-count">' + count + "</span>" +
           "</button>";
         }).join("") +
+        '<div class="atlas-caption" id="atlas-caption" aria-live="polite"></div>' +
       "</div>" +
       '<div class="atlas-side">' +
         '<div class="atlas-stations" role="group" aria-label="城市航站列表">' +
@@ -1181,6 +1221,11 @@ for (const dialog of [editor, detail]) {
 }
 
 document.addEventListener("click", async (event) => {
+  const atlasHit = event.target.closest("[data-atlas-region]");
+  if (atlasHit && !atlasHit.closest("button, a")) {
+    selectAtlasRegion(atlasHit.dataset.atlasRegion);
+    return;
+  }
   const target = event.target.closest("button, a");
   if (!target) return;
 

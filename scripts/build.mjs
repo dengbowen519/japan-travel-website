@@ -2,14 +2,16 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { seed, plan } from "../src/seed.mjs";
 import { placeArt } from "./place-art.mjs";
 import { referenceArt } from "./reference-art.mjs";
+import { japanMapData } from "../src/japan-map-data.mjs";
 
 const read = (file) => readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
 const outDir = new URL("../dist/server/", import.meta.url);
 const outFile = new URL("index.js", outDir);
 
+const appSource = read("app.js").replace("/* JAPAN_MAP_DATA */", () => JSON.stringify(japanMapData));
 const page = read("index.html")
   .replace("/* STYLE */", () => read("style.css"))
-  .replace("/* APP */", () => read("app.js"));
+  .replace("/* APP */", () => appSource);
 
 // The Met Open Access, collection object 56727 (Red Fuji); Wikimedia Commons CC photos.
 const photoNames = ["skytree", "shibuya-escalator", "rurikoin", "hokusai-red-fuji"];
