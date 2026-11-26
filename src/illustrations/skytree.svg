@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <title>从隅田川望向东京晴空塔</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#243955"/><stop offset=".46" stop-color="#7d91a0"/>
+      <stop offset=".82" stop-color="#e9b399"/><stop offset="1" stop-color="#f1ca9e"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".72" cy=".48" r=".55">
+      <stop stop-color="#fff3ca" stop-opacity=".85"/><stop offset=".45" stop-color="#fac490" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#e58777" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="water" x2=".23" y2="1">
+      <stop stop-color="#9e8b90"/><stop offset=".35" stop-color="#556c82"/><stop offset="1" stop-color="#182f46"/>
+    </linearGradient>
+    <linearGradient id="tower" y2=".18">
+      <stop stop-color="#f2e1cc"/><stop offset=".38" stop-color="#dbdfd9"/><stop offset="1" stop-color="#657f97"/>
+    </linearGradient>
+    <linearGradient id="deck" x2=".2" y2="1">
+      <stop stop-color="#fff4d4"/><stop offset=".35" stop-color="#bdc9cc"/><stop offset=".48" stop-color="#455d75"/>
+      <stop offset=".76" stop-color="#263d56"/><stop offset="1" stop-color="#a8b5bc"/>
+    </linearGradient>
+    <linearGradient id="reflection" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#ffe1b5" stop-opacity="0"/><stop offset=".48" stop-color="#ffe1b5" stop-opacity=".67"/>
+      <stop offset="1" stop-color="#ffe1b5" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="shade" cx=".5" cy=".46" r=".72">
+      <stop offset=".55" stop-color="#162837" stop-opacity="0"/><stop offset="1" stop-color="#162837" stop-opacity=".38"/>
+    </radialGradient>
+    <pattern id="windows" width="12" height="9" patternUnits="userSpaceOnUse">
+      <path d="M3 2h3v2H3zm5 0h2v2H8z" fill="#ffe0a0" opacity=".54"/>
+    </pattern>
+    <pattern id="lattice" width="15" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 0l15 16M15 0L0 16M0 8h15" stroke="#314756" stroke-width=".85" opacity=".55"/>
+    </pattern>
+    <path id="mast" d="M310 188q7-43 8-81l3-46h5l4 46q1 38 12 81l15 62h-61z"/>
+    <path id="buildings" d="M0 246v-35h23v-11h21v21h12v-30h27v-13h11v13h5v43h14v-27h18v-13h29v31h13v-15h16v-18h28v34h31v-39h18v-9h11v11h13v29h11v-15h31v25h29v-33h33v22h19v-28h15v-17h14v17h20v33h21v-29h28v-12h31v30h17v-27h19v7h20v-21h28v59z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v320H0z"/>
+  <path fill="url(#light)" d="M0 0h640v270H0z"/>
+  <circle cx="470" cy="135" r="30" fill="#fde7bd" opacity=".92"/>
+  <path fill="#ebc6b2" opacity=".36" d="M-14 107c99 12 121-23 199-12 44 6 68 11 122 8-55 15-90 7-123 9-81 6-117 18-198 5zm367 55c105-26 184 6 312-16v15c-123 10-197-9-312 11z"/>
+  <path fill="#898b91" opacity=".71" d="M0 208l30-5 11-9 12 5 30-11 17 3 27-18 21 12 21 4 31 13 31-4 39 16 73-13 51 2 31-9 36 5 31-17 16 10 18 1 39-12 34 11 37-4 37 16v42H0z"/>
+  <path fill="#516379" opacity=".82" d="M0 222v-13h12v-13h8v9h15v8h41v-12h33v18h16v-14h19v13h19v-6h22v-15h13v12h20v-14h30v19h19v-12h29v17h23v-7h53v-21h15v11h25v9h16v-10h40v19h15v-13h13v-10h16v10h36v-15h22v14h25v-21h16v-8h19v15h30v42H0z"/>
+  <g>
+    <use href="#mast" fill="url(#tower)"/>
+    <use href="#mast" fill="url(#lattice)"/>
+    <path d="M323 61l1-30m-3 31 3-20 3 20m-7 7h7m-9 37h13m-17 46h23m-34 67h45M320 144l-13 105m21-104 13 105" fill="none" stroke="#e8e6d7" stroke-width="2"/>
+    <path d="M305 111q17 4 36 0l-3 8q-16 5-30 0zM296 154q27 7 57 0l-3 11q-22 12-49 2z" fill="url(#deck)" stroke="#e8dfc9" stroke-width="1.6"/>
+    <path d="M303 161q24 7 44 0m-36-44q11 3 23 0" fill="none" stroke="#ffd499" stroke-width="1.4" stroke-dasharray="3 2"/>
+    <circle cx="324" cy="30" r="1.8" fill="#ffd9b3"/>
+  </g>
+  <use href="#buildings" fill="#283f54"/>
+  <use href="#buildings" fill="url(#windows)"/>
+  <path fill="url(#water)" d="M0 247h640v73H0z"/>
+  <path fill="#172e41" d="M0 239l97 8 80 17-177 37zM640 241l-65 5-142 24 207 9z"/>
+  <path d="M-9 251c114-14 224-13 340-2m-302-1v18m72-23v22m76-23v17m76-16v11" fill="none" stroke="#314354" stroke-width="5"/>
+  <path d="M0 249c121-15 233-12 331-1" fill="none" stroke="#e8c896" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <g fill="url(#reflection)">
+    <path d="M402 258h149v2H402zM432 264h89v2h-89zM358 272h213v2H358zM382 284h177v2H382zM316 295h241v2H316zM389 304h183v2H389zM310 315h221v2H310z"/>
+    <path d="M157 277h135v1H157zm-32 15h204v1H125z" opacity=".65"/>
+  </g>
+  <path fill="url(#shade)" d="M0 0h640v320H0z"/>
+</svg>

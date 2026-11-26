@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320">
+  <title>秋叶原电器街的夜间街景</title>
+  <defs>
+    <linearGradient id="sky" x2=".22" y2="1">
+      <stop stop-color="#192f4c"/><stop offset=".56" stop-color="#716282"/><stop offset="1" stop-color="#e3a096"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#7f5b73"/><stop offset=".47" stop-color="#373e5b"/><stop offset="1" stop-color="#19283e"/>
+    </linearGradient>
+    <linearGradient id="left">
+      <stop stop-color="#1a2737"/><stop offset=".64" stop-color="#2c3e58"/><stop offset="1" stop-color="#544959"/>
+    </linearGradient>
+    <linearGradient id="right" y2=".34">
+      <stop stop-color="#574b63"/><stop offset=".49" stop-color="#392d43"/><stop offset="1" stop-color="#1b263b"/>
+    </linearGradient>
+    <linearGradient id="coral" x2=".18" y2="1">
+      <stop stop-color="#f5ad93"/><stop offset=".29" stop-color="#d96958"/><stop offset="1" stop-color="#a63347"/>
+    </linearGradient>
+    <linearGradient id="teal" x2=".3" y2="1">
+      <stop stop-color="#ceece0"/><stop offset=".48" stop-color="#72b8b7"/><stop offset="1" stop-color="#3d788d"/>
+    </linearGradient>
+    <linearGradient id="streak" x2="0" y2="1">
+      <stop stop-color="#f2ac8b" stop-opacity=".63"/><stop offset=".53" stop-color="#f2ac8b" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#f2ac8b" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffb290" stop-opacity=".62"/><stop offset="1" stop-color="#ec6a6e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#fbc2a6" stop-opacity=".69"/><stop offset="1" stop-color="#fbc2a6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="panes" width="17" height="13" patternUnits="userSpaceOnUse">
+      <path d="M2 3h11v5H2z" fill="#9cabbb" opacity=".24"/><path d="M2 3h4v5H2z" fill="#f5b287" opacity=".4"/>
+    </pattern>
+    <pattern id="grid" width="19" height="15" patternUnits="userSpaceOnUse">
+      <path d="M1 1h16v12H1z" fill="#8496a9" opacity=".19"/>
+      <path d="M4 3h11v6H4z" fill="#e2c2a6" opacity=".3"/>
+    </pattern>
+    <path id="left-wall" d="M0 0h70v29l83 27v36l65 20v31l46 21v17l38 18v32L0 283z"/>
+    <path id="right-wall" d="M640 0h-53v25l-101 22v42l-54 28v25l-53 20v18l-34 18v34l295 57z"/>
+  </defs>
+  <!-- card-layer -->
+  <path fill="url(#sky)" d="M0 0h640v320H0z"/>
+  <ellipse cx="325" cy="175" rx="156" ry="125" fill="url(#haze)"/>
+  <path fill="#6d687b" d="M168 211v-45h42v7h21v30h42v-34h16v-13h14v13h10v25h11v-15h14v14h19v-21h27v16h28v-35h33v61z"/>
+  <path fill="#66647b" d="M305 214v-24h7v-12h10v10h9v20h8v-27h13v-16h12v16h11v35z"/>
+  <!-- card-layer -->
+  <path fill="url(#road)" d="M301 219h46l293 60v41H0v-41z"/>
+  <use href="#left-wall" fill="url(#left)"/><use href="#left-wall" fill="url(#panes)"/>
+  <use href="#right-wall" fill="url(#right)"/><use href="#right-wall" fill="url(#grid)"/>
+  <path d="M0 152l298 62m342-80-295 79M150 89v160m69-103v99m211-107v111M484 90v172" fill="none" stroke="#172638" stroke-width="2.5" opacity=".86"/>
+  <path d="M0 228l302-6-102 33-200 23zm640-6-295 1 95 31 200 24z" fill="#243147"/>
+  <path d="M0 278l301-55m339 55-295-55" fill="none" stroke="#b3928e" stroke-width="3" opacity=".8"/>
+  <g fill="url(#streak)">
+    <path d="M253 259l29-11-80 72H120zM327 240l12 2 36 78h-46zM363 246l14 1 134 73h-80zM215 266l11 1-63 53h-19z"/>
+    <path d="M0 308l193-41-48 25-107 28H0z" opacity=".65"/>
+  </g>
+  <path fill="#e3b2a0" opacity=".46" d="M316 236h4l-1 4h-5zm-4 12h6l-1 6h-8zm-8 20h11l-2 10h-13zm-12 27h18l-3 16h-21z"/>
+  <ellipse cx="151" cy="141" rx="127" ry="121" fill="url(#glow)"/>
+  <ellipse cx="499" cy="177" rx="111" ry="92" fill="url(#glow)" opacity=".62"/>
+  <path d="M112 56l64 16v153l-64 9z" fill="url(#coral)" stroke="#f6ba9a" stroke-width="1.7"/>
+  <path d="M121 68l43 10v57l-43-4z" fill="#f7d8bf" opacity=".94"/>
+  <path d="M121 146l43 2v25l-43 1zM121 182l43-2v32l-43 6z" fill="#693445" opacity=".85"/>
+  <text x="143" y="105" text-anchor="middle" fill="#9e3d4d" font-family="sans-serif" font-size="12" font-weight="bold">GAME</text>
+  <path d="M132 157h20m-17 6h13m-15 27h18m-16 8h13" stroke="#ffd1a1" stroke-width="2" opacity=".75"/>
+  <path d="M47 139l49 5v70l-49 8z" fill="url(#teal)" stroke="#d6e3ce" stroke-width="1.5"/>
+  <text x="71" y="160" text-anchor="middle" fill="#173c48" font-family="sans-serif" font-size="15" font-weight="bold">
+    <tspan x="71">電</tspan><tspan x="71" dy="17">気</tspan><tspan x="71" dy="17">街</tspan>
+  </text>
+  <path d="M197 135l20 7v72l-20 3z" fill="#ada4cf" stroke="#e0bdcf"/>
+  <path d="M225 173l24 5v28l-24 3z" fill="#c1d0af"/><path d="M265 185l20 5v21l-20 4z" fill="#e3a07c"/>
+  <path d="M483 71l56-15v113l-56 6z" fill="url(#teal)" stroke="#d0e6d7" stroke-width="1.6"/>
+  <text x="511" y="97" text-anchor="middle" fill="#183d4a" font-family="sans-serif" font-size="20" font-weight="bold">
+    <tspan x="511">秋</tspan><tspan x="511" dy="24">葉</tspan><tspan x="511" dy="24">原</tspan>
+  </text>
+  <path d="M459 180l96-3v37l-96-6z" fill="#dd8471" stroke="#f7c1a5" stroke-width="1.8"/>
+  <text x="506" y="200" text-anchor="middle" fill="#fff0d0" font-family="sans-serif" font-size="12" font-weight="bold" letter-spacing="1">ARCADE</text>
+  <path d="M583 85l43-12v87l-43 7z" fill="#c98a7a" stroke="#e9b095" stroke-width="1.4"/>
+  <path d="M394 186l27-9v36l-27-4z" fill="#d6bfa2"/><path d="M362 198l19-5v25l-19-4z" fill="#72b4af"/>
+  <path d="M60 226l108-8v14l-108 19zm446-3 90 8v21l-90-21z" fill="#d7a47d" opacity=".72"/>
+  <!-- card-layer -->
+  <path d="M28 167v95m585-100v102M240 172v62m167-60v59" fill="none" stroke="#202e3c" stroke-width="3"/>
+  <path d="M22 167h15m565-5h19m-386 10h10m156 2h12" fill="none" stroke="#ffe0b3" stroke-width="3"/>
+  <g fill="#1e2736">
+    <circle cx="256" cy="227" r="4"/><path d="M252 233h8l3 12-4 2-1 9h-3l-1-9-4-2z"/>
+    <circle cx="277" cy="230" r="3.5"/><path d="M273 235h8l1 10-3 3-1 7h-3l-1-8-3-3z"/>
+    <circle cx="455" cy="239" r="5"/><path d="M450 246h10l5 19-5 1-2 14h-4l-1-14-6-2z"/>
+    <circle cx="437" cy="245" r="4"/><path d="M433 251h9l2 15-3 2-1 10h-4l-1-11-4-3z"/>
+  </g>
+</svg>
