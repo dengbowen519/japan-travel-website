@@ -1,6 +1,10 @@
 import { glow, linear, rng, svg } from "./place-art.mjs";
 import { skytree } from "./landmark-art.mjs";
 import { akihabara, shibuya } from "./streetscape-art.mjs";
+import { fushimi } from "./fushimi-art.mjs";
+import { bamboo } from "./bamboo-art.mjs";
+import { kinkaku } from "./kinkaku-art.mjs";
+import { kiyomizu } from "./kiyomizu-art.mjs";
 
 const canvas = "M0 0H960V600H0Z";
 const layers = ["distance", "subject", "near", "reflection"];
@@ -68,9 +72,22 @@ function rurikoin() {
 
 export function referenceArt() {
   const scenes = [
-    ["skytree-jukken",skytree()], ["shibuya-daylight-glass",shibuya()],
-    ["rurikoin-window",rurikoin()], ["akihabara-plaza-light",akihabara()]
+    ["skytree-jukken", skytree()],
+    ["shibuya-daylight-glass", shibuya()],
+    ["rurikoin-window", rurikoin()],
+    ["akihabara-plaza-light", akihabara()],
+    ["fushimi-senbon", fushimi()],
+    ["arashiyama-bamboo", bamboo()],
+    ["kinkaku-mirror", kinkaku()],
+    ["kiyomizu-stage", kiyomizu()]
   ];
-  return Object.fromEntries(scenes.flatMap(([scene,art]) => art.map((source,index) =>
-    ["/illustrations/places/" + scene + "-" + layers[index] + ".svg", source])));
+  return Object.fromEntries(scenes.flatMap(([scene, art]) => {
+    const entries = Array.isArray(art)
+      ? art.map((source, index) => [layers[index], source])
+      : Object.entries(art);
+    return entries.map(([layer, source]) => [
+      "/illustrations/places/" + scene + "-" + layer + ".svg",
+      source
+    ]);
+  }));
 }

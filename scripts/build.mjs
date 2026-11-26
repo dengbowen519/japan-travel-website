@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { seed, plan } from "../src/seed.mjs";
 import { placeArt } from "./place-art.mjs";
 import { referenceArt } from "./reference-art.mjs";
+import { listBannerArt } from "./list-banner-art.mjs";
 import { japanMapData } from "../src/japan-map-data.mjs";
 
 const read = (file) => readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
@@ -26,7 +27,7 @@ const illustrations = Object.fromEntries(kanagawaLayers.map((key) => [
   "/illustrations/" + key + ".svg",
   read("illustrations/" + key + ".svg")
 ]));
-Object.assign(illustrations, placeArt(), referenceArt());
+Object.assign(illustrations, placeArt(), referenceArt(), listBannerArt());
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(

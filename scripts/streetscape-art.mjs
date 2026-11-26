@@ -380,8 +380,15 @@ export function shibuya() {
     ${people}`,
     crop
   );
-  const reflection=layer("",`<path d="${wallGlass} ${roofGlass} ${railShapes}" fill="white"/>
+  const subjectReflection=layer("",`<path d="${wallGlass} ${roofGlass}" fill="white"/>`,crop);
+  const nearReflection=layer("",`<path d="${railShapes}" fill="white"/>
     <path d="${frontGlass}" fill="white" opacity=".32"/>
     <path d="${steelColumn}" fill="white" opacity=".8"/>`,crop);
-  return [distance,ramp,near,reflection];
+  return {
+    distance,
+    subject: ramp,
+    near,
+    "subject-reflection": subjectReflection,
+    "near-reflection": nearReflection
+  };
 }

@@ -209,10 +209,14 @@
   --card-tilt: 5deg;
   --card-lift: -4px;
   --depth-distance: -20px;
+  --depth-midground: -5px;
   --depth-subject: 9px;
+  --depth-glow: 18px;
   --depth-near: 27px;
   --parallax-distance: 3px;
+  --parallax-midground: 4px;
   --parallax-subject: 5px;
+  --parallax-glow: 7px;
   --parallax-near: 9px;
   --card-reflection: .32;
   --card-reflection-width: 72%;
@@ -1775,6 +1779,8 @@ button.fuji-motion {
 .cover-scene, .cover-layer, .cover-light { position: absolute; inset: 0; }
 .cover-scene { transform-style: preserve-3d; pointer-events: none; }
 .cover-layer { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-glow { --plane-z: var(--depth-glow); --plane-shift: var(--parallax-glow); mix-blend-mode: screen; opacity: .88; }
+.cover-specular { opacity: 0; pointer-events: none; }
 .cover-light {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 28%, transparent 66%, rgba(15, 23, 42, 0.25));
 }
@@ -1783,6 +1789,10 @@ button.fuji-motion {
 [data-scene="shibuya-daylight-glass"] { background: #5a8c9e; }
 [data-scene="rurikoin-window"] { background: #263329; }
 [data-scene="akihabara-plaza-light"] { background: #7f8377; }
+[data-scene="fushimi-senbon"] { background: #22291f; }
+[data-scene="arashiyama-bamboo"] { background: #1c2c23; }
+[data-scene="kinkaku-mirror"] { background: #26363c; }
+[data-scene="kiyomizu-stage"] { background: #2a201d; }
 
 .card-badge {
   position: absolute;
@@ -1949,20 +1959,64 @@ button.fuji-motion {
 
 /* 清单页 */
 .list-heading {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: .25rem;
-  min-height: clamp(6.5rem, 10vw, 8.25rem);
+  min-height: clamp(7.25rem, 12vw, 9.75rem);
   margin-bottom: clamp(1rem, 2vw, 1.5rem);
-  padding: 1rem clamp(1.125rem, 2.5vw, 1.75rem);
+  padding: 1.125rem clamp(1.125rem, 2.5vw, 1.75rem);
   border: 1px solid var(--card-border);
   border-radius: var(--ui-radius-panel);
-  background: linear-gradient(90deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.72) 40%, rgba(15, 23, 42, 0.28) 80%), var(--red-fuji) center 25% / cover #1e293b;
+  background: #131c31;
   color: #fff;
 }
-.list-heading h1 { margin-bottom: 0; }
-.list-heading-sub { margin: 0; color: rgba(255, 255, 255, 0.85); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.list-heading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(11, 18, 34, 0.72) 0%, rgba(11, 18, 34, 0.34) 44%, transparent 74%);
+}
+.list-banner-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.list-banner-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.list-banner-glow { mix-blend-mode: screen; opacity: .9; }
+.list-heading-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+.list-heading h1 {
+  margin-bottom: 0;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(7, 12, 24, 0.56);
+}
+.list-heading-sub {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgba(7, 12, 24, 0.5);
+}
 
 .filter-dock {
   display: flex;
@@ -2622,7 +2676,7 @@ textarea { min-height: 76px; resize: vertical; }
     transition: transform var(--card-return) var(--ui-ease), filter var(--card-return) var(--ui-ease);
   }
   .card:active .card-surface { --press-scale: .989; }
-  .cover-layer, .cover-light, .cover-light::before, .cover-light::after {
+  .cover-layer, .cover-light, .cover-light::after {
     transition: transform var(--card-return) var(--ui-ease), opacity var(--card-return) var(--ui-ease);
   }
   .wave-plane-swell { animation: kanagawa-swell calc(var(--wave-swell-time) * 1.2) ease-in-out -2s infinite alternate; }
@@ -2650,9 +2704,9 @@ textarea { min-height: 76px; resize: vertical; }
     transition-duration: var(--card-track), var(--card-return);
   }
   .card[data-pointed] :is(.cover-layer, .cover-light),
-  .card[data-pointed] .cover-light::before,
   .card[data-pointed] .cover-light::after { transition-duration: var(--card-track); }
   .cover-distance { --plane-z: var(--depth-distance); --plane-shift: var(--parallax-distance); }
+  .cover-midground { --plane-z: var(--depth-midground); --plane-shift: var(--parallax-midground); }
   .cover-subject { --plane-z: var(--depth-subject); --plane-shift: var(--parallax-subject); }
   .cover-near { --plane-z: var(--depth-near); --plane-shift: var(--parallax-near); }
   .card[data-pointed] .cover-layer {
@@ -2674,28 +2728,43 @@ textarea { min-height: 76px; resize: vertical; }
   .card[data-pointed] .cover-light { transform: translateZ(calc(var(--depth-near) + 8px)); }
   .card[data-pointed] .cover-light::after { opacity: var(--card-reflection); }
 
-  [data-scene="akihabara-plaza-light"] {
-    --material-mask: url("/illustrations/places/akihabara-plaza-light-reflection.svg");
-    --material-color: #fff1d3e8;
-    --card-reflection: .14;
-  }
-  [data-scene="shibuya-daylight-glass"] {
-    --material-mask: url("/illustrations/places/shibuya-daylight-glass-reflection.svg");
-    --material-color: #d4fbfff5;
-    --card-reflection: .14;
-  }
-  .card :is([data-scene="akihabara-plaza-light"], [data-scene="shibuya-daylight-glass"]) .cover-light::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    background: radial-gradient(ellipse var(--material-width) var(--material-height) at
-      var(--material-x, 50%) var(--material-y, 40%), var(--material-color), transparent 100%);
-    mask: var(--material-mask) center / cover no-repeat;
+  [data-has-specular="true"] { --card-reflection: .12; }
+  .cover-specular {
     mix-blend-mode: screen;
+    background: radial-gradient(
+      ellipse var(--spec-w, var(--material-width)) var(--spec-h, var(--material-height))
+      at var(--material-x, 50%) var(--material-y, 40%),
+      var(--spec-color, #fff1d3e8),
+      transparent 100%
+    );
+    -webkit-mask-image: var(--spec-mask);
+    -webkit-mask-position: center;
+    -webkit-mask-size: cover;
+    -webkit-mask-repeat: no-repeat;
+    mask-image: var(--spec-mask);
+    mask-position: center;
+    mask-size: cover;
+    mask-repeat: no-repeat;
   }
-  .card[data-pointed] :is([data-scene="akihabara-plaza-light"], [data-scene="shibuya-daylight-glass"]) .cover-light::before {
-    opacity: calc(var(--material-shine) * var(--material-visible, 0));
+  .card[data-pointed] .cover-specular {
+    opacity: calc(var(--spec-shine, var(--material-shine)) * var(--material-visible, 0));
+    transition-duration: var(--card-track);
+  }
+  .list-banner-sky { --bx: 3px; --by: 0.8px; }
+  .list-banner-mountains { --bx: 7px; --by: 1.2px; }
+  .list-banner-landmarks { --bx: 12px; --by: 1.6px; }
+  .list-banner-glow { --bx: 9px; --by: 1.4px; }
+  .list-banner-foreground { --bx: 17px; --by: 2px; }
+  .list-banner-layer {
+    transform: translate3d(
+      calc(var(--banner-x, 0) * var(--bx, 0px) * -1),
+      calc(var(--banner-y, 0) * var(--by, 0px) * -1),
+      0
+    ) scale(1.04);
+    transition: transform var(--card-return) var(--ui-ease);
+  }
+  .list-heading[data-banner-active] .list-banner-layer {
+    transition-duration: var(--card-track);
   }
 }
 

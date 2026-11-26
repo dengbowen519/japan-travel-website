@@ -211,10 +211,59 @@ const referencePhotos = new Map([
   ["wish-15", { file: "rurikoin", scene: "rurikoin-window", match: /[琉瑠]璃光院|rurik[oō]-?in/i, caption: "琉璃光院 · 秋季红叶", author: "Luka Peternel", source: "Rurikoin-autumn-reflection-2019-Luka-Peternel.jpg" }]
 ]);
 const coverLayers = ["distance", "subject", "near"];
+const kyotoLayers = ["distance", "midground", "subject", "glow", "near"];
+const defaultSceneConfig = { layers: coverLayers, speculars: [] };
+const sceneConfigs = new Map([
+  ["fushimi-senbon", {
+    layers: kyotoLayers,
+    speculars: [
+      { plane: "subject", mask: "subject-reflection", color: "#ffd8ace0", shine: 0.56, width: "44%", height: "34%" },
+      { plane: "near", mask: "near-reflection", color: "#ffe7c2eb", shine: 0.68, width: "42%", height: "32%" }
+    ]
+  }],
+  ["arashiyama-bamboo", {
+    layers: kyotoLayers,
+    speculars: [
+      { plane: "subject", mask: "subject-reflection", color: "#d6f5c8d8", shine: 0.52, width: "44%", height: "34%" },
+      { plane: "near", mask: "near-reflection", color: "#e8ffdede", shine: 0.64, width: "42%", height: "32%" }
+    ]
+  }],
+  ["kinkaku-mirror", {
+    layers: kyotoLayers,
+    speculars: [
+      { plane: "subject", mask: "subject-reflection", color: "#fff0a8f2", shine: 0.82, width: "52%", height: "38%" },
+      { plane: "near", mask: "near-reflection", color: "#ffe9b8d8", shine: 0.48, width: "40%", height: "30%" }
+    ]
+  }],
+  ["kiyomizu-stage", {
+    layers: kyotoLayers,
+    speculars: [
+      { plane: "subject", mask: "subject-reflection", color: "#ffd4a2e6", shine: 0.62, width: "46%", height: "34%" },
+      { plane: "near", mask: "near-reflection", color: "#ffe0b4dd", shine: 0.54, width: "42%", height: "32%" }
+    ]
+  }],
+  ["akihabara-plaza-light", {
+    layers: ["distance", "subject", "near"],
+    speculars: [
+      { plane: "subject", mask: "reflection", color: "#fff1d3e8", shine: 0.8, width: "46%", height: "33%" }
+    ]
+  }],
+  ["shibuya-daylight-glass", {
+    layers: ["distance", "subject", "near"],
+    speculars: [
+      { plane: "subject", mask: "subject-reflection", color: "#d4fbfff0", shine: 0.72, width: "48%", height: "34%" },
+      { plane: "near", mask: "near-reflection", color: "#e6fcfffa", shine: 0.82, width: "42%", height: "30%" }
+    ]
+  }]
+]);
 const coverReferences = new Map([
   ["skytree-jukken", ["十间桥看晴空塔", "https://livedoor.blogimg.jp/bluestylecom-skytree/imgs/9/b/9bb3af7a.jpg"]],
   ["akihabara-plaza-light", ["JR 秋叶原站电气街口对面的无线电会馆", "https://visit-chiyoda.tokyo/app/upload/spot_image/05c1dc58650ca30d01d5366ee0f2e9f1.jpg"]],
-  ["shibuya-daylight-glass", ["从涩谷 SKY 屋顶沿室外扶梯下到 46 楼", "https://tokyosanpopo.com/wp-content/uploads/2019/11/IMG_6617.jpeg"]]
+  ["shibuya-daylight-glass", ["从涩谷 SKY 屋顶沿室外扶梯下到 46 楼", "https://tokyosanpopo.com/wp-content/uploads/2019/11/IMG_6617.jpeg"]],
+  ["fushimi-senbon", ["伏见稻荷大社 · 千本鸟居弯道与石灯笼", "https://commons.wikimedia.org/wiki/File:Torii_path_with_lantern_at_Fushimi_Inari_Taisha_Shrine,_Kyoto,_Japan.jpg"]],
+  ["arashiyama-bamboo", ["岚山竹林 · 嵯峨野竹林小道与黑穗垣", "https://commons.wikimedia.org/wiki/File:Bamboo_Forest,_Arashiyama,_Kyoto,_Japan.jpg"]],
+  ["kinkaku-mirror", ["金阁寺 · 镜湖池畔金箔舍利殿与倒影", "https://commons.wikimedia.org/wiki/File:Water_reflection_of_Kinkaku-ji_Temple_a_sunny_day,_Kyoto,_Japan.jpg"]],
+  ["kiyomizu-stage", ["清水寺 · 奥之院远眺悬造舞台与红叶谷", "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-01.jpg"]]
 ]);
 const cardThemes = new Map([
   ["城市观景", "city"], ["街区", "street"], ["神社寺院", "temple"], ["自然景观", "nature"],
@@ -225,10 +274,10 @@ const placeScenes = new Map([
   ["wish-3", ["akihabara-plaza-light", /秋[叶葉]原|akihabara/i]],
   ["wish-4", ["kabukicho", /歌舞伎町|kabukich[oō]/i]],
   ["wish-10", ["meiji", /明治神宫|明治神宮|meiji/i]],
-  ["wish-11", ["fushimi", /伏见稻荷|伏見稲荷|fushimi/i]],
-  ["wish-12", ["bamboo", /[岚嵐]山|arashiyama/i]],
-  ["wish-13", ["kinkaku", /金[阁閣]寺|kinkaku/i]],
-  ["wish-14", ["kiyomizu", /清水寺|kiyomizu/i]],
+  ["wish-11", ["fushimi-senbon", /伏见稻荷|伏見稲荷|fushimi/i]],
+  ["wish-12", ["arashiyama-bamboo", /[岚嵐]山|arashiyama/i]],
+  ["wish-13", ["kinkaku-mirror", /金[阁閣]寺|kinkaku/i]],
+  ["wish-14", ["kiyomizu-stage", /清水寺|kiyomizu/i]],
   ["wish-21", ["sakura", /[樱桜]花|sakura/i]],
   ["wish-22", ["snow", /北海道.*雪|hokkaido.*snow/i]]
 ]);
@@ -255,12 +304,23 @@ function placeScene(item) {
 
 function cardCover(item, loading = "lazy") {
   const scene = placeScene(item);
+  const { layers, speculars } = sceneConfigs.get(scene) || defaultSceneConfig;
   const angleLabel = coverReferences.get(scene)?.[0];
   const coverLabel = angleLabel ? ' role="img" aria-label="' + esc(angleLabel) + '"' : "";
-  const layers = coverLayers.map((layer) => '<img class="cover-layer cover-' + layer + '" src="/illustrations/places/' +
-    scene + "-" + layer + '.svg" alt="" loading="' + loading + '" decoding="async">').join("");
-  return '<div class="card-cover" data-scene="' + scene + '"' + coverLabel + ">" +
-    '<div class="cover-scene">' + layers + '<span class="cover-light" aria-hidden="true"></span></div></div>';
+  const specularAttr = speculars.length ? ' data-has-specular="true"' : "";
+  const layerHtml = layers.map((layer) => {
+    const img = '<img class="cover-layer cover-' + layer + '" src="/illustrations/places/' +
+      scene + "-" + layer + '.svg" alt="" loading="' + loading + '" decoding="async">';
+    const specs = speculars
+      .filter((s) => s.plane === layer)
+      .map((s) => '<span class="cover-layer cover-' + layer + ' cover-specular" style="--spec-mask:url(\'/illustrations/places/' +
+        scene + "-" + s.mask + ".svg');--spec-color:" + s.color + ";--spec-shine:" + s.shine +
+        ";--spec-w:" + s.width + ";--spec-h:" + s.height + '" aria-hidden="true"></span>')
+      .join("");
+    return img + specs;
+  }).join("");
+  return '<div class="card-cover" data-scene="' + scene + '"' + specularAttr + coverLabel + ">" +
+    '<div class="cover-scene">' + layerHtml + '<span class="cover-light" aria-hidden="true"></span></div></div>';
 }
 
 function card(item, index = 0) {
@@ -986,6 +1046,39 @@ function overview() {
   selectAtlasRegion(activeAtlasRegion);
 }
 
+const listBannerLayers = ["sky", "mountains", "landmarks", "glow", "foreground"];
+
+function setUpListBanner() {
+  const banner = main.querySelector(".list-heading");
+  if (!banner) return;
+  let frame = 0, pointer = null;
+  function resetBanner() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    banner.removeAttribute("data-banner-active");
+    banner.style.removeProperty("--banner-x");
+    banner.style.removeProperty("--banner-y");
+  }
+  banner.addEventListener("pointermove", (event) => {
+    if (reducedMotion.matches || !finePointer.matches || event.pointerType === "touch") return;
+    pointer = { x: event.clientX, y: event.clientY };
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const rect = banner.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const clamp = (v) => Math.min(1, Math.max(0, v));
+      const x = clamp((pointer.x - rect.left) / rect.width);
+      const y = clamp((pointer.y - rect.top) / rect.height);
+      banner.style.setProperty("--banner-x", (2 * x - 1).toFixed(3));
+      banner.style.setProperty("--banner-y", (2 * y - 1).toFixed(3));
+      banner.setAttribute("data-banner-active", "");
+    });
+  });
+  banner.addEventListener("pointerleave", resetBanner);
+  banner.addEventListener("pointercancel", resetBanner);
+}
+
 function list(animate = false) {
   const total = items.length;
   const savedCount = items.filter((x) => x.added === "已加入").length;
@@ -1005,8 +1098,15 @@ function list(animate = false) {
 
   main.innerHTML =
     '<div class="list-heading">' +
-      "<h1>想去清单</h1>" +
-      '<p class="list-heading-sub" id="list-heading-sub">共 ' + total + " 张风景票根 · " + savedCount + " 处已收藏</p>" +
+      '<div class="list-banner-stage" aria-hidden="true">' +
+        listBannerLayers.map((layer) =>
+          '<img class="list-banner-layer list-banner-' + layer + '" src="/illustrations/list-banner-' + layer + '.svg" alt="" decoding="async">'
+        ).join("") +
+      "</div>" +
+      '<div class="list-heading-copy">' +
+        "<h1>想去清单</h1>" +
+        '<p class="list-heading-sub" id="list-heading-sub">共 ' + total + " 张风景票根 · " + savedCount + " 处已收藏</p>" +
+      "</div>" +
     "</div>" +
     '<section class="filter-dock" aria-label="筛选清单">' +
       '<div class="filter-row">' +
@@ -1041,6 +1141,7 @@ function list(animate = false) {
     '<div class="list-meta-bar"><p id="count" aria-live="polite" aria-atomic="true"></p></div>' +
     '<div id="results"></div>';
 
+  setUpListBanner();
   results(animate);
 }
 
@@ -1414,9 +1515,9 @@ function renderDetailBody(item) {
 
   const photo = placePhoto(item);
   const angle = coverReferences.get(placeScene(item));
-  const coverLink = angle ? '<p><a href="' + angle[1] + '" target="_blank" rel="noopener">' + angle[0] + " · 封面取景参考</a></p>" : "";
+  const coverLink = angle?.[1] ? '<p><a href="' + esc(angle[1]) + '" target="_blank" rel="noopener">' + esc(angle[0]) + " · 封面取景参考</a></p>" : "";
   const extraPhoto = photo ? '<p><a href="/photos/' + photo.file + '.webp" target="_blank" rel="noopener">' +
-    (angle ? "查看另一张实拍" : "查看实拍照片") + "</a></p>" + photoCredit(photo) : "";
+    (coverLink ? "查看另一张实拍" : "查看实拍照片") + "</a></p>" + photoCredit(photo) : "";
   const reference = coverLink || extraPhoto ? '<details class="photo-card-details detail-photo"><summary>参考实拍</summary><div class="photo-card-notes">' +
     coverLink + extraPhoto + "</div></details>" : "";
 
