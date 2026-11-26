@@ -63,6 +63,20 @@ let items = [], plan = {}, active = null, detailItemId = null;
 let ready = false, working = false, toastTimer, removeConfirmTimer;
 let listState = { region: "", only: "", tag: "", q: "" };
 let activeAtlasRegion = "东京";
+let atlasStyle = (() => {
+  try {
+    const val = localStorage.getItem("atlasStyle");
+    return val === "relief" || val === "aegis" ? val : "aegis";
+  } catch { return "aegis"; }
+})();
+let atlasView = (() => {
+  try {
+    const val = localStorage.getItem("atlasView");
+    return val === "3d" || val === "flat" ? val : "3d";
+  } catch { return "3d"; }
+})();
+let scannedPrefId = null;
+let pinnedPrefId = null;
 let checkTab = "chosen";
 let scenePaused = false;
 const savingIds = new Set();
@@ -342,6 +356,104 @@ function setUpFuji() {
 
 const japanMap = /* JAPAN_MAP_DATA */;
 
+const prefectureMeta = {
+  1: { name: "北海道", code: "HKD", zone: "北海道圈", flavor: "札幌夜景 · 雪原与知床" },
+  2: { name: "青森县", code: "AOM", zone: "东北北", flavor: "津轻海峡 · 睡魔祭典" },
+  3: { name: "岩手县", code: "IWT", zone: "东北太平洋", flavor: "陆中海岸 · 平泉古刹" },
+  4: { name: "宫城县", code: "MYG", zone: "东北中心", flavor: "仙台杜之都 · 松岛湾" },
+  5: { name: "秋田县", code: "AKT", zone: "东北日本海", flavor: "田泽湖 · 乳头温泉乡" },
+  6: { name: "山形县", code: "YMG", zone: "东北日本海", flavor: "银山温泉 · 藏王树冰" },
+  7: { name: "福岛县", code: "FKS", zone: "南东北", flavor: "磐梯山 · 大内宿茅草屋" },
+  8: { name: "茨城县", code: "IBR", zone: "北关东", flavor: "日立海滨公园 · 鹿岛滩" },
+  9: { name: "栃木县", code: "TCG", zone: "北关东", flavor: "日光东照宫 · 华严瀑布" },
+  10: { name: "群马县", code: "GNM", zone: "北关东", flavor: "草津温泉 · 上毛三山" },
+  11: { name: "埼玉县", code: "STM", zone: "首都圈", flavor: "川越小江户 · 秩父云海" },
+  12: { name: "千叶县", code: "CHB", zone: "首都圈", flavor: "房总半岛 · 幕张海湾" },
+  13: { name: "东京都", code: "TYO", zone: "关东核心", flavor: "东京湾 · 晴空塔与涩谷" },
+  14: { name: "神奈川县", code: "KNG", zone: "首都圈", flavor: "湘南镰仓 · 横滨红砖" },
+  15: { name: "新潟县", code: "NIG", zone: "甲信越", flavor: "佐渡岛 · 越后雪国" },
+  16: { name: "富山县", code: "TYM", zone: "北陆", flavor: "立山黑部 · 雨晴海岸" },
+  17: { name: "石川县", code: "ISK", zone: "北陆", flavor: "金泽兼六园 · 能登半岛" },
+  18: { name: "福井县", code: "FKI", zone: "北陆", flavor: "东寻坊悬崖 · 越前海岸" },
+  19: { name: "山梨县", code: "YMN", zone: "甲信", flavor: "富士五湖 · 甲府盆地" },
+  20: { name: "长野县", code: "NGN", zone: "甲信", flavor: "轻井泽 · 上高地日本阿尔卑斯" },
+  21: { name: "岐阜县", code: "GIF", zone: "东海", flavor: "白川乡合掌村 · 飞驒高山" },
+  22: { name: "静冈县", code: "SZK", zone: "东海", flavor: "富士山南麓 · 伊豆骏河湾" },
+  23: { name: "爱知县", code: "AIC", zone: "东海", flavor: "名古屋城 · 吉卜力公园" },
+  24: { name: "三重县", code: "MIE", zone: "东海近畿", flavor: "伊势神宫 · 志摩英虞湾" },
+  25: { name: "滋贺县", code: "SHG", zone: "关西圈", flavor: "琵琶湖 · 彦根与近江八景" },
+  26: { name: "京都府", code: "KYO", zone: "关西古都", flavor: "鸭川鸟居 · 岚山琉璃光院" },
+  27: { name: "大阪府", code: "OSA", zone: "关西湾区", flavor: "大阪湾 · 道顿堀与 USJ" },
+  28: { name: "兵库县", code: "HYG", zone: "关西圈", flavor: "神户港区 · 姬路白鹭城" },
+  29: { name: "奈良县", code: "NAR", zone: "关西圈", flavor: "奈良公园 · 春日大社古道" },
+  30: { name: "和歌山县", code: "WKY", zone: "关西纪伊", flavor: "熊野古道 · 那智瀑布" },
+  31: { name: "鸟取县", code: "TTR", zone: "山阴", flavor: "鸟取砂丘 · 柯南小镇" },
+  32: { name: "岛根县", code: "SMN", zone: "山阴", flavor: "出云大社 · 宍道湖夕阳" },
+  33: { name: "冈山县", code: "OKY", zone: "山阳", flavor: "仓敷美观 · 后乐园晴空" },
+  34: { name: "广岛县", code: "HRS", zone: "山阳", flavor: "严岛海上鸟居 · 尾道坡道" },
+  35: { name: "山口县", code: "YGC", zone: "中国西端", flavor: "角岛大桥 · 关门海峡" },
+  36: { name: "德岛县", code: "TKS", zone: "四国东", flavor: "鸣门漩涡 · 祖谷溪蔓桥" },
+  37: { name: "香川县", code: "KGW", zone: "四国北", flavor: "濑户内艺术岛 · 栗林公园" },
+  38: { name: "爱媛县", code: "EHM", zone: "四国西", flavor: "道后温泉 · 下滩海岸电车" },
+  39: { name: "高知县", code: "KOC", zone: "四国南", flavor: "四万十川 · 太平洋黑潮" },
+  40: { name: "福冈县", code: "FKO", zone: "北九州", flavor: "博多运河 · 门司港怀旧区" },
+  41: { name: "佐贺县", code: "SAG", zone: "北九州", flavor: "武雄温泉 · 有田烧古窑" },
+  42: { name: "长崎县", code: "NGS", zone: "西九州", flavor: "稻佐山夜景 · 军舰岛海域" },
+  43: { name: "熊本县", code: "KMM", zone: "中九州", flavor: "阿苏火山口 · 熊本城" },
+  44: { name: "大分县", code: "OIT", zone: "东九州", flavor: "别府地狱泉 · 由布院晨雾" },
+  45: { name: "宫崎县", code: "MYZ", zone: "南九州", flavor: "高千穗峡 · 日南海岸" },
+  46: { name: "鹿儿岛县", code: "KGS", zone: "南九州", flavor: "樱岛火山 · 屋久岛绳文杉" },
+  47: { name: "冲绳县", code: "OKN", zone: "琉球列岛", flavor: "古宇利海桥 · 庆良间蓝" },
+  1300: { name: "伊豆群岛", code: "IZU", zone: "东京都离岛", flavor: "太平洋火山岛链 · 星空海湾" }
+};
+
+const cityTelemetry = {
+  "北海道": { code: "SEC-01 // HKD", tag: "TERMINAL-01 // HKD", short: "S-01", coords: "43.06°N 141.35°E", transit: "札幌圈 · 飞约 1.5h", beacon: { x: 369.8, y: 100.3 } },
+  "东京": { code: "SEC-13 // TYO", tag: "TERMINAL-13 // TYO", short: "S-13", coords: "35.69°N 139.69°E", transit: "东京湾 · 往京都 2h+", beacon: { x: 327.8, y: 334.8 } },
+  "京都": { code: "SEC-26 // KYO", tag: "TERMINAL-26 // KYO", short: "S-26", coords: "35.01°N 135.77°E", transit: "古都 · 往大阪 30m", beacon: { x: 228.8, y: 356.3 } },
+  "大阪": { code: "SEC-27 // OSA", tag: "TERMINAL-27 // OSA", short: "S-27", coords: "34.69°N 135.50°E", transit: "大阪湾 · 环球影城", beacon: { x: 222.1, y: 366.4 } },
+  "关西其他": { code: "SEC-KS // KANSAI", tag: "TERMINAL-KS // KANSAI", short: "S-KS", coords: "34.72°N 135.58°E", transit: "滋贺 · 兵库 · 奈良 · 和歌山", beacon: { x: 226, y: 374 } },
+  "地区待确认": { code: "SIG-00 // UNLOCATED", tag: "", short: "S-00", coords: "SCANNING...", transit: "待核实灵感线索", beacon: null }
+};
+
+const atlasBeacon = (key, fallback) => japanMap.cities.find((c) => c.key === key)?.beacon || fallback;
+const bHokkaido = atlasBeacon("北海道", { x: 369.8, y: 100.3 });
+const bTokyo = atlasBeacon("东京", { x: 327.8, y: 334.8 });
+const bKyoto = atlasBeacon("京都", { x: 228.8, y: 356.3 });
+const bOsaka = atlasBeacon("大阪", { x: 222.1, y: 366.4 });
+const atlasRoutes3D = [
+  {
+    id: "hokkaido-tokyo",
+    arc: `M${bHokkaido.x} ${bHokkaido.y} C428 164, 386 228, ${bTokyo.x} ${bTokyo.y}`,
+    shadow: `M${bHokkaido.x} ${bHokkaido.y} C386 186, 344 244, ${bTokyo.x} ${bTokyo.y}`,
+    dur: "3.6s",
+    harmonics: [
+      { id: "ht-hi", d: `M${bHokkaido.x} ${bHokkaido.y} C458 144, 418 214, ${bTokyo.x} ${bTokyo.y}`, dur: "3.1s", begin: "-1.1s" },
+      { id: "ht-lo", d: `M${bHokkaido.x} ${bHokkaido.y} C402 180, 364 238, ${bTokyo.x} ${bTokyo.y}`, dur: "4.3s", begin: "-2.2s" }
+    ]
+  },
+  {
+    id: "tokyo-kyoto",
+    arc: `M${bTokyo.x} ${bTokyo.y} Q276 306, ${bKyoto.x} ${bKyoto.y}`,
+    shadow: `M${bTokyo.x} ${bTokyo.y} Q284 378, ${bKyoto.x} ${bKyoto.y}`,
+    dur: "2.8s",
+    harmonics: [
+      { id: "tk-hi", d: `M${bTokyo.x} ${bTokyo.y} Q272 276, ${bKyoto.x} ${bKyoto.y}`, dur: "2.4s", begin: "-0.8s" },
+      { id: "tk-lo", d: `M${bTokyo.x} ${bTokyo.y} Q280 326, ${bKyoto.x} ${bKyoto.y}`, dur: "3.3s", begin: "-1.6s" }
+    ]
+  },
+  {
+    id: "kyoto-osaka",
+    arc: `M${bKyoto.x} ${bKyoto.y} Q212 355, ${bOsaka.x} ${bOsaka.y}`,
+    shadow: `M${bKyoto.x} ${bKyoto.y} Q226 367, ${bOsaka.x} ${bOsaka.y}`,
+    dur: "1.9s",
+    harmonics: [
+      { id: "ko-hi", d: `M${bKyoto.x} ${bKyoto.y} Q202 346, ${bOsaka.x} ${bOsaka.y}`, dur: "1.6s", begin: "-0.6s" }
+    ]
+  }
+];
+const atlasHorizonSignals = [[496, 336], [504, 184], [110, 232], [66, 324], [336, 486]];
+
 function renderSpotlight(regionKey) {
   const listInRegion = items.filter((x) => inRegion(x, regionKey));
   const savedInRegion = listInRegion.filter((x) => x.added === "已加入").length;
@@ -369,8 +481,44 @@ function renderSpotlight(regionKey) {
     "</div>";
 }
 
+function updateAtlasTelemetry() {
+  const codeEl = $("atlas-telemetry-code");
+  const captionEl = $("atlas-caption");
+  if (!captionEl) return;
+  const inspectId = scannedPrefId ?? pinnedPrefId;
+  if (inspectId && prefectureMeta[inspectId]) {
+    const meta = prefectureMeta[inspectId];
+    const padId = inspectId === 1300 ? "13B" : String(inspectId).padStart(2, "0");
+    if (codeEl) codeEl.textContent = "PREF-" + padId + " // " + meta.code;
+    captionEl.textContent = meta.name + " · " + meta.flavor;
+    return;
+  }
+  const city = japanMap.cities.find((c) => c.key === activeAtlasRegion);
+  const tel = cityTelemetry[activeAtlasRegion];
+  if (codeEl) {
+    codeEl.textContent = tel ? tel.code : "SECTOR // " + activeAtlasRegion;
+  }
+  if (atlasStyle === "aegis" && tel) {
+    captionEl.textContent = tel.coords + " · " + tel.transit;
+  } else {
+    captionEl.textContent = city?.caption || (activeAtlasRegion === "地区待确认"
+      ? "待核实 · 城市待定线索"
+      : activeAtlasRegion + " · 列岛补充区域");
+  }
+}
+
+function syncScannedPrefDom() {
+  const atlas = main.querySelector(".japan-atlas");
+  if (!atlas) return;
+  const targetId = scannedPrefId ?? pinnedPrefId;
+  atlas.querySelectorAll(".atlas-pref[data-pref-id], .atlas-okinawa-card[data-pref-id]").forEach((el) => {
+    el.classList.toggle("is-scanned", targetId !== null && Number(el.dataset.prefId) === targetId);
+  });
+}
+
 function selectAtlasRegion(regionKey) {
   activeAtlasRegion = regionKey;
+  pinnedPrefId = null;
   const atlas = main.querySelector(".japan-atlas");
   if (!atlas) return;
   const city = japanMap.cities.find((c) => c.key === regionKey);
@@ -390,14 +538,151 @@ function selectAtlasRegion(regionKey) {
   atlas.querySelectorAll("[data-route]").forEach((path) => {
     path.classList.toggle("is-active", activeRoutes.has(path.dataset.route));
   });
-  const captionEl = $("atlas-caption");
-  if (captionEl) {
-    captionEl.textContent = city?.caption || (regionKey === "地区待确认"
-      ? "待核实 · 城市待定线索"
-      : regionKey + " · 列岛补充区域");
+
+  const liftEl = $("atlas-active-lift");
+  if (liftEl) {
+    const activePrefs = regionKey === "地区待确认"
+      ? []
+      : japanMap.prefectures.filter((p) => p.r === regionKey);
+    if (!activePrefs.length) {
+      liftEl.innerHTML = "";
+    } else {
+      const pathsHtml = activePrefs.map((p) => '<path fill-rule="evenodd" d="' + p.d + '"/>').join("");
+      liftEl.innerHTML =
+        '<g class="atlas-active-shadow" transform="translate(2.6, 5.5)">' + pathsHtml + "</g>" +
+        '<g class="atlas-active-wall-2" transform="translate(-0.2, -1.6)">' + pathsHtml + "</g>" +
+        '<g class="atlas-active-wall-1" transform="translate(-0.7, -3.1)">' + pathsHtml + "</g>" +
+        '<g class="atlas-active-top" transform="translate(-1.2, -4.4)">' + pathsHtml + "</g>";
+    }
   }
+
+  const tel = cityTelemetry[regionKey];
+  const pt = city?.beacon || tel?.beacon || null;
+  const reticle = $("atlas-reticle");
+  const spire = $("atlas-spire");
+  for (const fx of [reticle, spire]) {
+    if (!fx) continue;
+    if (!pt) {
+      fx.setAttribute("data-hidden", "true");
+    } else {
+      fx.removeAttribute("data-hidden");
+      fx.setAttribute("transform", "translate(" + pt.x + " " + pt.y + ")");
+    }
+  }
+  if (reticle && pt && !reducedMotion.matches) {
+    const wave = reticle.querySelector(".atlas-shockwave");
+    if (wave) {
+      wave.classList.remove("is-pinging");
+      void wave.getBoundingClientRect();
+      wave.classList.add("is-pinging");
+    }
+  }
+  const termTag = $("atlas-terminal-tag");
+  if (termTag) termTag.textContent = tel?.tag || "";
+
+  syncScannedPrefDom();
+  updateAtlasTelemetry();
   const box = $("atlas-spotlight");
   if (box) box.innerHTML = renderSpotlight(regionKey);
+}
+
+function setAtlasStyle(style) {
+  if (style !== "relief" && style !== "aegis") return;
+  atlasStyle = style;
+  try { localStorage.setItem("atlasStyle", style); } catch {}
+  const atlas = main.querySelector(".japan-atlas");
+  if (!atlas) return;
+  atlas.dataset.mapStyle = style;
+  atlas.querySelectorAll("[data-map-style-btn]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.mapStyleBtn === style));
+  });
+  const cornerMark = atlas.querySelector(".atlas-hud-mark");
+  if (cornerMark) cornerMark.textContent = style === "aegis" ? "SECTOR // JP-47" : "RELIEF // JP-47";
+  updateAtlasTelemetry();
+}
+
+function setAtlasView(mode) {
+  if (mode !== "3d" && mode !== "flat") return;
+  atlasView = mode;
+  try { localStorage.setItem("atlasView", mode); } catch {}
+  const atlas = main.querySelector(".japan-atlas");
+  if (!atlas) return;
+  atlas.dataset.mapView = mode;
+  const btn = atlas.querySelector("[data-map-view-toggle]");
+  if (btn) btn.setAttribute("aria-pressed", String(mode === "3d"));
+  if (mode === "flat") {
+    const wrap = atlas.querySelector(".atlas-map-wrap");
+    if (wrap) {
+      wrap.removeAttribute("data-tilting");
+      for (const prop of ["--atlas-px", "--atlas-py", "--atlas-lx", "--atlas-ly"]) wrap.style.removeProperty(prop);
+    }
+  }
+}
+
+function setUpAtlas() {
+  const atlas = main.querySelector(".japan-atlas");
+  if (!atlas) return;
+  const wrap = atlas.querySelector(".atlas-map-wrap");
+  if (!wrap) return;
+  let frame = 0, pointer = null;
+
+  function resetParallax() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    wrap.removeAttribute("data-tilting");
+    for (const prop of ["--atlas-px", "--atlas-py", "--atlas-lx", "--atlas-ly"]) wrap.style.removeProperty(prop);
+  }
+
+  wrap.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch" || reducedMotion.matches || atlasView !== "3d") return;
+    pointer = { x: event.clientX, y: event.clientY };
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const rect = wrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const clamp01 = (v) => Math.min(1, Math.max(0, v));
+      const nx = clamp01((pointer.x - rect.left) / rect.width);
+      const ny = clamp01((pointer.y - rect.top) / rect.height);
+      wrap.style.setProperty("--atlas-px", (nx * 2 - 1).toFixed(3));
+      wrap.style.setProperty("--atlas-py", (ny * 2 - 1).toFixed(3));
+      wrap.style.setProperty("--atlas-lx", (nx * 100).toFixed(1) + "%");
+      wrap.style.setProperty("--atlas-ly", (ny * 100).toFixed(1) + "%");
+      wrap.setAttribute("data-tilting", "");
+    });
+  });
+
+  wrap.addEventListener("pointerleave", () => {
+    resetParallax();
+    if (scannedPrefId !== null) {
+      scannedPrefId = null;
+      syncScannedPrefDom();
+      updateAtlasTelemetry();
+    }
+  });
+  wrap.addEventListener("pointercancel", resetParallax);
+
+  wrap.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const pref = event.target.closest("[data-pref-id]");
+    const nextId = pref ? Number(pref.dataset.prefId) : null;
+    if (nextId !== scannedPrefId) {
+      scannedPrefId = nextId;
+      syncScannedPrefDom();
+      updateAtlasTelemetry();
+    }
+  });
+
+  wrap.addEventListener("pointerout", (event) => {
+    if (event.pointerType === "touch") return;
+    if (!event.relatedTarget || !wrap.contains(event.relatedTarget) || !event.relatedTarget.closest?.("[data-pref-id]")) {
+      if (scannedPrefId !== null) {
+        scannedPrefId = null;
+        syncScannedPrefDom();
+        updateAtlasTelemetry();
+      }
+    }
+  });
 }
 
 function overview() {
@@ -413,6 +698,7 @@ function overview() {
   const planParts = [plan.timing, plan.days ? plan.days + " 天" : "", plan.budget].filter(Boolean);
   const kicker = planParts.length ? planParts.join(" · ") : "随时记录想去的日本街景、作品取景与季节";
   const tbdCount = items.filter((i) => inRegion(i, "地区待确认")).length;
+  const silhouettePaths = japanMap.prefectures.map((p) => '<path fill-rule="evenodd" d="' + p.d + '"/>').join("");
 
   main.innerHTML =
     '<section class="hero">' +
@@ -433,64 +719,252 @@ function overview() {
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>列岛航线</h2><p>点选或悬停城市节点与列岛区域，查看该站收藏与连线</p></div>' +
-    '<section class="japan-atlas" aria-label="日本列岛航线图">' +
+    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「简约浮雕 / 十三机兵」微 3D 沙盘，点选或扫描 47 都道府县</p></div>' +
+    '<section class="japan-atlas" data-map-style="' + esc(atlasStyle) + '" data-map-view="' + esc(atlasView) + '" aria-label="日本列岛航线图">' +
       '<div class="atlas-map-wrap">' +
-        '<svg class="atlas-svg" viewBox="' + esc(japanMap.viewBox) + '" role="img" aria-label="日本列岛 47 都道府县交互地图">' +
-          '<g class="atlas-graticule" aria-hidden="true">' +
-            japanMap.graticule.lat.map((g) => '<line x1="0" y1="' + g.y + '" x2="560" y2="' + g.y + '"/><text x="550" y="' + (g.y - 4) + '" text-anchor="end">' + esc(g.label) + "</text>").join("") +
-            japanMap.graticule.lon.map((g, idx) => '<line x1="' + g.x + '" y1="0" x2="' + g.x + '" y2="560"/>' + (idx > 0 ? '<text x="' + (g.x + 4) + '" y="14">' + esc(g.label) + "</text>" : "")).join("") +
-          "</g>" +
-          '<text class="atlas-sea-label" x="156" y="210" transform="rotate(-24 156 210)" aria-hidden="true">日 本 海</text>' +
-          '<text class="atlas-sea-label" x="458" y="270" transform="rotate(-22 458 270)" aria-hidden="true">太 平 洋</text>' +
-          '<g class="atlas-archipelago">' +
-            japanMap.prefectures.map((p) =>
-              '<path class="atlas-pref' + (p.r ? " is-interactive" : "") + '" fill-rule="evenodd" d="' + p.d + '"' +
-              (p.r ? ' data-atlas-region="' + esc(p.r) + '"' : "") + "/>"
-            ).join("") +
-          "</g>" +
-          '<g class="atlas-inset">' +
-            '<path class="atlas-inset-bg" d="M380 560V448Q380 434 394 434H560V560Z"/>' +
-            '<path class="atlas-inset-frame" d="M380 560V448Q380 434 394 434H560"/>' +
-            '<path class="atlas-pref atlas-okinawa" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
-            '<text class="atlas-inset-label" x="394" y="452">冲绳</text>' +
-          "</g>" +
-          '<g class="atlas-routes" aria-hidden="true">' +
-            japanMap.routes.map((rt) =>
-              '<path class="atlas-route-glow" data-route="' + esc(rt.id) + '" d="' + rt.d + '"/>' +
-              '<path class="atlas-route-dash" data-route="' + esc(rt.id) + '" d="' + rt.d + '"/>'
-            ).join("") +
-          "</g>" +
-          '<g class="atlas-leaders" aria-hidden="true">' +
-            japanMap.cities.map((c) =>
-              '<polyline class="atlas-leader" data-leader="' + esc(c.key) + '" points="' + c.leader.map((pt) => pt.join(",")).join(" ") + '"/>'
-            ).join("") +
-          "</g>" +
-          '<g class="atlas-beacons">' +
-            japanMap.cities.map((c) =>
-              '<g class="atlas-beacon" data-beacon="' + esc(c.key) + '" data-atlas-region="' + esc(c.key) + '">' +
-                '<circle class="atlas-beacon-hit" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="12"/>' +
-                '<circle class="atlas-beacon-pulse" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6"/>' +
-                '<circle class="atlas-beacon-ring" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6.5"/>' +
-                '<circle class="atlas-beacon-core" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="3.4"/>' +
-              "</g>"
-            ).join("") +
-          "</g>" +
-        "</svg>" +
+        '<div class="atlas-stage">' +
+          '<svg class="atlas-svg" viewBox="' + esc(japanMap.viewBox) + '" role="img" aria-label="日本列岛 47 都道府县微 3D 交互地图">' +
+            "<defs>" +
+              '<g id="atlas-land-silhouette">' + silhouettePaths + "</g>" +
+              '<linearGradient id="atlas-land-grad" x1="14%" y1="6%" x2="88%" y2="94%">' +
+                '<stop offset="0%" stop-color="var(--atlas-land-hi)"/>' +
+                '<stop offset="52%" stop-color="var(--atlas-land-mid)"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-land-lo)"/>' +
+              "</linearGradient>" +
+              '<linearGradient id="atlas-land-active-grad" x1="8%" y1="0%" x2="92%" y2="100%">' +
+                '<stop offset="0%" stop-color="var(--atlas-active-hi)"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-active-lo)"/>' +
+              "</linearGradient>" +
+              '<linearGradient id="atlas-filament-grad" x1="0%" y1="100%" x2="0%" y2="0%">' +
+                '<stop offset="0%" stop-color="var(--atlas-pillar-base)" stop-opacity="0.96"/>' +
+                '<stop offset="45%" stop-color="var(--atlas-pillar-mid)" stop-opacity="0.44"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-pillar-top)" stop-opacity="0"/>' +
+              "</linearGradient>" +
+              '<radialGradient id="atlas-beacon-flare-grad" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="var(--atlas-pillar-base)" stop-opacity="0.46"/>' +
+                '<stop offset="55%" stop-color="var(--atlas-pillar-mid)" stop-opacity="0.14"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-pillar-top)" stop-opacity="0"/>' +
+              "</radialGradient>" +
+              '<radialGradient id="atlas-aegis-field-grad" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="var(--atlas-aegis-field)" stop-opacity="0.34"/>' +
+                '<stop offset="68%" stop-color="var(--atlas-aegis-field)" stop-opacity="0.1"/>' +
+                '<stop offset="93%" stop-color="var(--atlas-aegis-field)" stop-opacity="0.28"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-aegis-field)" stop-opacity="0"/>' +
+              "</radialGradient>" +
+              '<radialGradient id="atlas-radar-bloom" cx="50%" cy="50%" r="55%">' +
+                '<stop offset="0%" stop-color="var(--atlas-bloom)" stop-opacity="1"/>' +
+                '<stop offset="62%" stop-color="var(--atlas-bloom)" stop-opacity="0.34"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-bloom)" stop-opacity="0"/>' +
+              "</radialGradient>" +
+              '<radialGradient id="atlas-dusk-glow" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="var(--atlas-dusk)" stop-opacity="1"/>' +
+                '<stop offset="56%" stop-color="var(--atlas-dusk)" stop-opacity="0.32"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-dusk)" stop-opacity="0"/>' +
+              "</radialGradient>" +
+              '<radialGradient id="atlas-horizon-glow" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="var(--atlas-horizon)" stop-opacity="1"/>' +
+                '<stop offset="65%" stop-color="var(--atlas-horizon)" stop-opacity="0.25"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-horizon)" stop-opacity="0"/>' +
+              "</radialGradient>" +
+              '<radialGradient id="atlas-grid-mask-grad" cx="50%" cy="50%" r="52%">' +
+                '<stop offset="0%" stop-color="#fff" stop-opacity="1"/>' +
+                '<stop offset="68%" stop-color="#fff" stop-opacity="0.72"/>' +
+                '<stop offset="100%" stop-color="#fff" stop-opacity="0.26"/>' +
+              "</radialGradient>" +
+              '<mask id="atlas-grid-fade"><rect x="-320" y="-320" width="1200" height="1200" fill="url(#atlas-grid-mask-grad)"/></mask>' +
+              '<pattern id="atlas-cross-grid" width="48" height="48" patternUnits="userSpaceOnUse">' +
+                '<path d="M48 0H0V48" fill="none" stroke="var(--atlas-grid)" stroke-width="0.4"/>' +
+                '<path d="M24 21.8V26.2 M21.8 24H26.2" fill="none" stroke="var(--atlas-cross)" stroke-width="0.65"/>' +
+              "</pattern>" +
+              '<pattern id="atlas-land-topo" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">' +
+                '<line x1="0" y1="6" x2="12" y2="6" stroke="var(--atlas-topo-line)" stroke-width="0.55"/>' +
+              "</pattern>" +
+              '<filter id="atlas-soft-shadow" x="-16%" y="-16%" width="132%" height="132%">' +
+                '<feGaussianBlur stdDeviation="5"/>' +
+              "</filter>" +
+              '<filter id="atlas-glow" x="-35%" y="-35%" width="170%" height="170%">' +
+                '<feGaussianBlur stdDeviation="2.2" result="b"/>' +
+                '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+              "</filter>" +
+              '<filter id="atlas-bokeh-blur" x="-80%" y="-80%" width="260%" height="260%">' +
+                '<feGaussianBlur stdDeviation="2.1"/>' +
+              "</filter>" +
+              atlasRoutes3D.map((rt) =>
+                '<path id="route-arc-' + esc(rt.id) + '" d="' + rt.arc + '"/>' +
+                rt.harmonics.map((h) => '<path id="route-arc-' + esc(h.id) + '" d="' + h.d + '"/>').join("")
+              ).join("") +
+            "</defs>" +
+            '<g class="atlas-sea-layer" aria-hidden="true">' +
+              '<ellipse class="atlas-sea-bloom" cx="282" cy="296" rx="310" ry="285" fill="url(#atlas-radar-bloom)"/>' +
+              '<circle class="atlas-dusk-wash" cx="486" cy="74" r="320" fill="url(#atlas-dusk-glow)"/>' +
+              '<circle class="atlas-horizon-wash" cx="84" cy="480" r="280" fill="url(#atlas-horizon-glow)"/>' +
+              '<rect class="atlas-cross-layer" x="-320" y="-320" width="1200" height="1200" fill="url(#atlas-cross-grid)" mask="url(#atlas-grid-fade)"/>' +
+              '<g class="atlas-astrolabe">' +
+                '<circle cx="280" cy="296" r="148"/>' +
+                '<circle cx="280" cy="296" r="240"/>' +
+                '<path class="atlas-astrolabe-ticks" d="M280 53L283 56L280 59L277 56Z M520 293L523 296L520 299L517 296Z M280 533L283 536L280 539L277 536Z M40 293L43 296L40 299L37 296Z"/>' +
+              "</g>" +
+              '<g class="atlas-horizon-signals">' +
+                atlasHorizonSignals.map(([sx, sy], idx) =>
+                  '<g class="atlas-signal-node sig-' + (idx % 2) + '" transform="translate(' + sx + " " + sy + ')">' +
+                    '<circle class="atlas-signal-ring" cx="0" cy="0" r="8.5"/>' +
+                    '<path class="atlas-signal-mark" d="M0 -3.6L3.6 0L0 3.6L-3.6 0Z"/>' +
+                  "</g>"
+                ).join("") +
+              "</g>" +
+              '<g class="atlas-bokeh-layer" filter="url(#atlas-bokeh-blur)">' +
+                '<circle class="atlas-bokeh bokeh-warm bokeh-a" cx="456" cy="112" r="4.2"/>' +
+                '<circle class="atlas-bokeh bokeh-cool bokeh-b" cx="196" cy="96" r="2.8"/>' +
+                '<circle class="atlas-bokeh bokeh-warm bokeh-b" cx="488" cy="204" r="2.4"/>' +
+                '<circle class="atlas-bokeh bokeh-cool bokeh-a" cx="122" cy="158" r="3.4"/>' +
+                '<circle class="atlas-bokeh bokeh-warm bokeh-a" cx="448" cy="318" r="3.1"/>' +
+                '<circle class="atlas-bokeh bokeh-cool bokeh-b" cx="88" cy="292" r="2.2"/>' +
+                '<circle class="atlas-bokeh bokeh-warm bokeh-b" cx="348" cy="422" r="2.8"/>' +
+                '<circle class="atlas-bokeh bokeh-cool bokeh-a" cx="152" cy="462" r="3.6"/>' +
+              "</g>" +
+              '<g class="atlas-graticule">' +
+                japanMap.graticule.lat.map((g) => '<line x1="-320" y1="' + g.y + '" x2="880" y2="' + g.y + '"/><text x="536" y="' + (g.y - 4) + '" text-anchor="end">' + esc(g.label) + "</text>").join("") +
+                japanMap.graticule.lon.map((g, idx) => '<line x1="' + g.x + '" y1="-320" x2="' + g.x + '" y2="880"/>' + (idx > 0 ? '<text x="' + (g.x + 4) + '" y="22">' + esc(g.label) + "</text>" : "")).join("") +
+              "</g>" +
+              '<text class="atlas-sea-label" x="156" y="210" transform="rotate(-24 156 210)">日 本 海</text>' +
+              '<text class="atlas-sea-label" x="454" y="268" transform="rotate(-22 454 268)">太 平 洋</text>' +
+            "</g>" +
+            '<g class="atlas-relief-stack" aria-hidden="true">' +
+              '<use class="atlas-cast-shadow" href="#atlas-land-silhouette" transform="translate(5, 13)" filter="url(#atlas-soft-shadow)"/>' +
+              '<use class="atlas-extrude atlas-extrude-4" href="#atlas-land-silhouette" transform="translate(2.4, 7.6)"/>' +
+              '<use class="atlas-extrude atlas-extrude-3" href="#atlas-land-silhouette" transform="translate(1.8, 5.7)"/>' +
+              '<use class="atlas-extrude atlas-extrude-2" href="#atlas-land-silhouette" transform="translate(1.2, 3.8)"/>' +
+              '<use class="atlas-extrude atlas-extrude-1" href="#atlas-land-silhouette" transform="translate(0.6, 1.9)"/>' +
+            "</g>" +
+            '<g class="atlas-archipelago">' +
+              japanMap.prefectures.map((p) => {
+                const meta = prefectureMeta[p.id];
+                return '<path class="atlas-pref' + (p.r ? " is-interactive" : " is-scannable") + '" fill-rule="evenodd" d="' + p.d + '" data-pref-id="' + p.id + '"' +
+                  (p.r ? ' data-atlas-region="' + esc(p.r) + '"' : "") +
+                  (meta ? ' aria-label="' + esc(meta.name) + '"' : "") + "/>";
+              }).join("") +
+              '<use class="atlas-topo-overlay" href="#atlas-land-silhouette" fill="url(#atlas-land-topo)" aria-hidden="true"/>' +
+            "</g>" +
+            '<g class="atlas-active-lift" id="atlas-active-lift" aria-hidden="true"></g>' +
+            '<g class="atlas-city-lights" aria-hidden="true">' +
+              '<circle cx="326.5" cy="334.2" r="0.95"/><circle cx="328.8" cy="335.6" r="0.75"/><circle cx="324.2" cy="336.1" r="0.8"/><circle cx="322.8" cy="339" r="0.75"/>' +
+              '<circle cx="228.5" cy="356.6" r="0.85"/><circle cx="221.9" cy="366.8" r="0.9"/><circle cx="217.5" cy="366.2" r="0.75"/>' +
+              '<circle cx="261.8" cy="356.2" r="0.8"/><circle cx="96.2" cy="400.4" r="0.85"/><circle cx="156.2" cy="376.4" r="0.7"/><circle cx="373.4" cy="241.5" r="0.7"/><circle cx="369.5" cy="100.8" r="0.85"/>' +
+            "</g>" +
+            '<g class="atlas-routes" aria-hidden="true">' +
+              atlasRoutes3D.map((rt) =>
+                '<g class="atlas-route-group" data-route="' + esc(rt.id) + '">' +
+                  '<path class="atlas-route-shadow" data-route="' + esc(rt.id) + '" d="' + rt.shadow + '"/>' +
+                  rt.harmonics.map((h) => '<path class="atlas-route-harmonic" data-route="' + esc(rt.id) + '" d="' + h.d + '"/>').join("") +
+                  '<path class="atlas-route-glow" data-route="' + esc(rt.id) + '" d="' + rt.arc + '"/>' +
+                  '<path class="atlas-route-core" data-route="' + esc(rt.id) + '" d="' + rt.arc + '"/>' +
+                  '<path class="atlas-route-dash" data-route="' + esc(rt.id) + '" d="' + rt.arc + '"/>' +
+                  '<g class="atlas-route-packet" data-route="' + esc(rt.id) + '">' +
+                    '<circle class="atlas-packet-halo" r="5.5"/>' +
+                    '<circle class="atlas-packet-core" r="1.7"/>' +
+                    '<animateMotion dur="' + rt.dur + '" repeatCount="indefinite" rotate="auto"><mpath href="#route-arc-' + esc(rt.id) + '"/></animateMotion>' +
+                  "</g>" +
+                  rt.harmonics.map((h) =>
+                    '<g class="atlas-route-packet atlas-harmonic-packet" data-route="' + esc(rt.id) + '">' +
+                      '<circle class="atlas-packet-halo" r="4"/>' +
+                      '<circle class="atlas-packet-core" r="1.35"/>' +
+                      '<animateMotion dur="' + h.dur + '" begin="' + h.begin + '" repeatCount="indefinite" rotate="auto"><mpath href="#route-arc-' + esc(h.id) + '"/></animateMotion>' +
+                    "</g>"
+                  ).join("") +
+                "</g>"
+              ).join("") +
+            "</g>" +
+            '<g class="atlas-tactical-fx" aria-hidden="true">' +
+              '<g class="atlas-reticle" id="atlas-reticle">' +
+                '<circle class="atlas-aegis-field" cx="0" cy="0" r="46" fill="url(#atlas-aegis-field-grad)"/>' +
+                '<circle class="atlas-aegis-scale" cx="0" cy="0" r="52"/>' +
+                '<circle class="atlas-aegis-perimeter" cx="0" cy="0" r="46"/>' +
+                '<circle class="atlas-reticle-aura" cx="0" cy="0" r="18" fill="url(#atlas-beacon-flare-grad)"/>' +
+                '<circle class="atlas-shockwave" cx="0" cy="0" r="14"/>' +
+                '<circle class="atlas-reticle-outer" cx="0" cy="0" r="28"/>' +
+                '<circle class="atlas-reticle-mid" cx="0" cy="0" r="16"/>' +
+                '<path class="atlas-reticle-hex" d="M0 -11L9.5 -5.5V5.5L0 11L-9.5 5.5V-5.5Z"/>' +
+                '<path class="atlas-reticle-ticks" d="M0 -57V-53 M0 53V57 M-57 0H-53 M53 0H57"/>' +
+              "</g>" +
+              '<g class="atlas-spire" id="atlas-spire">' +
+                '<line class="atlas-spire-aura" x1="0" y1="0" x2="0" y2="-52"/>' +
+                '<line class="atlas-spire-core" x1="0" y1="0" x2="0" y2="-54"/>' +
+                '<path class="atlas-spire-star" d="M0 -5.5L1.2 -1.2L5.5 0L1.2 1.2L0 5.5L-1.2 1.2L-5.5 0L-1.2 -1.2Z"/>' +
+                '<ellipse class="atlas-spire-ring atlas-spire-ring-1" cx="0" cy="-16" rx="8" ry="2.6"/>' +
+                '<ellipse class="atlas-spire-ring atlas-spire-ring-2" cx="0" cy="-34" rx="5.2" ry="1.8"/>' +
+                '<polyline class="atlas-term-line" points="4,-38 14,-46 24,-46"/>' +
+                '<text class="atlas-terminal-tag" id="atlas-terminal-tag" x="27" y="-43"></text>' +
+              "</g>" +
+            "</g>" +
+            '<g class="atlas-leaders" aria-hidden="true">' +
+              japanMap.cities.map((c) =>
+                '<polyline class="atlas-leader" data-leader="' + esc(c.key) + '" points="' + c.leader.map((pt) => pt.join(",")).join(" ") + '"/>'
+              ).join("") +
+            "</g>" +
+            '<g class="atlas-beacons">' +
+              japanMap.cities.map((c) =>
+                '<g class="atlas-beacon" data-beacon="' + esc(c.key) + '" data-atlas-region="' + esc(c.key) + '">' +
+                  '<circle class="atlas-beacon-hit" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="13"/>' +
+                  '<circle class="atlas-beacon-pulse" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6"/>' +
+                  '<path class="atlas-beacon-glyph" d="M' + c.beacon.x + " " + (c.beacon.y - 8.5) + "L" + (c.beacon.x + 8.5) + " " + c.beacon.y + "L" + c.beacon.x + " " + (c.beacon.y + 8.5) + "L" + (c.beacon.x - 8.5) + " " + c.beacon.y + 'Z"/>' +
+                  '<circle class="atlas-beacon-ring" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6"/>' +
+                  '<circle class="atlas-beacon-core" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="3"/>' +
+                "</g>"
+              ).join("") +
+            "</g>" +
+          "</svg>" +
+          '<div class="atlas-pins-layer">' +
+            japanMap.cities.map((c) => {
+              const count = items.filter((i) => inRegion(i, c.key)).length;
+              const tel = cityTelemetry[c.key];
+              return '<button type="button" class="atlas-pin" data-atlas-region="' + esc(c.key) + '" data-anchor="' + esc(c.anchor.align) + '" aria-pressed="' + (activeAtlasRegion === c.key) + '" style="left:' + (c.anchor.x / 5.6).toFixed(2) + "%;top:" + (c.anchor.y / 5.6).toFixed(2) + '%">' +
+                '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
+                (tel?.short ? '<span class="atlas-pin-sec">' + esc(tel.short) + "</span>" : "") +
+                "<span>" + esc(c.label) + "</span>" +
+                '<span class="atlas-pin-count">' + count + "</span>" +
+              "</button>";
+            }).join("") +
+          "</div>" +
+        "</div>" +
+        '<div class="atlas-hud-glass" aria-hidden="true"></div>' +
+        '<span class="atlas-hud-mark" aria-hidden="true">' + (atlasStyle === "aegis" ? "SECTOR // JP-47" : "RELIEF // JP-47") + "</span>" +
+        '<div class="atlas-controls">' +
+          '<div class="atlas-mode-group" role="group" aria-label="地图视觉风格">' +
+            '<button type="button" class="atlas-mode-btn" data-map-style-btn="relief" aria-pressed="' + (atlasStyle === "relief") + '">简约浮雕</button>' +
+            '<button type="button" class="atlas-mode-btn" data-map-style-btn="aegis" aria-pressed="' + (atlasStyle === "aegis") + '">十三机兵</button>' +
+          "</div>" +
+          '<button type="button" class="atlas-view-btn" data-map-view-toggle aria-pressed="' + (atlasView === "3d") + '" title="切换 3D 倾斜沙盘 / 平面俯视">3D</button>' +
+        "</div>" +
         '<button type="button" class="atlas-pin atlas-pin-tbd" data-atlas-region="地区待确认" aria-pressed="' + (activeAtlasRegion === "地区待确认") + '">' +
           '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
-          "<span>待核实线索</span>" +
+          '<span>待核实<span class="atlas-pin-tbd-ext">线索</span></span>' +
           '<span class="atlas-pin-count">' + tbdCount + "</span>" +
         "</button>" +
-        japanMap.cities.map((c) => {
-          const count = items.filter((i) => inRegion(i, c.key)).length;
-          return '<button type="button" class="atlas-pin" data-atlas-region="' + esc(c.key) + '" data-anchor="' + esc(c.anchor.align) + '" aria-pressed="' + (activeAtlasRegion === c.key) + '" style="left:' + (c.anchor.x / 5.6).toFixed(2) + "%;top:" + (c.anchor.y / 5.6).toFixed(2) + '%">' +
-            '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
-            "<span>" + esc(c.label) + "</span>" +
-            '<span class="atlas-pin-count">' + count + "</span>" +
-          "</button>";
-        }).join("") +
-        '<div class="atlas-caption" id="atlas-caption" aria-live="polite"></div>' +
+        '<div class="atlas-telemetry" id="atlas-telemetry" aria-live="polite">' +
+          '<span class="atlas-telemetry-code" id="atlas-telemetry-code"></span>' +
+          '<span class="atlas-telemetry-text" id="atlas-caption"></span>' +
+        "</div>" +
+        '<button type="button" class="atlas-okinawa-card" data-pref-id="47" aria-label="冲绳县 · 琉球列岛">' +
+          '<span class="atlas-okinawa-label">SUB-47 · 冲绳</span>' +
+          '<svg class="atlas-okinawa-svg" viewBox="404 460 128 82" aria-hidden="true">' +
+            "<defs>" +
+              '<path id="atlas-okinawa-shape" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
+              '<linearGradient id="atlas-ok-grad" x1="14%" y1="6%" x2="88%" y2="94%">' +
+                '<stop offset="0%" stop-color="var(--atlas-land-hi)"/>' +
+                '<stop offset="52%" stop-color="var(--atlas-land-mid)"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-land-lo)"/>' +
+              "</linearGradient>" +
+              '<filter id="atlas-ok-shadow" x="-20%" y="-20%" width="140%" height="140%">' +
+                '<feGaussianBlur stdDeviation="2.6"/>' +
+              "</filter>" +
+            "</defs>" +
+            '<use class="atlas-cast-shadow" href="#atlas-okinawa-shape" transform="translate(2.4, 6)" filter="url(#atlas-ok-shadow)"/>' +
+            '<use class="atlas-extrude atlas-extrude-3" href="#atlas-okinawa-shape" transform="translate(1.4, 4.2)"/>' +
+            '<use class="atlas-extrude atlas-extrude-2" href="#atlas-okinawa-shape" transform="translate(0.9, 2.8)"/>' +
+            '<use class="atlas-extrude atlas-extrude-1" href="#atlas-okinawa-shape" transform="translate(0.45, 1.4)"/>' +
+            '<path class="atlas-pref atlas-okinawa" data-pref-id="47" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
+          "</svg>" +
+        "</button>" +
       "</div>" +
       '<div class="atlas-side">' +
         '<div class="atlas-stations" role="group" aria-label="城市航站列表">' +
@@ -508,6 +982,7 @@ function overview() {
     '<div class="cards priority-cards">' + (priorityItems.map((item, idx) => card(item, idx)).join("") || '<p class="empty">还没有标为「必去」的地点，可在地点详情中点亮。</p>') + "</div>";
 
   setUpFuji();
+  setUpAtlas();
   selectAtlasRegion(activeAtlasRegion);
 }
 
@@ -1226,10 +1701,21 @@ document.addEventListener("click", async (event) => {
     selectAtlasRegion(atlasHit.dataset.atlasRegion);
     return;
   }
+  const scannedPref = event.target.closest("[data-pref-id]");
+  if (scannedPref && !scannedPref.dataset.atlasRegion) {
+    const prefId = Number(scannedPref.dataset.prefId);
+    pinnedPrefId = pinnedPrefId === prefId ? null : prefId;
+    scannedPrefId = null;
+    syncScannedPrefDom();
+    updateAtlasTelemetry();
+    return;
+  }
   const target = event.target.closest("button, a");
   if (!target) return;
 
   if (target.id === "theme-toggle") { cycleTheme(); return; }
+  if (target.dataset.mapStyleBtn) { setAtlasStyle(target.dataset.mapStyleBtn); return; }
+  if (target.hasAttribute("data-map-view-toggle")) { setAtlasView(atlasView === "3d" ? "flat" : "3d"); return; }
   if (target.hasAttribute("data-new")) open(null, target);
   if (target.hasAttribute("data-new-prefill")) open(null, target, target.dataset.newPrefill);
   if (target.hasAttribute("data-close") && !working) closePanel(target.closest("dialog"));

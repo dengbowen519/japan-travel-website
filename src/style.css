@@ -58,6 +58,127 @@
   --map-leader: rgba(29, 70, 109, 0.45);
   --map-pin-bg: rgba(255, 253, 249, 0.94);
   --map-caption-bg: rgba(255, 253, 249, 0.88);
+  /* 简约浮雕（浅色） */
+  --relief-sea: radial-gradient(circle at 60% 36%, #eff5fa 0%, #dfeaf3 62%, #cfdce8 100%);
+  --relief-bloom: rgba(59, 130, 196, 0.14);
+  --relief-dusk: transparent;
+  --relief-horizon: transparent;
+  --relief-cross: transparent;
+  --relief-topo-line: rgba(29, 70, 109, 0.045);
+  --relief-land-hi: #fffcf5;
+  --relief-land-mid: #f6eedf;
+  --relief-land-lo: #e9dcc6;
+  --relief-stroke: #7690a8;
+  --relief-wall-1: #c2cedb;
+  --relief-wall-2: #a9b9ca;
+  --relief-wall-3: #8fa3b8;
+  --relief-wall-4: #768da5;
+  --relief-floor-wire: transparent;
+  --relief-strata-fill: transparent;
+  --relief-strata-wire-1: transparent;
+  --relief-strata-wire-2: transparent;
+  --relief-strata-wire-3: transparent;
+  --relief-aegis-field: transparent;
+  --relief-perimeter: transparent;
+  --relief-signal: transparent;
+  --relief-route-harmonic: transparent;
+  --relief-shadow: rgba(24, 37, 56, 0.24);
+  --relief-active-hi: #fff3d1;
+  --relief-active-lo: #f7c96e;
+  --relief-active-stroke: #b45309;
+  --relief-active-wall-1: #d4882a;
+  --relief-active-wall-2: #ab6213;
+  --relief-active-shadow: rgba(146, 64, 14, 0.28);
+  --relief-route: #3b6ea0;
+  --relief-route-active: #d97706;
+  --relief-route-core: transparent;
+  --relief-packet: #d97706;
+  --relief-reticle: #b45309;
+  --relief-pillar-base: #d97706;
+  --relief-pillar-mid: #f59e0b;
+  --relief-pillar-top: #fde68a;
+  --relief-grid: rgba(29, 70, 109, 0.1);
+  --relief-sea-ink: rgba(29, 70, 109, 0.38);
+  --relief-inset-bg: rgba(255, 253, 249, 0.76);
+  --relief-inset-stroke: rgba(29, 70, 109, 0.28);
+  --relief-hud-bg: rgba(255, 253, 249, 0.88);
+  --relief-hud-border: #c6b9a3;
+  --relief-hud-ink: #18202c;
+  --relief-hud-accent: #1d466d;
+  --relief-pin-bg: rgba(255, 253, 249, 0.94);
+  --relief-pin-active-bg: #d97706;
+  --relief-pin-active-border: #b45309;
+  --relief-pin-active-ink: #ffffff;
+  --relief-mode-active-bg: var(--accent);
+  --relief-mode-active-border: var(--accent);
+  --relief-mode-active-ink: var(--accent-ink);
+  --relief-bokeh-warm: transparent;
+  --relief-bokeh-cool: transparent;
+  --relief-city-light: transparent;
+  --relief-scan-fill: rgba(29, 70, 109, 0.16);
+  --relief-scan-stroke: #1d466d;
+  /* 十三机兵（浅色 · 追想篇 1985 黄昏水彩 × 究明篇透光玻璃线框蓝图） */
+  --aegis-sea:
+    radial-gradient(ellipse 74% 60% at 88% 10%, rgba(249, 176, 118, 0.52) 0%, rgba(236, 166, 176, 0.28) 38%, transparent 68%),
+    radial-gradient(ellipse 70% 64% at 14% 88%, rgba(162, 194, 232, 0.4) 0%, transparent 64%),
+    linear-gradient(150deg, #f8efe6 0%, #eadfe8 46%, #c5d8ee 100%);
+  --aegis-bloom: rgba(116, 162, 206, 0.16);
+  --aegis-dusk: rgba(246, 152, 92, 0.26);
+  --aegis-horizon: rgba(154, 174, 220, 0.22);
+  --aegis-cross: rgba(34, 78, 122, 0.32);
+  --aegis-topo-line: rgba(34, 78, 122, 0.08);
+  --aegis-land-hi: rgba(255, 252, 246, 0.76);
+  --aegis-land-mid: rgba(246, 237, 224, 0.66);
+  --aegis-land-lo: rgba(232, 218, 200, 0.58);
+  --aegis-stroke: rgba(30, 74, 118, 0.84);
+  --aegis-wall-1: #a6b9cc;
+  --aegis-wall-2: #8ca4bc;
+  --aegis-wall-3: #738ea9;
+  --aegis-wall-4: #5c7794;
+  --aegis-strata-fill: rgba(42, 86, 132, 0.1);
+  --aegis-strata-wire-1: rgba(34, 82, 128, 0.45);
+  --aegis-strata-wire-2: rgba(34, 82, 128, 0.32);
+  --aegis-strata-wire-3: rgba(34, 82, 128, 0.22);
+  --aegis-floor-wire: rgba(34, 82, 128, 0.44);
+  --aegis-shadow: rgba(28, 48, 72, 0.2);
+  --aegis-active-hi: rgba(255, 228, 178, 0.88);
+  --aegis-active-lo: rgba(236, 132, 74, 0.76);
+  --aegis-active-stroke: #b93c28;
+  --aegis-active-wall-1: rgba(214, 96, 56, 0.44);
+  --aegis-active-wall-2: rgba(164, 62, 48, 0.3);
+  --aegis-active-shadow: rgba(194, 88, 40, 0.26);
+  --aegis-aegis-field: rgba(226, 108, 72, 0.38);
+  --aegis-perimeter: rgba(196, 72, 54, 0.76);
+  --aegis-signal: #d6456b;
+  --aegis-route: rgba(36, 86, 134, 0.72);
+  --aegis-route-active: #d4562a;
+  --aegis-route-harmonic: rgba(214, 69, 107, 0.56);
+  --aegis-route-core: #fff9ec;
+  --aegis-packet: #d4562a;
+  --aegis-reticle: #c84a28;
+  --aegis-pillar-base: #d4562a;
+  --aegis-pillar-mid: #f4a261;
+  --aegis-pillar-top: #fde6c4;
+  --aegis-grid: rgba(34, 78, 122, 0.12);
+  --aegis-sea-ink: rgba(32, 68, 104, 0.62);
+  --aegis-inset-bg: rgba(255, 250, 243, 0.74);
+  --aegis-inset-stroke: rgba(34, 82, 128, 0.36);
+  --aegis-hud-bg: rgba(255, 252, 246, 0.86);
+  --aegis-hud-border: rgba(34, 82, 128, 0.32);
+  --aegis-hud-ink: #162739;
+  --aegis-hud-accent: #245685;
+  --aegis-pin-bg: rgba(255, 252, 246, 0.88);
+  --aegis-pin-active-bg: linear-gradient(135deg, rgba(25, 44, 72, 0.94), rgba(18, 30, 52, 0.94));
+  --aegis-pin-active-border: #ee9b58;
+  --aegis-pin-active-ink: #fffaf0;
+  --aegis-mode-active-bg: rgba(25, 48, 78, 0.92);
+  --aegis-mode-active-border: rgba(25, 48, 78, 0.92);
+  --aegis-mode-active-ink: #fffaf0;
+  --aegis-bokeh-warm: rgba(244, 152, 92, 0.46);
+  --aegis-bokeh-cool: rgba(255, 252, 245, 0.78);
+  --aegis-city-light: transparent;
+  --aegis-scan-fill: rgba(36, 86, 134, 0.18);
+  --aegis-scan-stroke: #245685;
   --badge-priority-bg: rgba(254, 243, 199, 0.95);
   --badge-priority-ink: #78350f;
   --badge-priority-border: rgba(217, 119, 6, 0.45);
@@ -164,6 +285,127 @@
     --map-leader: rgba(125, 211, 252, 0.5);
     --map-pin-bg: rgba(11, 16, 27, 0.86);
     --map-caption-bg: rgba(11, 16, 27, 0.84);
+    /* 简约浮雕（深色） */
+    --relief-sea: radial-gradient(circle at 60% 38%, #13223b 0%, #0b1425 65%, #060b16 100%);
+    --relief-bloom: rgba(56, 189, 248, 0.12);
+    --relief-dusk: transparent;
+    --relief-horizon: transparent;
+    --relief-cross: transparent;
+    --relief-topo-line: rgba(148, 197, 240, 0.05);
+    --relief-land-hi: #2a4066;
+    --relief-land-mid: #1f314f;
+    --relief-land-lo: #16243b;
+    --relief-stroke: rgba(148, 197, 240, 0.44);
+    --relief-wall-1: #16233a;
+    --relief-wall-2: #111b2f;
+    --relief-wall-3: #0c1423;
+    --relief-wall-4: #070d18;
+    --relief-floor-wire: transparent;
+    --relief-strata-fill: transparent;
+    --relief-strata-wire-1: transparent;
+    --relief-strata-wire-2: transparent;
+    --relief-strata-wire-3: transparent;
+    --relief-aegis-field: transparent;
+    --relief-perimeter: transparent;
+    --relief-signal: transparent;
+    --relief-route-harmonic: transparent;
+    --relief-shadow: rgba(0, 0, 0, 0.64);
+    --relief-active-hi: #805926;
+    --relief-active-lo: #4a3316;
+    --relief-active-stroke: #f59e0b;
+    --relief-active-wall-1: #9a6016;
+    --relief-active-wall-2: #5b370c;
+    --relief-active-shadow: rgba(0, 0, 0, 0.66);
+    --relief-route: #7dd3fc;
+    --relief-route-active: #f59e0b;
+    --relief-route-core: transparent;
+    --relief-packet: #fbbf24;
+    --relief-reticle: #f59e0b;
+    --relief-pillar-base: #f59e0b;
+    --relief-pillar-mid: #fbbf24;
+    --relief-pillar-top: #fef3c7;
+    --relief-grid: rgba(148, 163, 184, 0.11);
+    --relief-sea-ink: rgba(148, 163, 184, 0.42);
+    --relief-inset-bg: rgba(11, 18, 32, 0.76);
+    --relief-inset-stroke: rgba(125, 211, 252, 0.3);
+    --relief-hud-bg: rgba(11, 16, 27, 0.84);
+    --relief-hud-border: rgba(148, 163, 184, 0.28);
+    --relief-hud-ink: #f8fafc;
+    --relief-hud-accent: #7dd3fc;
+    --relief-pin-bg: rgba(11, 16, 27, 0.88);
+    --relief-pin-active-bg: #d97706;
+    --relief-pin-active-border: #f59e0b;
+    --relief-pin-active-ink: #ffffff;
+    --relief-mode-active-bg: var(--accent);
+    --relief-mode-active-border: var(--accent);
+    --relief-mode-active-ink: var(--accent-ink);
+    --relief-bokeh-warm: transparent;
+    --relief-bokeh-cool: transparent;
+    --relief-city-light: transparent;
+    --relief-scan-fill: rgba(56, 189, 248, 0.22);
+    --relief-scan-stroke: #7dd3fc;
+    /* 十三机兵（深色 · 崩坏篇透明玻璃线框列岛 × 冰蓝防卫圈 × 绯红信号 × 多连星轨） */
+    --aegis-sea:
+      radial-gradient(ellipse 68% 58% at 88% 12%, rgba(218, 128, 98, 0.14) 0%, rgba(124, 92, 162, 0.09) 34%, transparent 66%),
+      radial-gradient(ellipse 72% 62% at 22% 84%, rgba(56, 118, 198, 0.14) 0%, transparent 62%),
+      radial-gradient(circle at 52% 48%, #0a1428 0%, #050a16 62%, #03060e 100%);
+    --aegis-bloom: rgba(96, 165, 250, 0.16);
+    --aegis-dusk: rgba(242, 148, 108, 0.13);
+    --aegis-horizon: rgba(120, 144, 232, 0.11);
+    --aegis-cross: rgba(148, 220, 255, 0.36);
+    --aegis-topo-line: rgba(148, 220, 255, 0.09);
+    --aegis-land-hi: rgba(24, 52, 92, 0.56);
+    --aegis-land-mid: rgba(13, 30, 58, 0.48);
+    --aegis-land-lo: rgba(7, 17, 36, 0.42);
+    --aegis-stroke: rgba(116, 214, 255, 0.88);
+    --aegis-wall-1: #142744;
+    --aegis-wall-2: #0f1f38;
+    --aegis-wall-3: #0b162a;
+    --aegis-wall-4: #070f1e;
+    --aegis-strata-fill: rgba(14, 42, 78, 0.16);
+    --aegis-strata-wire-1: rgba(116, 214, 255, 0.46);
+    --aegis-strata-wire-2: rgba(96, 186, 255, 0.34);
+    --aegis-strata-wire-3: rgba(76, 152, 232, 0.24);
+    --aegis-floor-wire: rgba(116, 214, 255, 0.52);
+    --aegis-shadow: rgba(0, 0, 0, 0.68);
+    --aegis-active-hi: rgba(236, 146, 78, 0.78);
+    --aegis-active-lo: rgba(138, 48, 42, 0.62);
+    --aegis-active-stroke: #ffe6b8;
+    --aegis-active-wall-1: rgba(236, 134, 68, 0.44);
+    --aegis-active-wall-2: rgba(182, 72, 68, 0.32);
+    --aegis-active-shadow: rgba(244, 162, 97, 0.3);
+    --aegis-aegis-field: rgba(96, 198, 255, 0.55);
+    --aegis-perimeter: rgba(136, 224, 255, 0.86);
+    --aegis-signal: #ff5c8a;
+    --aegis-route: rgba(116, 210, 255, 0.72);
+    --aegis-route-active: #ffb562;
+    --aegis-route-harmonic: rgba(255, 134, 152, 0.68);
+    --aegis-route-core: #fff8e6;
+    --aegis-packet: #ffd89a;
+    --aegis-reticle: #ffca84;
+    --aegis-pillar-base: #fff6de;
+    --aegis-pillar-mid: #f7aa62;
+    --aegis-pillar-top: #74d0ff;
+    --aegis-grid: rgba(116, 194, 255, 0.13);
+    --aegis-sea-ink: rgba(165, 212, 248, 0.56);
+    --aegis-inset-bg: rgba(7, 14, 28, 0.74);
+    --aegis-inset-stroke: rgba(116, 214, 255, 0.34);
+    --aegis-hud-bg: rgba(7, 13, 25, 0.78);
+    --aegis-hud-border: rgba(116, 214, 255, 0.28);
+    --aegis-hud-ink: #eef6ff;
+    --aegis-hud-accent: #82d4ff;
+    --aegis-pin-bg: rgba(7, 14, 28, 0.8);
+    --aegis-pin-active-bg: linear-gradient(135deg, rgba(64, 34, 24, 0.92), rgba(32, 18, 24, 0.92));
+    --aegis-pin-active-border: #ffd296;
+    --aegis-pin-active-ink: #fff6e6;
+    --aegis-mode-active-bg: rgba(130, 212, 255, 0.18);
+    --aegis-mode-active-border: rgba(130, 212, 255, 0.56);
+    --aegis-mode-active-ink: #f0f9ff;
+    --aegis-bokeh-warm: rgba(255, 212, 152, 0.54);
+    --aegis-bokeh-cool: rgba(165, 224, 255, 0.44);
+    --aegis-city-light: rgba(255, 214, 148, 0.78);
+    --aegis-scan-fill: rgba(116, 210, 255, 0.26);
+    --aegis-scan-stroke: #b8ebff;
     --badge-priority-bg: rgba(245, 158, 11, 0.24);
     --badge-priority-ink: #fde68a;
     --badge-priority-border: rgba(245, 158, 11, 0.5);
@@ -232,6 +474,127 @@
   --map-leader: rgba(125, 211, 252, 0.5);
   --map-pin-bg: rgba(11, 16, 27, 0.86);
   --map-caption-bg: rgba(11, 16, 27, 0.84);
+  /* 简约浮雕（深色） */
+  --relief-sea: radial-gradient(circle at 60% 38%, #13223b 0%, #0b1425 65%, #060b16 100%);
+  --relief-bloom: rgba(56, 189, 248, 0.12);
+  --relief-dusk: transparent;
+  --relief-horizon: transparent;
+  --relief-cross: transparent;
+  --relief-topo-line: rgba(148, 197, 240, 0.05);
+  --relief-land-hi: #2a4066;
+  --relief-land-mid: #1f314f;
+  --relief-land-lo: #16243b;
+  --relief-stroke: rgba(148, 197, 240, 0.44);
+  --relief-wall-1: #16233a;
+  --relief-wall-2: #111b2f;
+  --relief-wall-3: #0c1423;
+  --relief-wall-4: #070d18;
+  --relief-floor-wire: transparent;
+  --relief-strata-fill: transparent;
+  --relief-strata-wire-1: transparent;
+  --relief-strata-wire-2: transparent;
+  --relief-strata-wire-3: transparent;
+  --relief-aegis-field: transparent;
+  --relief-perimeter: transparent;
+  --relief-signal: transparent;
+  --relief-route-harmonic: transparent;
+  --relief-shadow: rgba(0, 0, 0, 0.64);
+  --relief-active-hi: #805926;
+  --relief-active-lo: #4a3316;
+  --relief-active-stroke: #f59e0b;
+  --relief-active-wall-1: #9a6016;
+  --relief-active-wall-2: #5b370c;
+  --relief-active-shadow: rgba(0, 0, 0, 0.66);
+  --relief-route: #7dd3fc;
+  --relief-route-active: #f59e0b;
+  --relief-route-core: transparent;
+  --relief-packet: #fbbf24;
+  --relief-reticle: #f59e0b;
+  --relief-pillar-base: #f59e0b;
+  --relief-pillar-mid: #fbbf24;
+  --relief-pillar-top: #fef3c7;
+  --relief-grid: rgba(148, 163, 184, 0.11);
+  --relief-sea-ink: rgba(148, 163, 184, 0.42);
+  --relief-inset-bg: rgba(11, 18, 32, 0.76);
+  --relief-inset-stroke: rgba(125, 211, 252, 0.3);
+  --relief-hud-bg: rgba(11, 16, 27, 0.84);
+  --relief-hud-border: rgba(148, 163, 184, 0.28);
+  --relief-hud-ink: #f8fafc;
+  --relief-hud-accent: #7dd3fc;
+  --relief-pin-bg: rgba(11, 16, 27, 0.88);
+  --relief-pin-active-bg: #d97706;
+  --relief-pin-active-border: #f59e0b;
+  --relief-pin-active-ink: #ffffff;
+  --relief-mode-active-bg: var(--accent);
+  --relief-mode-active-border: var(--accent);
+  --relief-mode-active-ink: var(--accent-ink);
+  --relief-bokeh-warm: transparent;
+  --relief-bokeh-cool: transparent;
+  --relief-city-light: transparent;
+  --relief-scan-fill: rgba(56, 189, 248, 0.22);
+  --relief-scan-stroke: #7dd3fc;
+  /* 十三机兵（深色 · 崩坏篇透明玻璃线框列岛 × 冰蓝防卫圈 × 绯红信号 × 多连星轨） */
+  --aegis-sea:
+    radial-gradient(ellipse 68% 58% at 88% 12%, rgba(218, 128, 98, 0.14) 0%, rgba(124, 92, 162, 0.09) 34%, transparent 66%),
+    radial-gradient(ellipse 72% 62% at 22% 84%, rgba(56, 118, 198, 0.14) 0%, transparent 62%),
+    radial-gradient(circle at 52% 48%, #0a1428 0%, #050a16 62%, #03060e 100%);
+  --aegis-bloom: rgba(96, 165, 250, 0.16);
+  --aegis-dusk: rgba(242, 148, 108, 0.13);
+  --aegis-horizon: rgba(120, 144, 232, 0.11);
+  --aegis-cross: rgba(148, 220, 255, 0.36);
+  --aegis-topo-line: rgba(148, 220, 255, 0.09);
+  --aegis-land-hi: rgba(24, 52, 92, 0.56);
+  --aegis-land-mid: rgba(13, 30, 58, 0.48);
+  --aegis-land-lo: rgba(7, 17, 36, 0.42);
+  --aegis-stroke: rgba(116, 214, 255, 0.88);
+  --aegis-wall-1: #142744;
+  --aegis-wall-2: #0f1f38;
+  --aegis-wall-3: #0b162a;
+  --aegis-wall-4: #070f1e;
+  --aegis-strata-fill: rgba(14, 42, 78, 0.16);
+  --aegis-strata-wire-1: rgba(116, 214, 255, 0.46);
+  --aegis-strata-wire-2: rgba(96, 186, 255, 0.34);
+  --aegis-strata-wire-3: rgba(76, 152, 232, 0.24);
+  --aegis-floor-wire: rgba(116, 214, 255, 0.52);
+  --aegis-shadow: rgba(0, 0, 0, 0.68);
+  --aegis-active-hi: rgba(236, 146, 78, 0.78);
+  --aegis-active-lo: rgba(138, 48, 42, 0.62);
+  --aegis-active-stroke: #ffe6b8;
+  --aegis-active-wall-1: rgba(236, 134, 68, 0.44);
+  --aegis-active-wall-2: rgba(182, 72, 68, 0.32);
+  --aegis-active-shadow: rgba(244, 162, 97, 0.3);
+  --aegis-aegis-field: rgba(96, 198, 255, 0.55);
+  --aegis-perimeter: rgba(136, 224, 255, 0.86);
+  --aegis-signal: #ff5c8a;
+  --aegis-route: rgba(116, 210, 255, 0.72);
+  --aegis-route-active: #ffb562;
+  --aegis-route-harmonic: rgba(255, 134, 152, 0.68);
+  --aegis-route-core: #fff8e6;
+  --aegis-packet: #ffd89a;
+  --aegis-reticle: #ffca84;
+  --aegis-pillar-base: #fff6de;
+  --aegis-pillar-mid: #f7aa62;
+  --aegis-pillar-top: #74d0ff;
+  --aegis-grid: rgba(116, 194, 255, 0.13);
+  --aegis-sea-ink: rgba(165, 212, 248, 0.56);
+  --aegis-inset-bg: rgba(7, 14, 28, 0.74);
+  --aegis-inset-stroke: rgba(116, 214, 255, 0.34);
+  --aegis-hud-bg: rgba(7, 13, 25, 0.78);
+  --aegis-hud-border: rgba(116, 214, 255, 0.28);
+  --aegis-hud-ink: #eef6ff;
+  --aegis-hud-accent: #82d4ff;
+  --aegis-pin-bg: rgba(7, 14, 28, 0.8);
+  --aegis-pin-active-bg: linear-gradient(135deg, rgba(64, 34, 24, 0.92), rgba(32, 18, 24, 0.92));
+  --aegis-pin-active-border: #ffd296;
+  --aegis-pin-active-ink: #fff6e6;
+  --aegis-mode-active-bg: rgba(130, 212, 255, 0.18);
+  --aegis-mode-active-border: rgba(130, 212, 255, 0.56);
+  --aegis-mode-active-ink: #f0f9ff;
+  --aegis-bokeh-warm: rgba(255, 212, 152, 0.54);
+  --aegis-bokeh-cool: rgba(165, 224, 255, 0.44);
+  --aegis-city-light: rgba(255, 214, 148, 0.78);
+  --aegis-scan-fill: rgba(116, 210, 255, 0.26);
+  --aegis-scan-stroke: #b8ebff;
   --badge-priority-bg: rgba(245, 158, 11, 0.24);
   --badge-priority-ink: #fde68a;
   --badge-priority-border: rgba(245, 158, 11, 0.5);
@@ -274,7 +637,7 @@ button[hidden] { display: none; }
 }
 .skip-link:focus-visible { transform: translateY(0); }
 
-:where(button:not(.card button):not(.atlas-pin):not(.atlas-station):not(.pass-stamp):not(.check-pill):not(.check-title):not(.seg-btn):not(.modal-close):not(.dock-add), .button) {
+:where(button:not(.card button):not(.atlas-pin):not(.atlas-station):not(.atlas-mode-btn):not(.atlas-view-btn):not(.atlas-okinawa-card):not(.pass-stamp):not(.check-pill):not(.check-title):not(.seg-btn):not(.modal-close):not(.dock-add), .button) {
   --btn-bg: var(--surface);
   --btn-border: var(--card-border-strong);
   --btn-ink: var(--ink);
@@ -294,7 +657,7 @@ button[hidden] { display: none; }
   font-weight: 600;
   cursor: pointer;
 }
-:where(button:not(.card button):not(.atlas-pin):not(.atlas-station):not(.pass-stamp):not(.check-pill):not(.check-title):not(.seg-btn):not(.modal-close):not(.dock-add), .button):hover:not(:disabled) {
+:where(button:not(.card button):not(.atlas-pin):not(.atlas-station):not(.atlas-mode-btn):not(.atlas-view-btn):not(.atlas-okinawa-card):not(.pass-stamp):not(.check-pill):not(.check-title):not(.seg-btn):not(.modal-close):not(.dock-add), .button):hover:not(:disabled) {
   background: var(--btn-hover-bg);
   border-color: var(--btn-hover-border);
 }
@@ -546,6 +909,65 @@ button.fuji-motion {
 .link:hover { color: var(--accent-hover); }
 
 .japan-atlas {
+  --atlas-sea: var(--relief-sea);
+  --atlas-bloom: var(--relief-bloom);
+  --atlas-dusk: var(--relief-dusk);
+  --atlas-horizon: var(--relief-horizon);
+  --atlas-cross: var(--relief-cross);
+  --atlas-topo-line: var(--relief-topo-line);
+  --atlas-land-hi: var(--relief-land-hi);
+  --atlas-land-mid: var(--relief-land-mid);
+  --atlas-land-lo: var(--relief-land-lo);
+  --atlas-stroke: var(--relief-stroke);
+  --atlas-wall-1: var(--relief-wall-1);
+  --atlas-wall-2: var(--relief-wall-2);
+  --atlas-wall-3: var(--relief-wall-3);
+  --atlas-wall-4: var(--relief-wall-4);
+  --atlas-floor-wire: var(--relief-floor-wire);
+  --atlas-strata-fill: var(--relief-strata-fill);
+  --atlas-strata-wire-1: var(--relief-strata-wire-1);
+  --atlas-strata-wire-2: var(--relief-strata-wire-2);
+  --atlas-strata-wire-3: var(--relief-strata-wire-3);
+  --atlas-aegis-field: var(--relief-aegis-field);
+  --atlas-perimeter: var(--relief-perimeter);
+  --atlas-signal: var(--relief-signal);
+  --atlas-route-harmonic: var(--relief-route-harmonic);
+  --atlas-shadow: var(--relief-shadow);
+  --atlas-active-hi: var(--relief-active-hi);
+  --atlas-active-lo: var(--relief-active-lo);
+  --atlas-active-stroke: var(--relief-active-stroke);
+  --atlas-active-wall-1: var(--relief-active-wall-1);
+  --atlas-active-wall-2: var(--relief-active-wall-2);
+  --atlas-active-shadow: var(--relief-active-shadow);
+  --atlas-route: var(--relief-route);
+  --atlas-route-active: var(--relief-route-active);
+  --atlas-route-core: var(--relief-route-core);
+  --atlas-packet: var(--relief-packet);
+  --atlas-reticle: var(--relief-reticle);
+  --atlas-pillar-base: var(--relief-pillar-base);
+  --atlas-pillar-mid: var(--relief-pillar-mid);
+  --atlas-pillar-top: var(--relief-pillar-top);
+  --atlas-grid: var(--relief-grid);
+  --atlas-sea-ink: var(--relief-sea-ink);
+  --atlas-inset-bg: var(--relief-inset-bg);
+  --atlas-inset-stroke: var(--relief-inset-stroke);
+  --atlas-hud-bg: var(--relief-hud-bg);
+  --atlas-hud-border: var(--relief-hud-border);
+  --atlas-hud-ink: var(--relief-hud-ink);
+  --atlas-hud-accent: var(--relief-hud-accent);
+  --atlas-pin-bg: var(--relief-pin-bg);
+  --atlas-pin-active-bg: var(--relief-pin-active-bg);
+  --atlas-pin-active-border: var(--relief-pin-active-border);
+  --atlas-pin-active-ink: var(--relief-pin-active-ink);
+  --atlas-mode-active-bg: var(--relief-mode-active-bg);
+  --atlas-mode-active-border: var(--relief-mode-active-border);
+  --atlas-mode-active-ink: var(--relief-mode-active-ink);
+  --atlas-bokeh-warm: var(--relief-bokeh-warm);
+  --atlas-bokeh-cool: var(--relief-bokeh-cool);
+  --atlas-city-light: var(--relief-city-light);
+  --atlas-scan-fill: var(--relief-scan-fill);
+  --atlas-scan-stroke: var(--relief-scan-stroke);
+
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   gap: clamp(1rem, 2.2vw, 1.75rem);
@@ -556,157 +978,684 @@ button.fuji-motion {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
+.japan-atlas[data-map-style="aegis"] {
+  --atlas-sea: var(--aegis-sea);
+  --atlas-bloom: var(--aegis-bloom);
+  --atlas-dusk: var(--aegis-dusk);
+  --atlas-horizon: var(--aegis-horizon);
+  --atlas-cross: var(--aegis-cross);
+  --atlas-topo-line: var(--aegis-topo-line);
+  --atlas-land-hi: var(--aegis-land-hi);
+  --atlas-land-mid: var(--aegis-land-mid);
+  --atlas-land-lo: var(--aegis-land-lo);
+  --atlas-stroke: var(--aegis-stroke);
+  --atlas-wall-1: var(--aegis-wall-1);
+  --atlas-wall-2: var(--aegis-wall-2);
+  --atlas-wall-3: var(--aegis-wall-3);
+  --atlas-wall-4: var(--aegis-wall-4);
+  --atlas-floor-wire: var(--aegis-floor-wire);
+  --atlas-strata-fill: var(--aegis-strata-fill);
+  --atlas-strata-wire-1: var(--aegis-strata-wire-1);
+  --atlas-strata-wire-2: var(--aegis-strata-wire-2);
+  --atlas-strata-wire-3: var(--aegis-strata-wire-3);
+  --atlas-aegis-field: var(--aegis-aegis-field);
+  --atlas-perimeter: var(--aegis-perimeter);
+  --atlas-signal: var(--aegis-signal);
+  --atlas-route-harmonic: var(--aegis-route-harmonic);
+  --atlas-shadow: var(--aegis-shadow);
+  --atlas-active-hi: var(--aegis-active-hi);
+  --atlas-active-lo: var(--aegis-active-lo);
+  --atlas-active-stroke: var(--aegis-active-stroke);
+  --atlas-active-wall-1: var(--aegis-active-wall-1);
+  --atlas-active-wall-2: var(--aegis-active-wall-2);
+  --atlas-active-shadow: var(--aegis-active-shadow);
+  --atlas-route: var(--aegis-route);
+  --atlas-route-active: var(--aegis-route-active);
+  --atlas-route-core: var(--aegis-route-core);
+  --atlas-packet: var(--aegis-packet);
+  --atlas-reticle: var(--aegis-reticle);
+  --atlas-pillar-base: var(--aegis-pillar-base);
+  --atlas-pillar-mid: var(--aegis-pillar-mid);
+  --atlas-pillar-top: var(--aegis-pillar-top);
+  --atlas-grid: var(--aegis-grid);
+  --atlas-sea-ink: var(--aegis-sea-ink);
+  --atlas-inset-bg: var(--aegis-inset-bg);
+  --atlas-inset-stroke: var(--aegis-inset-stroke);
+  --atlas-hud-bg: var(--aegis-hud-bg);
+  --atlas-hud-border: var(--aegis-hud-border);
+  --atlas-hud-ink: var(--aegis-hud-ink);
+  --atlas-hud-accent: var(--aegis-hud-accent);
+  --atlas-pin-bg: var(--aegis-pin-bg);
+  --atlas-pin-active-bg: var(--aegis-pin-active-bg);
+  --atlas-pin-active-border: var(--aegis-pin-active-border);
+  --atlas-pin-active-ink: var(--aegis-pin-active-ink);
+  --atlas-mode-active-bg: var(--aegis-mode-active-bg);
+  --atlas-mode-active-border: var(--aegis-mode-active-border);
+  --atlas-mode-active-ink: var(--aegis-mode-active-ink);
+  --atlas-bokeh-warm: var(--aegis-bokeh-warm);
+  --atlas-bokeh-cool: var(--aegis-bokeh-cool);
+  --atlas-city-light: var(--aegis-city-light);
+  --atlas-scan-fill: var(--aegis-scan-fill);
+  --atlas-scan-stroke: var(--aegis-scan-stroke);
+}
+
 .atlas-map-wrap {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--card-border);
+  border: 1px solid var(--atlas-hud-border);
   border-radius: 16px;
-  background: var(--map-bg);
+  background: var(--atlas-sea);
   aspect-ratio: 1 / 1;
+  perspective: 1200px;
+  isolation: isolate;
+  transition: border-color .28s ease, box-shadow .28s ease;
 }
-.atlas-svg { display: block; width: 100%; height: 100%; user-select: none; }
-.atlas-graticule line { stroke: var(--map-grid); stroke-width: 0.75; stroke-dasharray: 2 5; }
+.japan-atlas[data-map-style="aegis"] .atlas-map-wrap {
+  box-shadow: inset 0 0 42px rgba(15, 28, 52, 0.14), 0 14px 36px rgba(4, 10, 24, 0.18);
+}
+
+.atlas-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 420ms var(--ui-ease);
+}
+.atlas-map-wrap[data-tilting] .atlas-stage { transition-duration: 140ms; }
+.japan-atlas[data-map-view="3d"][data-map-style="relief"] .atlas-stage {
+  transform: scale(0.96)
+    rotateX(calc(13deg + var(--atlas-py, 0) * -3.2deg))
+    rotateY(calc(var(--atlas-px, 0) * 4.2deg))
+    rotateZ(-0.8deg);
+}
+.japan-atlas[data-map-view="3d"][data-map-style="aegis"] .atlas-stage {
+  transform: scale(0.945)
+    rotateX(calc(17deg + var(--atlas-py, 0) * -3.8deg))
+    rotateY(calc(var(--atlas-px, 0) * 4.8deg))
+    rotateZ(-1.5deg);
+}
+.japan-atlas[data-map-view="flat"] .atlas-stage { transform: none; }
+
+.atlas-svg { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; }
+.atlas-dusk-wash,
+.atlas-horizon-wash,
+.atlas-cross-layer,
+.atlas-astrolabe,
+.atlas-horizon-signals,
+.atlas-bokeh-layer,
+.atlas-city-lights {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .34s ease;
+}
+.japan-atlas[data-map-style="aegis"] :is(.atlas-dusk-wash, .atlas-horizon-wash, .atlas-cross-layer, .atlas-astrolabe, .atlas-horizon-signals, .atlas-bokeh-layer, .atlas-city-lights) {
+  opacity: 1;
+}
+.atlas-astrolabe circle {
+  fill: none;
+  stroke: var(--atlas-cross);
+  stroke-width: 0.55;
+  stroke-dasharray: 4 7;
+  opacity: .72;
+}
+.atlas-astrolabe-ticks { fill: var(--atlas-hud-accent); opacity: .52; }
+.atlas-signal-mark { fill: none; stroke: var(--atlas-signal); stroke-width: 0.9; opacity: .88; }
+.atlas-signal-ring { fill: none; stroke: var(--atlas-signal); stroke-width: 0.65; opacity: .4; transform-origin: 0 0; }
+.atlas-bokeh.bokeh-warm { fill: var(--atlas-bokeh-warm); }
+.atlas-bokeh.bokeh-cool { fill: var(--atlas-bokeh-cool); }
+.atlas-city-lights circle { fill: var(--atlas-city-light); }
+
+.atlas-graticule line { stroke: var(--atlas-grid); stroke-width: 0.7; stroke-dasharray: 2 5; }
 .atlas-graticule text {
-  fill: var(--map-sea-ink);
+  fill: var(--atlas-sea-ink);
   font: 500 9.5px/1 var(--mono);
   letter-spacing: .02em;
 }
 .atlas-sea-label {
-  fill: var(--map-sea-ink);
+  fill: var(--atlas-sea-ink);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: .38em;
   pointer-events: none;
 }
-.atlas-archipelago { filter: var(--map-land-shadow); }
-.atlas-pref {
-  fill: var(--map-land);
-  stroke: var(--map-land-stroke);
-  stroke-width: 0.72;
-  stroke-linejoin: round;
-  transition: fill .22s ease, stroke .22s ease, stroke-width .22s ease;
-}
-.atlas-pref.is-interactive { cursor: pointer; }
-.atlas-pref.is-interactive:hover { fill: var(--map-land-hover); }
-.atlas-pref.is-active {
-  fill: var(--map-land-active);
-  stroke: var(--map-land-active-stroke);
-  stroke-width: 1.35;
-}
-.atlas-inset-bg { fill: var(--map-inset-bg); }
-.atlas-inset-frame { fill: none; stroke: var(--map-inset-stroke); stroke-width: 1; stroke-dasharray: 4 3; }
-.atlas-inset-label { fill: var(--map-sea-ink); font-size: 10.5px; font-weight: 600; letter-spacing: .16em; }
-.atlas-okinawa { stroke-width: 0.65; }
 
+.atlas-cast-shadow { fill: var(--atlas-shadow); pointer-events: none; }
+.japan-atlas[data-map-style="aegis"] .atlas-cast-shadow { opacity: .44; }
+.atlas-extrude { stroke-linejoin: round; pointer-events: none; }
+.atlas-extrude-1 { fill: var(--atlas-wall-1); stroke: var(--atlas-wall-1); stroke-width: 0.55; }
+.atlas-extrude-2 { fill: var(--atlas-wall-2); stroke: var(--atlas-wall-2); stroke-width: 0.65; }
+.atlas-extrude-3 { fill: var(--atlas-wall-3); stroke: var(--atlas-wall-3); stroke-width: 0.75; }
+.atlas-extrude-4 { fill: var(--atlas-wall-4); stroke: var(--atlas-floor-wire); stroke-width: 0.9; }
+/* 十三机兵模式：镂空多层荧光线框轮廓（区别于简约浮雕的实心石雕） */
+.japan-atlas[data-map-style="aegis"] .atlas-extrude-1 { fill: var(--atlas-strata-fill); stroke: var(--atlas-strata-wire-1); stroke-width: 0.65; }
+.japan-atlas[data-map-style="aegis"] .atlas-extrude-2 { fill: var(--atlas-strata-fill); stroke: var(--atlas-strata-wire-2); stroke-width: 0.6; }
+.japan-atlas[data-map-style="aegis"] .atlas-extrude-3 { fill: var(--atlas-strata-fill); stroke: var(--atlas-strata-wire-3); stroke-width: 0.55; }
+.japan-atlas[data-map-style="aegis"] .atlas-extrude-4 { fill: none; stroke: var(--atlas-floor-wire); stroke-width: 0.85; }
+.atlas-topo-overlay { pointer-events: none; opacity: .82; }
+
+.atlas-pref {
+  fill: url(#atlas-land-grad);
+  stroke: var(--atlas-stroke);
+  stroke-width: 0.74;
+  stroke-linejoin: round;
+  transition: fill .22s ease, stroke .22s ease, stroke-width .22s ease, opacity .22s ease;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-pref { stroke-width: 0.66; }
+.atlas-pref.is-interactive, .atlas-pref.is-scannable { cursor: pointer; }
+.atlas-pref.is-scanned:not(.is-active) {
+  fill: var(--atlas-scan-fill);
+  stroke: var(--atlas-scan-stroke);
+  stroke-width: 1.2;
+}
+.atlas-pref.is-active {
+  fill: url(#atlas-land-active-grad);
+  stroke: var(--atlas-active-stroke);
+  stroke-width: 1.15;
+}
+
+.atlas-active-lift { pointer-events: none; }
+.atlas-active-shadow { fill: var(--atlas-active-shadow); }
+.atlas-active-wall-2 { fill: var(--atlas-active-wall-2); stroke: var(--atlas-active-wall-2); stroke-width: 0.65; stroke-linejoin: round; }
+.atlas-active-wall-1 { fill: var(--atlas-active-wall-1); stroke: var(--atlas-active-wall-1); stroke-width: 0.7; stroke-linejoin: round; }
+.atlas-active-top {
+  fill: url(#atlas-land-active-grad);
+  stroke: var(--atlas-active-stroke);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-active-top { filter: url(#atlas-glow); }
+
+.atlas-route-shadow {
+  fill: none;
+  stroke: var(--atlas-shadow);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: .24;
+  transition: opacity .22s ease, stroke-width .22s ease;
+}
+.atlas-route-shadow.is-active { opacity: .42; stroke-width: 3.4; }
 .atlas-route-glow {
   fill: none;
-  stroke: var(--map-route);
-  stroke-width: 7;
+  stroke: var(--atlas-route);
+  stroke-width: 5.5;
   stroke-linecap: round;
-  opacity: .14;
+  opacity: .12;
   transition: stroke .22s ease, opacity .22s ease;
 }
-.atlas-route-glow.is-active { stroke: var(--amber); opacity: .34; }
+.atlas-route-glow.is-active { stroke: var(--atlas-route-active); opacity: .28; }
+.atlas-route-core {
+  fill: none;
+  stroke: var(--atlas-route-core);
+  stroke-width: 0.95;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity .25s ease, stroke .25s ease;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-route-core { opacity: .24; }
+.japan-atlas[data-map-style="aegis"] .atlas-route-core.is-active { opacity: .82; }
 .atlas-route-dash {
   fill: none;
-  stroke: var(--map-route);
-  stroke-width: 1.85;
+  stroke: var(--atlas-route);
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-dasharray: 5 6;
-  opacity: .68;
+  opacity: .72;
   transition: stroke .22s ease, opacity .22s ease, stroke-width .22s ease;
 }
-.atlas-route-dash.is-active { stroke: var(--amber); stroke-width: 2.6; opacity: 1; }
+.atlas-route-dash.is-active { stroke: var(--atlas-route-active); stroke-width: 2.35; opacity: 1; }
+.japan-atlas[data-map-style="aegis"] .atlas-route-dash { stroke-width: 1.2; stroke-dasharray: 3 6; opacity: .52; }
+.japan-atlas[data-map-style="aegis"] .atlas-route-dash.is-active { stroke-width: 1.55; opacity: .94; filter: url(#atlas-glow); }
+
+.atlas-route-harmonic,
+.atlas-harmonic-packet { display: none; }
+.japan-atlas[data-map-style="aegis"] .atlas-route-harmonic {
+  display: inline;
+  fill: none;
+  stroke: var(--atlas-route-harmonic);
+  stroke-width: 0.72;
+  stroke-linecap: round;
+  stroke-dasharray: 2 5;
+  opacity: .3;
+  transition: opacity .25s ease, stroke-width .25s ease;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-route-harmonic.is-active {
+  opacity: .86;
+  stroke-width: 1.05;
+  stroke-dasharray: none;
+  filter: url(#atlas-glow);
+}
+.atlas-route-packet { opacity: 0; transition: opacity .25s ease; }
+.japan-atlas[data-map-style="relief"] .atlas-route-packet.is-active { opacity: .88; }
+.japan-atlas[data-map-style="aegis"] .atlas-route-packet { opacity: .45; }
+.japan-atlas[data-map-style="aegis"] .atlas-harmonic-packet { display: inline; opacity: .28; }
+.japan-atlas[data-map-style="aegis"] .atlas-route-packet.is-active { opacity: 1; }
+.japan-atlas[data-map-style="aegis"] .atlas-harmonic-packet.is-active { opacity: .95; }
+.atlas-packet-halo { fill: var(--atlas-route); opacity: .26; }
+.atlas-route-packet.is-active .atlas-packet-halo { fill: var(--atlas-route-active); opacity: .38; }
+.atlas-packet-core { fill: #fff; stroke: var(--atlas-packet); stroke-width: 0.85; }
 @keyframes atlas-flow { to { stroke-dashoffset: -22; } }
+
+.atlas-tactical-fx { pointer-events: none; }
+[data-hidden="true"] { display: none; }
+.atlas-aegis-field,
+.atlas-aegis-scale,
+.atlas-aegis-perimeter,
+.atlas-reticle-aura,
+.atlas-reticle-outer,
+.atlas-reticle-mid,
+.atlas-reticle-hex,
+.atlas-reticle-ticks,
+.atlas-spire {
+  opacity: 0;
+  transition: opacity .28s ease;
+}
+.japan-atlas[data-map-style="aegis"] :is(.atlas-aegis-field, .atlas-aegis-scale, .atlas-aegis-perimeter, .atlas-reticle-aura, .atlas-reticle-outer, .atlas-reticle-mid, .atlas-reticle-hex, .atlas-reticle-ticks, .atlas-spire) {
+  opacity: 1;
+}
+.atlas-aegis-scale {
+  fill: none;
+  stroke: var(--atlas-hud-accent);
+  stroke-width: 1.1;
+  stroke-dasharray: 0.9 4.5;
+  opacity: .52;
+  transform-origin: 0 0;
+}
+.atlas-aegis-perimeter {
+  fill: none;
+  stroke: var(--atlas-perimeter);
+  stroke-width: 0.95;
+  stroke-dasharray: 18 6 4 6;
+  opacity: .88;
+  transform-origin: 0 0;
+}
+.atlas-shockwave {
+  fill: none;
+  stroke: var(--atlas-reticle);
+  stroke-width: 1.1;
+  opacity: 0;
+  transform-origin: 0 0;
+}
+@keyframes atlas-shockwave {
+  0% { transform: scale(.45); opacity: .78; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+.atlas-shockwave.is-pinging { animation: atlas-shockwave 860ms cubic-bezier(.18, .72, .25, 1) 1; }
+.atlas-reticle-outer {
+  fill: none;
+  stroke: var(--atlas-hud-accent);
+  stroke-width: 0.72;
+  stroke-dasharray: 7 4 1.5 4;
+  opacity: .78;
+  transform-origin: 0 0;
+}
+.atlas-reticle-mid {
+  fill: none;
+  stroke: var(--atlas-reticle);
+  stroke-width: 0.8;
+  stroke-dasharray: 10 5;
+  opacity: .88;
+  transform-origin: 0 0;
+}
+.atlas-reticle-hex {
+  fill: rgba(255, 255, 255, 0.04);
+  stroke: var(--atlas-reticle);
+  stroke-width: 1;
+  opacity: .92;
+}
+.atlas-reticle-ticks {
+  fill: none;
+  stroke: var(--atlas-hud-accent);
+  stroke-width: 0.9;
+  opacity: .78;
+}
+.atlas-spire-aura {
+  stroke: url(#atlas-filament-grad);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  opacity: .36;
+}
+.atlas-spire-core {
+  stroke: url(#atlas-filament-grad);
+  stroke-width: 0.95;
+  stroke-linecap: round;
+}
+.atlas-spire-star {
+  fill: var(--atlas-pillar-base);
+  opacity: .94;
+  filter: url(#atlas-glow);
+}
+.atlas-spire-ring {
+  fill: none;
+  stroke: var(--atlas-pillar-mid);
+  stroke-width: 0.75;
+  opacity: .66;
+}
+.atlas-term-line {
+  fill: none;
+  stroke: var(--atlas-pillar-mid);
+  stroke-width: 0.8;
+  opacity: .8;
+}
+.atlas-terminal-tag {
+  fill: var(--atlas-hud-ink);
+  font: 700 9px/1 var(--mono);
+  letter-spacing: .07em;
+  opacity: 1;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3.6px;
+  stroke-linejoin: round;
+}
+@keyframes atlas-spin { to { transform: rotate(360deg); } }
+@keyframes atlas-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes atlas-spire-float {
+  0%, 100% { transform: translateY(0); opacity: .68; }
+  50% { transform: translateY(-4px); opacity: .28; }
+}
+@keyframes atlas-bokeh-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .72; }
+  50% { transform: translate3d(4px, -7px, 0) scale(1.16); opacity: .96; }
+}
+@keyframes atlas-bokeh-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .58; }
+  50% { transform: translate3d(-5px, -6px, 0) scale(.92); opacity: .88; }
+}
+@keyframes atlas-signal-ping {
+  0%, 100% { transform: scale(.7); opacity: .62; }
+  50% { transform: scale(1.45); opacity: .14; }
+}
 
 .atlas-leader {
   fill: none;
-  stroke: var(--map-leader);
-  stroke-width: 1;
+  stroke: var(--atlas-stroke);
+  stroke-width: 0.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: stroke .2s ease, stroke-width .2s ease;
+  opacity: .62;
+  transition: stroke .2s ease, stroke-width .2s ease, opacity .2s ease;
 }
-.atlas-leader.is-active { stroke: var(--amber); stroke-width: 1.5; }
+.atlas-leader.is-active { stroke: var(--atlas-reticle); stroke-width: 1.35; opacity: 1; }
 .atlas-beacon { cursor: pointer; }
 .atlas-beacon-hit { fill: transparent; }
+.atlas-beacon-glyph {
+  fill: none;
+  stroke: var(--atlas-hud-accent);
+  stroke-width: 0.95;
+  opacity: 0;
+  transition: opacity .25s ease, stroke .2s ease;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-beacon-glyph { opacity: .78; }
+.japan-atlas[data-map-style="aegis"] .atlas-beacon.is-active .atlas-beacon-glyph { stroke: var(--atlas-reticle); opacity: 1; }
 .atlas-beacon-pulse {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 1.4;
+  stroke-width: 1.25;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
 }
-.atlas-beacon.is-active .atlas-beacon-pulse { stroke: var(--amber); }
+.atlas-beacon.is-active .atlas-beacon-pulse { stroke: var(--atlas-reticle); }
 @keyframes atlas-pulse {
-  0% { transform: scale(.8); opacity: .75; }
+  0% { transform: scale(.8); opacity: .72; }
   100% { transform: scale(2.4); opacity: 0; }
 }
 .atlas-beacon-ring {
   fill: var(--surface);
-  stroke: var(--accent);
-  stroke-width: 1.5;
+  stroke: var(--atlas-hud-accent);
+  stroke-width: 1.3;
   transition: stroke .2s ease;
 }
-.atlas-beacon.is-active .atlas-beacon-ring { stroke: var(--amber); }
-.atlas-beacon-core { fill: var(--accent); transition: fill .2s ease; }
-.atlas-beacon.is-active .atlas-beacon-core { fill: var(--amber); }
+.atlas-beacon.is-active .atlas-beacon-ring { stroke: var(--atlas-reticle); }
+.atlas-beacon-core { fill: var(--atlas-hud-accent); transition: fill .2s ease; }
+.atlas-beacon.is-active .atlas-beacon-core { fill: var(--atlas-reticle); }
 
-.atlas-pin {
+.atlas-pins-layer {
   position: absolute;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.atlas-pin {
+  --pin-tx: -50%;
+  --pin-ty: -50%;
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(var(--pin-tx), var(--pin-ty));
+  transform-origin: center center;
   display: inline-flex;
   align-items: center;
   gap: .32rem;
   min-height: 32px;
   padding: .2rem .6rem .2rem .42rem;
-  border: 1px solid var(--card-border-strong);
+  border: 1px solid var(--atlas-hud-border);
   border-radius: 999px;
-  background: var(--map-pin-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--ink);
+  background: var(--atlas-pin-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--atlas-hud-ink);
   font-size: .8rem;
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
 }
-.atlas-pin[data-anchor="right"] { transform: translate(-100%, -50%); }
-.atlas-pin[data-anchor="left"] { transform: translate(0, -50%); }
-.atlas-pin[data-anchor="top"] { transform: translate(-50%, 0); }
-.atlas-pin-tbd { left: 12px; top: 12px; transform: none; }
-.atlas-pin-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.atlas-pin[data-anchor="right"] { --pin-tx: -100%; --pin-ty: -50%; transform-origin: right center; }
+.atlas-pin[data-anchor="left"] { --pin-tx: 0%; --pin-ty: -50%; transform-origin: left center; }
+.atlas-pin[data-anchor="top"] { --pin-tx: -50%; --pin-ty: 0%; transform-origin: center top; }
+.japan-atlas[data-map-view="3d"][data-map-style="relief"] .atlas-pins-layer .atlas-pin {
+  transform: translate(var(--pin-tx), var(--pin-ty)) rotateX(-10deg) translateZ(10px);
+}
+.japan-atlas[data-map-view="3d"][data-map-style="aegis"] .atlas-pins-layer .atlas-pin {
+  transform: translate(var(--pin-tx), var(--pin-ty)) rotateX(-13deg) translateZ(12px);
+}
+.atlas-pin-sec {
+  display: none;
+  font: 650 .64rem/1 var(--mono);
+  opacity: .74;
+  padding-right: .28rem;
+  border-right: 1px solid var(--atlas-hud-border);
+  letter-spacing: .04em;
+  color: var(--atlas-hud-accent);
+}
+.japan-atlas[data-map-style="aegis"] .atlas-pin-sec { display: inline-block; }
+.japan-atlas[data-map-style="aegis"] .atlas-pin[aria-pressed="true"] .atlas-pin-sec {
+  color: var(--atlas-pin-active-border);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+.japan-atlas[data-map-style="aegis"] .atlas-pin {
+  border-radius: 6px 12px 6px 12px;
+  box-shadow: inset 2.5px 0 0 var(--atlas-hud-accent), 0 6px 18px rgba(4, 10, 24, 0.22);
+}
+.atlas-pin-tbd { left: 12px; top: 54px; --pin-tx: 0%; --pin-ty: 0%; z-index: 4; }
+.atlas-pin-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--atlas-hud-accent); flex: none; }
+.japan-atlas[data-map-style="aegis"] .atlas-pin-dot { border-radius: 1.5px; transform: rotate(45deg); width: 6.5px; height: 6.5px; }
 .atlas-pin[data-atlas-region="地区待确认"] .atlas-pin-dot { background: var(--amber); }
 .atlas-pin:hover, .atlas-pin[aria-pressed="true"] {
-  border-color: var(--amber);
-  background: var(--amber);
-  color: #fff;
+  border-color: var(--atlas-pin-active-border);
+  background: var(--atlas-pin-active-bg);
+  color: var(--atlas-pin-active-ink);
   z-index: 3;
 }
-.atlas-pin:hover .atlas-pin-dot, .atlas-pin[aria-pressed="true"] .atlas-pin-dot { background: #fff; }
+.japan-atlas[data-map-style="aegis"] .atlas-pin:is(:hover, [aria-pressed="true"]) {
+  box-shadow: inset 3px 0 0 var(--atlas-pin-active-border), 0 8px 24px rgba(4, 10, 24, 0.34);
+}
+.atlas-pin:hover .atlas-pin-dot, .atlas-pin[aria-pressed="true"] .atlas-pin-dot { background: var(--atlas-pin-active-border); }
+.japan-atlas[data-map-style="relief"] .atlas-pin:hover .atlas-pin-dot,
+.japan-atlas[data-map-style="relief"] .atlas-pin[aria-pressed="true"] .atlas-pin-dot { background: var(--atlas-pin-active-ink); }
 .atlas-pin-count { font-size: .74rem; font-family: var(--mono); opacity: .82; }
-.atlas-caption {
+
+/* 屏面 HUD 浮层（不随 3D 沙盘倾角旋转，保持边缘贴合与读数锐利清晰） */
+.atlas-hud-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 48% at var(--atlas-lx, 80%) var(--atlas-ly, 16%), rgba(255, 250, 240, 0.09), transparent 72%);
+  box-shadow: inset 0 0 32px rgba(4, 10, 24, 0.14);
+  transition: opacity .3s ease;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-hud-glass,
+.atlas-map-wrap[data-tilting] .atlas-hud-glass { opacity: 1; }
+
+.atlas-hud-mark {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  font: 600 10px/1 var(--mono);
+  letter-spacing: .1em;
+  color: var(--atlas-hud-accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .28s ease;
+}
+.japan-atlas[data-map-style="aegis"] .atlas-hud-mark { opacity: .72; }
+
+.atlas-controls {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid var(--atlas-hud-border);
+  border-radius: 999px;
+  background: var(--atlas-hud-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+.japan-atlas[data-map-style="aegis"] .atlas-controls { border-radius: 8px; }
+.atlas-mode-group { display: inline-flex; align-items: center; gap: 2px; }
+.atlas-mode-btn,
+.atlas-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: .2rem .64rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--atlas-hud-ink);
+  font-size: .75rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.japan-atlas[data-map-style="aegis"] :is(.atlas-mode-btn, .atlas-view-btn) { border-radius: 6px; }
+.atlas-mode-btn:hover, .atlas-view-btn:hover { background: var(--accent-soft); }
+.atlas-mode-btn[aria-pressed="true"] {
+  background: var(--atlas-mode-active-bg);
+  border-color: var(--atlas-mode-active-border);
+  color: var(--atlas-mode-active-ink);
+  font-weight: 700;
+}
+.atlas-view-btn {
+  font-family: var(--mono);
+  padding-inline: .52rem;
+  border-left: 1px solid var(--atlas-hud-border);
+  opacity: .8;
+}
+.atlas-view-btn[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--atlas-hud-accent);
+  background: var(--accent-soft);
+}
+
+.atlas-telemetry {
   position: absolute;
   left: 12px;
   bottom: 12px;
-  z-index: 2;
-  max-width: calc(66% - 16px);
-  padding: .26rem .65rem;
-  border: 1px solid var(--card-border);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  max-width: calc(66% - 18px);
+  padding: .3rem .72rem;
+  border: 1px solid var(--atlas-hud-border);
   border-radius: 999px;
-  background: var(--map-caption-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: var(--ink-soft);
+  background: var(--atlas-hud-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--atlas-hud-ink);
   font-size: .75rem;
-  font-weight: 550;
   line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+.japan-atlas[data-map-style="aegis"] .atlas-telemetry { border-radius: 6px 12px 6px 6px; }
+.atlas-telemetry-code {
+  flex: none;
+  font-family: var(--mono);
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--atlas-hud-accent);
+  letter-spacing: .04em;
+}
+.japan-atlas[data-map-style="relief"] .atlas-telemetry-code:not(:empty) { opacity: .82; }
+.atlas-telemetry-text {
+  min-width: 0;
+  font-weight: 550;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 右下角屏面贴合冲绳子窗（3D 倾斜时不歪斜不错位） */
+.atlas-okinawa-card {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  width: 29%;
+  max-width: 158px;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 1px solid var(--atlas-inset-stroke);
+  border-radius: 12px;
+  background: var(--atlas-inset-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+.japan-atlas[data-map-style="aegis"] .atlas-okinawa-card {
+  border-radius: 10px 4px 10px 4px;
+}
+.atlas-okinawa-card:hover,
+.atlas-okinawa-card.is-scanned {
+  border-color: var(--atlas-scan-stroke);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+.atlas-okinawa-card:is(:hover, .is-scanned) .atlas-okinawa {
+  fill: var(--atlas-scan-fill);
+  stroke: var(--atlas-scan-stroke);
+  stroke-width: 1.1;
+}
+.atlas-okinawa-label {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 1;
+  font: 650 9.5px/1 var(--mono);
+  letter-spacing: .08em;
+  color: var(--atlas-sea-ink);
   pointer-events: none;
+}
+.atlas-okinawa-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.atlas-okinawa {
+  fill: url(#atlas-ok-grad);
+  stroke-width: 0.68;
 }
 
 .atlas-side { display: flex; flex-direction: column; gap: .875rem; min-width: 0; }
@@ -1564,6 +2513,18 @@ textarea { min-height: 76px; resize: vertical; }
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "art"; }
   .hero-content { padding: .5rem .25rem; }
   .pass-fields { grid-template-columns: minmax(0, 1fr); }
+  .japan-atlas[data-map-view="3d"][data-map-style="relief"] .atlas-stage {
+    transform: scale(0.965) rotateX(9deg) rotateZ(-0.6deg);
+  }
+  .japan-atlas[data-map-view="3d"][data-map-style="aegis"] .atlas-stage {
+    transform: scale(0.955) rotateX(11deg) rotateZ(-0.9deg);
+  }
+  .japan-atlas[data-map-view="3d"][data-map-style="relief"] .atlas-pins-layer .atlas-pin {
+    transform: translate(var(--pin-tx), var(--pin-ty)) rotateX(-8deg) translateZ(8px);
+  }
+  .japan-atlas[data-map-view="3d"][data-map-style="aegis"] .atlas-pins-layer .atlas-pin {
+    transform: translate(var(--pin-tx), var(--pin-ty)) rotateX(-9deg) translateZ(9px);
+  }
 }
 @media (max-width: 620px) {
   .section-title { flex-direction: column; align-items: flex-start; gap: .25rem; }
@@ -1574,21 +2535,57 @@ textarea { min-height: 76px; resize: vertical; }
   .edit-row-2 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
+  .atlas-controls {
+    top: 8px;
+    left: 8px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .atlas-mode-btn, .atlas-view-btn {
+    min-height: 26px;
+    padding: .15rem .5rem;
+    font-size: .7rem;
+  }
+  .atlas-hud-mark { top: 9px; right: 10px; font-size: 9px; }
   .atlas-pin {
     min-height: 28px;
     padding: .15rem .48rem .15rem .36rem;
     font-size: .73rem;
     gap: .25rem;
   }
-  .atlas-pin-tbd { left: 8px; top: 8px; }
+  .atlas-pin-tbd {
+    left: 8px;
+    top: 39px;
+    min-height: 25px;
+    padding: .12rem .44rem .12rem .34rem;
+    font-size: .7rem;
+  }
+  .atlas-pin-tbd-ext,
+  body .japan-atlas[data-map-style] .atlas-pin-sec,
+  .atlas-term-line,
+  .atlas-terminal-tag { display: none; }
   .atlas-pin-dot { width: 7px; height: 7px; }
   .atlas-pin-count { font-size: .68rem; }
-  .atlas-caption {
+  .atlas-telemetry {
     left: 8px;
     bottom: 8px;
-    max-width: calc(66% - 10px);
-    padding: .2rem .52rem;
-    font-size: .7rem;
+    max-width: calc(64% - 10px);
+    padding: .2rem .48rem;
+    gap: .28rem;
+    font-size: .66rem;
+  }
+  .atlas-telemetry-code { font-size: .6rem; }
+  .atlas-okinawa-card {
+    right: 8px;
+    bottom: 8px;
+    width: 30%;
+    min-width: 90px;
+    border-radius: 10px;
+  }
+  .atlas-okinawa-label {
+    top: 4px;
+    left: 5px;
+    font-size: 8px;
   }
 }
 
@@ -1596,7 +2593,7 @@ textarea { min-height: 76px; resize: vertical; }
 @keyframes seam-shimmer { 0% { transform: translateX(-80%); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateX(240%); opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(button:not(.card-hit), .button, .top-nav a, .glass-dock a, .atlas-pin, .atlas-station, .atlas-place-chip, .bookmark-orb) {
+  :is(button:not(.card-hit), .button, .top-nav a, .glass-dock a, .atlas-pin, .atlas-station, .atlas-mode-btn, .atlas-view-btn, .atlas-okinawa-card, .atlas-place-chip, .bookmark-orb) {
     transition:
       color var(--ui-press) var(--ui-ease),
       background-color var(--ui-press) var(--ui-ease),
@@ -1606,6 +2603,15 @@ textarea { min-height: 76px; resize: vertical; }
   }
   .atlas-route-dash.is-active { animation: atlas-flow 1.1s linear infinite; }
   .atlas-beacon.is-active .atlas-beacon-pulse { animation: atlas-pulse 1.9s cubic-bezier(.18, .65, .3, 1) infinite; }
+  .japan-atlas[data-map-style="aegis"] .atlas-aegis-perimeter { animation: atlas-spin 42s linear infinite; }
+  .japan-atlas[data-map-style="aegis"] .atlas-reticle-outer { animation: atlas-spin 22s linear infinite; }
+  .japan-atlas[data-map-style="aegis"] .atlas-reticle-mid { animation: atlas-spin-rev 14s linear infinite; }
+  .japan-atlas[data-map-style="aegis"] .atlas-spire-ring-1 { animation: atlas-spire-float 3.2s ease-in-out infinite; }
+  .japan-atlas[data-map-style="aegis"] .atlas-spire-ring-2 { animation: atlas-spire-float 3.2s ease-in-out -1.6s infinite; }
+  .japan-atlas[data-map-style="aegis"] .bokeh-a { animation: atlas-bokeh-a 9.5s ease-in-out infinite; }
+  .japan-atlas[data-map-style="aegis"] .bokeh-b { animation: atlas-bokeh-b 11.5s ease-in-out -3.5s infinite; }
+  .japan-atlas[data-map-style="aegis"] .sig-0 .atlas-signal-ring { animation: atlas-signal-ping 4.2s ease-in-out infinite; }
+  .japan-atlas[data-map-style="aegis"] .sig-1 .atlas-signal-ring { animation: atlas-signal-ping 4.2s ease-in-out -2.1s infinite; }
   .cards > .card { animation: card-deal .36s var(--ui-ease) calc(min(var(--i, 0), 8) * 35ms) both; }
   .card:hover .ticket-seam-line::after { animation: seam-shimmer 760ms var(--ui-ease); }
   .card-surface {
@@ -1696,4 +2702,5 @@ textarea { min-height: 76px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   button.fuji-motion { display: none; }
   .petal-layer { display: none; }
+  .atlas-route-packet { display: none; }
 }
