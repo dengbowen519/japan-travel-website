@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "japan-travel-notebook",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-01-01",
+  // 安全默认配置：关闭分支/PR 自动生成的预览链接，避免绕过 Cloudflare Access 暴露站点
+  "preview_urls": false,
+  // D1 数据库绑定：创建 D1 数据库后，务必将下面的 database_id 替换为真实 UUID，
+  // 否则 wrangler d1 migrations apply 和 wrangler deploy（Workers Builds）会因占位符报错；
+  // 若改用 Cloudflare Dashboard 手动管理绑定，请移除整个 d1_databases 配置段。
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "japan-travel-notebook-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}

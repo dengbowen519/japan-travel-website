@@ -1,4 +1,12 @@
+# Build & tooling output
 dist/
+.wrangler/
+node_modules/
+
+# Local data backups & generated migration SQL
+data-backup*.json
+records-backup*.json
+migration-*.sql
 
 # Local secrets and signing keys
 .env
