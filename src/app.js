@@ -476,12 +476,163 @@ const cityTelemetry = {
   "地区待确认": { code: "SIG-00 // UNLOCATED", tag: "", short: "S-00", coords: "SCANNING...", transit: "待核实灵感线索", beacon: null }
 };
 
+const ATLAS_COS_LAT = Math.cos((37.5 * Math.PI) / 180);
+const ATLAS_MAIN_SCALE = 31.8;
+const ATLAS_MAIN_X0 = 48;
+const ATLAS_MAIN_Y0 = 18;
+const ATLAS_LON_MIN = 128.6;
+const ATLAS_LAT_MAX = 45.65;
+const atlasRound1 = (n) => Math.round(n * 10) / 10;
+
+function unprojectAtlas(x, y) {
+  const lon = ATLAS_LON_MIN + (x - ATLAS_MAIN_X0) / (ATLAS_COS_LAT * ATLAS_MAIN_SCALE);
+  const lat = ATLAS_LAT_MAX - (y - ATLAS_MAIN_Y0) / ATLAS_MAIN_SCALE;
+  return { lon, lat, text: lat.toFixed(2) + "°N " + lon.toFixed(2) + "°E" };
+}
+
+function parsePrefectureGeometry(d) {
+  const rings = [];
+  const subpaths = String(d || "").split(/(?=[Mm])/).map((s) => s.trim()).filter(Boolean);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const sp of subpaths) {
+    const nums = sp.match(/[-+]?(?:\d+\.?\d*|\.\d+)/g)?.map(Number) || [];
+    const pts = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      const x = nums[i], y = nums[i + 1];
+      pts.push([x, y]);
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    if (pts.length >= 3) {
+      let a2 = 0, sx = 0, sy = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+        const cross = x1 * y2 - x2 * y1;
+        a2 += cross;
+        sx += (x1 + x2) * cross;
+        sy += (y1 + y2) * cross;
+      }
+      const area = Math.abs(a2) / 2;
+      const cx = area > 1e-6 ? sx / (3 * a2) : pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const cy = area > 1e-6 ? sy / (3 * a2) : pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      rings.push({ area, cx, cy });
+    }
+  }
+  rings.sort((a, b) => b.area - a.area);
+  const mainRing = rings[0] || { area: 1, cx: 280, cy: 280 };
+  const cx = atlasRound1(mainRing.cx);
+  const cy = atlasRound1(mainRing.cy);
+  const geo = unprojectAtlas(cx, cy);
+  return {
+    cx,
+    cy,
+    area: mainRing.area,
+    lon: geo.lon,
+    lat: geo.lat,
+    coords: geo.text,
+    bbox: Number.isFinite(minX) ? { minX, minY, maxX, maxY } : { minX: cx, minY: cy, maxX: cx, maxY: cy }
+  };
+}
+
+const prefectureGeo = new Map(
+  japanMap.prefectures
+    .filter((p) => p.id >= 1 && p.id <= 46)
+    .map((p) => [p.id, { id: p.id, ...parsePrefectureGeometry(p.d) }])
+);
+
+const regionSpecialPrefMap = new Map([
+  ["关西其他", [25, 28, 29, 30]],
+  ["関西其他", [25, 28, 29, 30]],
+  ["关西", [25, 26, 27, 28, 29, 30]],
+  ["関西", [25, 26, 27, 28, 29, 30]]
+]);
+
+const regionAliasGroups = [
+  [1, ["北海道", "札幌", "小樽", "函馆", "函館", "旭川", "富良野", "美瑛", "洞爷湖", "登别", "知床", "二世古", "新雪谷", "稚内", "钏路", "带广"]],
+  [2, ["青森", "弘前", "八户", "奥入濑"]],
+  [3, ["岩手", "盛冈", "平泉"]],
+  [4, ["宫城", "宮城", "仙台", "松岛", "松島"]],
+  [5, ["秋田", "田泽湖", "角馆"]],
+  [6, ["山形", "银山温泉", "銀山温泉", "藏王"]],
+  [7, ["福岛", "福島", "会津", "大内宿"]],
+  [8, ["茨城", "水户", "日立", "筑波"]],
+  [9, ["栃木", "枥木", "宇都宫", "日光", "鬼怒川"]],
+  [10, ["群马", "群馬", "高崎", "草津", "伊香保"]],
+  [11, ["埼玉", "崎玉", "大宫", "川越", "秩父", "所泽"]],
+  [12, ["千叶", "千葉", "幕张", "幕張", "舞滨", "舞浜", "成田", "稻毛", "稲毛", "木更津", "房总", "铫子", "船桥"]],
+  [13, ["东京", "東京", "新宿", "涩谷", "渋谷", "秋叶原", "秋葉原", "浅草", "淺草", "银座", "銀座", "台场", "台場", "池袋", "上野", "原宿", "表参道", "六本木", "吉祥寺", "三鹰", "三鷹", "三轩茶屋", "品川", "羽田", "高尾山", "奥多摩", "立川"]],
+  [14, ["神奈川", "横滨", "横浜", "镰仓", "鎌倉", "箱根", "湘南", "江之岛", "江ノ島", "江の島", "川崎", "小田原", "横须贺", "藤泽", "逗子"]],
+  [15, ["新潟", "新泻", "越后汤泽", "越後湯沢", "佐渡", "长冈"]],
+  [16, ["富山", "立山", "黑部", "雨晴"]],
+  [17, ["石川", "金泽", "金沢", "金澤", "能登", "加贺", "轮岛"]],
+  [18, ["福井", "敦贺", "东寻坊"]],
+  [19, ["山梨", "甲府", "河口湖", "富士五湖", "山中湖", "忍野八海", "富士急"]],
+  [20, ["长野", "長野", "轻井泽", "軽井沢", "輕井澤", "松本", "上高地", "白马", "白馬", "诹访"]],
+  [21, ["岐阜", "高山", "飞騨", "飛騨", "白川乡", "白川郷", "下吕"]],
+  [22, ["静冈", "静岡", "热海", "熱海", "富士", "富士山", "伊豆", "修善寺", "下田", "伊东", "沼津", "滨松", "浜松", "三岛", "清水"]],
+  [23, ["爱知", "愛知", "名古屋", "犬山", "常滑", "冈崎", "丰桥"]],
+  [24, ["三重", "伊势", "伊勢", "志摩", "鸟羽", "铃鹿", "松阪", "长岛"]],
+  [25, ["滋贺", "滋賀", "大津", "彦根", "琵琶湖", "长滨", "近江八幡"]],
+  [26, ["京都", "宇治", "岚山", "嵐山", "天桥立", "伊根", "伏见"]],
+  [27, ["大阪", "梅田", "难波", "心斋桥", "道顿堀", "关西机场"]],
+  [28, ["兵库", "兵庫", "神户", "神戶", "姬路", "姫路", "有马", "有馬", "城崎", "淡路岛", "宝冢", "西宫"]],
+  [29, ["奈良", "吉野山", "斑鸠", "明日香"]],
+  [30, ["和歌山", "白滨", "白浜", "高野山", "熊野", "熊野古道", "那智"]],
+  [31, ["鸟取", "鳥取", "米子", "仓吉"]],
+  [32, ["岛根", "島根", "松江", "出云", "出雲"]],
+  [33, ["冈山", "岡山", "仓敷", "倉敷"]],
+  [34, ["广岛", "広島", "廣島", "宫岛", "宮島", "严岛", "嚴島", "尾道", "吴市"]],
+  [35, ["山口", "下关", "下關", "岩国"]],
+  [36, ["德岛", "徳島", "鸣门", "祖谷"]],
+  [37, ["香川", "高松", "直岛", "直島", "小豆岛", "小豆島", "琴平"]],
+  [38, ["爱媛", "愛媛", "松山", "道后", "道後", "下滩", "今治"]],
+  [39, ["高知", "四万十"]],
+  [40, ["福冈", "福岡", "博多", "北九州", "门司港", "門司港", "太宰府", "糸岛", "柳川"]],
+  [41, ["佐贺", "佐賀", "武雄", "有田", "嬉野", "唐津"]],
+  [42, ["长崎", "長崎", "佐世保", "豪斯登堡", "云仙"]],
+  [43, ["熊本", "阿苏", "阿蘇", "黑川", "天草"]],
+  [44, ["大分", "别府", "別府", "由布院", "汤布院", "湯布院"]],
+  [45, ["宫崎", "宮崎", "高千穗", "高千穂", "日南"]],
+  [46, ["鹿儿岛", "鹿児島", "鹿兒島", "樱岛", "桜島", "屋久岛", "屋久島", "指宿", "雾岛"]],
+  [47, ["冲绳", "沖縄", "沖繩", "那霸", "那覇", "石垣", "石垣岛", "宫古", "宫古岛", "琉球", "恩纳", "北谷", "名护", "庆良间"]]
+];
+
+const regionExactMap = new Map();
+for (let id = 1; id <= 47; id++) {
+  const full = prefectureMeta[id]?.name;
+  if (full) regionExactMap.set(full.toLowerCase(), id);
+}
+for (const [id, aliases] of regionAliasGroups) {
+  for (const alias of aliases) regionExactMap.set(alias.toLowerCase(), id);
+}
+const regionSortedAliases = [...regionExactMap.entries()].sort((a, b) => b[0].length - a[0].length);
+
+function resolveRegionPrefIds(regionKey) {
+  const raw = String(regionKey || "").trim();
+  if (!raw || raw === "地区待确认" || /^(?:待确认|待定|未定|未知|其他)$/.test(raw)) return [];
+  const norm = raw.toLowerCase();
+  if (regionSpecialPrefMap.has(norm)) return [...regionSpecialPrefMap.get(norm)];
+  if (regionExactMap.has(norm)) return [regionExactMap.get(norm)];
+  const stripped = norm === "北海道"
+    ? norm
+    : norm.replace(/(?:特别区|自治区|[省市县県府都圈区郡町村])+$/g, "");
+  if (stripped && regionSpecialPrefMap.has(stripped)) return [...regionSpecialPrefMap.get(stripped)];
+  if (stripped && regionExactMap.has(stripped)) return [regionExactMap.get(stripped)];
+  for (const [alias, id] of regionSortedAliases) {
+    if (norm.includes(alias)) return [id];
+  }
+  return [];
+}
+
+const coreCityKeys = new Set(["北海道", "东京", "京都", "大阪"]);
 const atlasBeacon = (key, fallback) => japanMap.cities.find((c) => c.key === key)?.beacon || fallback;
 const bHokkaido = atlasBeacon("北海道", { x: 369.8, y: 100.3 });
 const bTokyo = atlasBeacon("东京", { x: 327.8, y: 334.8 });
 const bKyoto = atlasBeacon("京都", { x: 228.8, y: 356.3 });
 const bOsaka = atlasBeacon("大阪", { x: 222.1, y: 366.4 });
-const atlasRoutes3D = [
+const coreAtlasRoutes3D = [
   {
     id: "hokkaido-tokyo",
     arc: `M${bHokkaido.x} ${bHokkaido.y} C428 164, 386 228, ${bTokyo.x} ${bTokyo.y}`,
@@ -514,6 +665,305 @@ const atlasRoutes3D = [
 ];
 const atlasHorizonSignals = [[496, 336], [504, 184], [110, 232], [66, 324], [336, 486]];
 
+function estimateAtlasPinBox(anchor, label) {
+  const chars = [...String(label || "")].length;
+  const w = Math.max(88, 52 + chars * 16);
+  const h = 34;
+  if (anchor.align === "left") return { x1: anchor.x, y1: anchor.y - h / 2, x2: anchor.x + w, y2: anchor.y + h / 2 };
+  if (anchor.align === "right") return { x1: anchor.x - w, y1: anchor.y - h / 2, x2: anchor.x, y2: anchor.y + h / 2 };
+  if (anchor.align === "top") return { x1: anchor.x - w / 2, y1: anchor.y, x2: anchor.x + w / 2, y2: anchor.y + h };
+  if (anchor.align === "bottom") return { x1: anchor.x - w / 2, y1: anchor.y - h, x2: anchor.x + w / 2, y2: anchor.y };
+  return { x1: anchor.x - w / 2, y1: anchor.y - h / 2, x2: anchor.x + w / 2, y2: anchor.y + h / 2 };
+}
+
+function boxesOverlapArea(a, b, gap = 0) {
+  const ox = Math.max(0, Math.min(a.x2, b.x2) + gap - Math.max(a.x1, b.x1));
+  const oy = Math.max(0, Math.min(a.y2, b.y2) + gap - Math.max(a.y1, b.y1));
+  return ox * oy;
+}
+
+function segmentsIntersect(p1, p2, q1, q2) {
+  const orient = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const d1 = orient(p1, p2, q1), d2 = orient(p1, p2, q2);
+  const d3 = orient(q1, q2, p1), d4 = orient(q1, q2, p2);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  return false;
+}
+
+function leaderSegments(leader) {
+  const segs = [];
+  for (let i = 0; i + 1 < leader.length; i++) segs.push([leader[i], leader[i + 1]]);
+  return segs;
+}
+
+function buildLeaderForAnchor(beacon, anchor) {
+  const ax = anchor.x, ay = anchor.y;
+  const inset = 14;
+  let elbow;
+  if (anchor.align === "left") elbow = [atlasRound1(ax - inset), ay];
+  else if (anchor.align === "right") elbow = [atlasRound1(ax + inset), ay];
+  else if (anchor.align === "top") elbow = [ax, atlasRound1(ay - inset)];
+  else elbow = [ax, atlasRound1(ay + inset)];
+  return [[beacon.x, beacon.y], elbow, [ax, ay]];
+}
+
+function placeDynamicPin(beacon, label, occupiedBoxes, beacons, existingLeaders) {
+  const radii = [44, 58, 74, 94, 118, 146];
+  const anglesDeg = [45, -45, 0, 180, -135, 135, 90, -90, 22, -22, 68, -68, 112, -112, 158, -158];
+  const bounds = { minX: 14, minY: 18, maxX: 546, maxY: 538 };
+  const spireBox = { x1: beacon.x - 10, y1: beacon.y - 54, x2: beacon.x + 28, y2: beacon.y - 4 };
+  let best = null;
+  let bestFallback = null;
+
+  for (const r of radii) {
+    for (const deg of anglesDeg) {
+      const rad = (deg * Math.PI) / 180;
+      const dx = Math.cos(rad) * r;
+      const dy = Math.sin(rad) * r;
+      const ax = atlasRound1(beacon.x + dx);
+      const ay = atlasRound1(beacon.y + dy);
+      const horizAlign = dx >= 0 ? "left" : "right";
+      const vertAlign = dy >= 0 ? "top" : "bottom";
+      const aligns = Math.abs(dx) >= Math.abs(dy) * 0.7 ? [horizAlign, vertAlign] : [vertAlign, horizAlign];
+      if (ax < 120 && !aligns.includes("left")) aligns.push("left");
+
+      for (const align of aligns) {
+        if (align === "left" && ax < beacon.x + 10) continue;
+        if (align === "right" && ax > beacon.x - 10) continue;
+        if (align === "top" && ay < beacon.y + 10) continue;
+        if (align === "bottom" && ay > beacon.y - 10) continue;
+        const anchor = { x: ax, y: ay, align };
+        const box = estimateAtlasPinBox(anchor, label);
+        if (box.x1 < bounds.minX || box.x2 > bounds.maxX || box.y1 < bounds.minY || box.y2 > bounds.maxY) continue;
+
+        const leader = buildLeaderForAnchor(beacon, anchor);
+        const candSegs = leaderSegments(leader);
+        let overlap = 0;
+        for (const occ of occupiedBoxes) overlap += boxesOverlapArea(box, occ, 6);
+
+        const outward = (dx >= 0 && align === "left") || (dx < 0 && align === "right") ||
+          (dy >= 0 && align === "top") || (dy < 0 && align === "bottom");
+        let penalty = r + (outward ? -8 : 24);
+        if (boxesOverlapArea(box, spireBox, 2) > 0) penalty += 32;
+        for (const b of beacons) {
+          const bBox = { x1: b.x - 12, y1: b.y - 12, x2: b.x + 12, y2: b.y + 12 };
+          if (boxesOverlapArea(box, bBox, 4) > 0) penalty += 95;
+        }
+        for (const segA of candSegs) {
+          for (const segB of existingLeaders) {
+            if (segmentsIntersect(segA[0], segA[1], segB[0], segB[1])) penalty += 55;
+          }
+        }
+        if (align === "left" || align === "right") penalty -= 4;
+
+        if (overlap === 0) {
+          if (!best || penalty < best.score) best = { anchor, leader, box, segs: candSegs, score: penalty };
+        } else {
+          const fallbackScore = overlap * 10 + penalty;
+          if (!bestFallback || fallbackScore < bestFallback.score) {
+            bestFallback = { anchor, leader, box, segs: candSegs, score: fallbackScore };
+          }
+        }
+      }
+    }
+  }
+  return best || bestFallback || {
+    anchor: { x: atlasRound1(Math.min(500, Math.max(60, beacon.x + 38))), y: atlasRound1(Math.max(40, beacon.y - 38)), align: "left" },
+    leader: [[beacon.x, beacon.y], [atlasRound1(beacon.x + 24), atlasRound1(beacon.y - 38)], [atlasRound1(beacon.x + 38), atlasRound1(beacon.y - 38)]],
+    box: estimateAtlasPinBox({ x: atlasRound1(beacon.x + 38), y: atlasRound1(beacon.y - 38), align: "left" }, label),
+    segs: []
+  };
+}
+
+function buildDynamicRoute(routeId, fromPt, toPt) {
+  const x1 = fromPt.x, y1 = fromPt.y, x2 = toPt.x, y2 = toPt.y;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const lift = Math.max(15, Math.min(46, dist * 0.28 + 11));
+  const steep = Math.abs(y2 - y1) > Math.abs(x2 - x1);
+  const arcCx = atlasRound1(mx + (steep ? 18 : 0));
+  const arcCy = atlasRound1(my - lift);
+  const shadowCx = atlasRound1(mx + (steep ? 6 : 3));
+  const shadowCy = atlasRound1(my + Math.max(5, Math.min(18, dist * 0.1 + 4)));
+  const durSec = Math.max(1.8, Math.min(3.6, 1.5 + dist / 95));
+  const harmonics = [
+    {
+      id: routeId + "-hi",
+      d: `M${x1} ${y1} Q${arcCx} ${atlasRound1(arcCy - Math.max(8, lift * 0.45))}, ${x2} ${y2}`,
+      dur: Math.max(1.5, durSec - 0.3).toFixed(1) + "s",
+      begin: "-0.7s"
+    }
+  ];
+  if (dist >= 40) {
+    harmonics.push({
+      id: routeId + "-lo",
+      d: `M${x1} ${y1} Q${atlasRound1(mx + 2)} ${atlasRound1(my - lift * 0.4)}, ${x2} ${y2}`,
+      dur: (durSec + 0.5).toFixed(1) + "s",
+      begin: "-1.4s"
+    });
+  }
+  return {
+    id: routeId,
+    arc: `M${x1} ${y1} Q${arcCx} ${arcCy}, ${x2} ${y2}`,
+    shadow: `M${x1} ${y1} Q${shadowCx} ${shadowCy}, ${x2} ${y2}`,
+    dur: durSec.toFixed(1) + "s",
+    harmonics
+  };
+}
+
+function buildAtlasModel(currentItems = items) {
+  const cities = japanMap.cities.map((c) => ({
+    ...c,
+    beacon: { ...c.beacon },
+    leader: c.leader.map((pt) => [...pt]),
+    anchor: { ...c.anchor },
+    routes: [...c.routes],
+    prefIds: resolveRegionPrefIds(c.key)
+  }));
+  const routes = coreAtlasRoutes3D.map((rt) => ({
+    ...rt,
+    harmonics: rt.harmonics.map((h) => ({ ...h }))
+  }));
+  const telemetry = { ...cityTelemetry };
+
+  const occupiedBoxes = [
+    { x1: 4, y1: 4, x2: 248, y2: 102 },
+    { x1: 405, y1: 4, x2: 556, y2: 44 },
+    { x1: 4, y1: 492, x2: 378, y2: 556 },
+    { x1: 372, y1: 430, x2: 556, y2: 556 },
+    ...cities.map((c) => estimateAtlasPinBox(c.anchor, c.label))
+  ];
+  const beacons = cities.map((c) => c.beacon);
+  const existingLeaders = cities.flatMap((c) => leaderSegments(c.leader));
+  const coreHubs = cities.slice();
+
+  const seenRegions = [];
+  for (const item of currentItems) {
+    const r = String(item.region || "").trim();
+    if (!r || coreCityKeys.has(r) || r === "地区待确认" || seenRegions.includes(r)) continue;
+    seenRegions.push(r);
+  }
+
+  const okinawaRegions = [];
+  const dynamicRegions = [];
+  let dynIndex = 0;
+
+  for (const regionKey of seenRegions) {
+    const prefIds = resolveRegionPrefIds(regionKey);
+    if (!prefIds.length) continue;
+    if (prefIds.includes(47)) okinawaRegions.push(regionKey);
+
+    const mainlandIds = prefIds.filter((id) => id >= 1 && id <= 46 && prefectureGeo.has(id));
+    if (!mainlandIds.length) continue;
+
+    let beacon = telemetry[regionKey]?.beacon ? { ...telemetry[regionKey].beacon } : null;
+    if (!beacon) {
+      if (mainlandIds.length === 1) {
+        const g = prefectureGeo.get(mainlandIds[0]);
+        beacon = { x: g.cx, y: g.cy };
+      } else {
+        let sumW = 0, sumX = 0, sumY = 0;
+        for (const id of mainlandIds) {
+          const g = prefectureGeo.get(id);
+          sumW += g.area;
+          sumX += g.cx * g.area;
+          sumY += g.cy * g.area;
+        }
+        beacon = { x: atlasRound1(sumX / sumW), y: atlasRound1(sumY / sumW) };
+      }
+    }
+
+    const placed = placeDynamicPin(beacon, regionKey, occupiedBoxes, beacons, existingLeaders);
+    occupiedBoxes.push(placed.box);
+    beacons.push(beacon);
+    existingLeaders.push(...placed.segs);
+
+    let nearestHub = coreHubs[1] || coreHubs[0];
+    let minDist = Infinity;
+    for (const hub of coreHubs) {
+      const d = Math.hypot(hub.beacon.x - beacon.x, hub.beacon.y - beacon.y);
+      if (d < minDist) {
+        minDist = d;
+        nearestHub = hub;
+      }
+    }
+
+    const routeId = "dyn-route-" + dynIndex++;
+    routes.push(buildDynamicRoute(routeId, nearestHub.beacon, beacon));
+
+    const primaryId = mainlandIds[0];
+    const meta = prefectureMeta[primaryId];
+    const padId = String(primaryId).padStart(2, "0");
+    if (!telemetry[regionKey]) {
+      telemetry[regionKey] = {
+        code: "SEC-" + padId + " // " + (meta?.code || "JP"),
+        tag: "TERMINAL-" + padId + " // " + (meta?.code || "JP"),
+        short: "S-" + padId,
+        coords: unprojectAtlas(beacon.x, beacon.y).text,
+        transit: meta ? meta.flavor : regionKey + " · 列岛区域",
+        beacon
+      };
+    }
+
+    const cityObj = {
+      key: regionKey,
+      label: regionKey,
+      beacon,
+      leader: placed.leader,
+      anchor: placed.anchor,
+      routes: [routeId],
+      caption: meta ? meta.name + " · " + meta.flavor : regionKey + " · 列岛补充区域",
+      prefIds: mainlandIds,
+      dynamic: true
+    };
+    cities.push(cityObj);
+    dynamicRegions.push(cityObj);
+  }
+
+  for (const okRegion of okinawaRegions) {
+    if (!telemetry[okRegion]) {
+      const meta47 = prefectureMeta[47];
+      telemetry[okRegion] = {
+        code: "SEC-47 // " + meta47.code,
+        tag: "TERMINAL-47 // " + meta47.code,
+        short: "S-47",
+        coords: "26.21°N 127.68°E",
+        transit: meta47.flavor,
+        beacon: null
+      };
+    }
+  }
+
+  const prefToRegion = new Map();
+  for (const c of dynamicRegions) {
+    if (c.prefIds.length > 1) {
+      for (const id of c.prefIds) prefToRegion.set(id, c.key);
+    }
+  }
+  for (const c of dynamicRegions) {
+    if (c.prefIds.length === 1) prefToRegion.set(c.prefIds[0], c.key);
+  }
+  for (const c of coreHubs) {
+    for (const id of c.prefIds) prefToRegion.set(id, c.key);
+  }
+
+  const okinawaCount = currentItems.filter((item) => resolveRegionPrefIds(item.region).includes(47)).length;
+  return {
+    cities,
+    routes,
+    telemetry,
+    prefToRegion,
+    okinawa: {
+      region: okinawaRegions[0] || null,
+      regions: okinawaRegions,
+      count: okinawaCount
+    }
+  };
+}
+
+let atlasModel = null;
+
 function renderSpotlight(regionKey) {
   const listInRegion = items.filter((x) => inRegion(x, regionKey));
   const savedInRegion = listInRegion.filter((x) => x.added === "已加入").length;
@@ -526,7 +976,7 @@ function renderSpotlight(regionKey) {
       "<h3>" + esc(regionKey) + "</h3>" +
       '<span class="atlas-spotlight-meta">' + listInRegion.length + " 处</span>" +
     "</div>" +
-    '<p class="meta" style="margin:0;color:var(--muted);font-size:.8125rem">' + esc(desc) + "</p>" +
+    '<p class="atlas-spotlight-desc">' + esc(desc) + "</p>" +
     '<div class="atlas-places">' +
       (preview.map((item) =>
         '<button type="button" class="atlas-place-chip" data-detail="' + esc(item.id) + '">' +
@@ -553,17 +1003,18 @@ function updateAtlasTelemetry() {
     captionEl.textContent = meta.name + " · " + meta.flavor;
     return;
   }
-  const city = japanMap.cities.find((c) => c.key === activeAtlasRegion);
-  const tel = cityTelemetry[activeAtlasRegion];
+  const model = atlasModel || buildAtlasModel(items);
+  const city = model.cities.find((c) => c.key === activeAtlasRegion);
+  const tel = model.telemetry[activeAtlasRegion] || cityTelemetry[activeAtlasRegion];
   if (codeEl) {
     codeEl.textContent = tel ? tel.code : "SECTOR // " + activeAtlasRegion;
   }
   if (atlasStyle === "aegis" && tel) {
     captionEl.textContent = tel.coords + " · " + tel.transit;
   } else {
-    captionEl.textContent = city?.caption || (activeAtlasRegion === "地区待确认"
+    captionEl.textContent = city?.caption || (tel ? (prefectureMeta[resolveRegionPrefIds(activeAtlasRegion)[0]]?.name || activeAtlasRegion) + " · " + tel.transit : (activeAtlasRegion === "地区待确认"
       ? "待核实 · 城市待定线索"
-      : activeAtlasRegion + " · 列岛补充区域");
+      : activeAtlasRegion + " · 列岛补充区域"));
   }
 }
 
@@ -581,14 +1032,28 @@ function selectAtlasRegion(regionKey) {
   pinnedPrefId = null;
   const atlas = main.querySelector(".japan-atlas");
   if (!atlas) return;
-  const city = japanMap.cities.find((c) => c.key === regionKey);
+  const model = atlasModel || buildAtlasModel(items);
+  const city = model.cities.find((c) => c.key === regionKey);
   const activeRoutes = new Set(city?.routes || []);
+  const resolvedIds = resolveRegionPrefIds(regionKey);
+  const activeMainlandIds = new Set(resolvedIds.filter((id) => id >= 1 && id <= 46));
+  const isOkinawaActive = resolvedIds.includes(47);
+
   atlas.querySelectorAll(".atlas-pin[data-atlas-region], .atlas-station[data-atlas-region]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.atlasRegion === regionKey));
   });
-  atlas.querySelectorAll(".atlas-pref[data-atlas-region]").forEach((pref) => {
-    pref.classList.toggle("is-active", pref.dataset.atlasRegion === regionKey);
+  atlas.querySelectorAll(".atlas-pref[data-pref-id]").forEach((pref) => {
+    const pid = Number(pref.dataset.prefId);
+    const activePref = pid === 47 ? isOkinawaActive : activeMainlandIds.has(pid);
+    pref.classList.toggle("is-active", activePref);
   });
+  const okCard = atlas.querySelector(".atlas-okinawa-card");
+  if (okCard) {
+    okCard.classList.toggle("is-active", isOkinawaActive);
+    if (okCard.hasAttribute("data-atlas-region")) {
+      okCard.setAttribute("aria-pressed", String(isOkinawaActive));
+    }
+  }
   atlas.querySelectorAll(".atlas-beacon[data-beacon]").forEach((beacon) => {
     beacon.classList.toggle("is-active", beacon.dataset.beacon === regionKey);
   });
@@ -601,9 +1066,9 @@ function selectAtlasRegion(regionKey) {
 
   const liftEl = $("atlas-active-lift");
   if (liftEl) {
-    const activePrefs = regionKey === "地区待确认"
-      ? []
-      : japanMap.prefectures.filter((p) => p.r === regionKey);
+    const activePrefs = activeMainlandIds.size
+      ? japanMap.prefectures.filter((p) => activeMainlandIds.has(p.id))
+      : [];
     if (!activePrefs.length) {
       liftEl.innerHTML = "";
     } else {
@@ -616,7 +1081,7 @@ function selectAtlasRegion(regionKey) {
     }
   }
 
-  const tel = cityTelemetry[regionKey];
+  const tel = model.telemetry[regionKey] || cityTelemetry[regionKey];
   const pt = city?.beacon || tel?.beacon || null;
   const reticle = $("atlas-reticle");
   const spire = $("atlas-spire");
@@ -642,7 +1107,7 @@ function selectAtlasRegion(regionKey) {
 
   syncScannedPrefDom();
   updateAtlasTelemetry();
-  const box = $("atlas-spotlight");
+  const box = $("atlas-spotlight-inner") || $("atlas-spotlight");
   if (box) box.innerHTML = renderSpotlight(regionKey);
 }
 
@@ -661,6 +1126,8 @@ function setAtlasStyle(style) {
   updateAtlasTelemetry();
 }
 
+const tiltProps = ["--tilt-rx", "--tilt-ry", "--glare-x", "--glare-y", "--atlas-px", "--atlas-py"];
+
 function setAtlasView(mode) {
   if (mode !== "3d" && mode !== "flat") return;
   atlasView = mode;
@@ -674,75 +1141,162 @@ function setAtlasView(mode) {
     const wrap = atlas.querySelector(".atlas-map-wrap");
     if (wrap) {
       wrap.removeAttribute("data-tilting");
-      for (const prop of ["--atlas-px", "--atlas-py", "--atlas-lx", "--atlas-ly"]) wrap.style.removeProperty(prop);
+      for (const prop of tiltProps) wrap.style.removeProperty(prop);
     }
   }
+}
+
+function bindGlassTilt(el, opts = {}) {
+  if (!el) return { reset() {} };
+  const maxTilt = opts.maxTilt ?? 11;
+  const enabled = opts.enabled || (() => true);
+  const touchTilt = opts.touchTilt ?? true;
+  const lockTouch = Boolean(opts.lockTouch);
+  let frame = 0, point = null, touchActive = false, startX = 0, startY = 0, startedOnControl = false, startedInControls = false;
+
+  function clearProps() {
+    el.removeAttribute("data-tilting");
+    for (const prop of tiltProps) el.style.removeProperty(prop);
+  }
+
+  function applyPoint(clientX, clientY, evType) {
+    point = { x: clientX, y: clientY, evType };
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (!point || !enabled()) return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const clamp01 = (v) => Math.min(1, Math.max(0, v));
+      const nx = clamp01((point.x - rect.left) / rect.width);
+      const ny = clamp01((point.y - rect.top) / rect.height);
+      const dx = nx * 2 - 1;
+      const dy = ny * 2 - 1;
+      el.style.setProperty("--tilt-rx", (-dy * maxTilt).toFixed(2) + "deg");
+      el.style.setProperty("--tilt-ry", (dx * maxTilt).toFixed(2) + "deg");
+      el.style.setProperty("--glare-x", (nx * 100).toFixed(1) + "%");
+      el.style.setProperty("--glare-y", (ny * 100).toFixed(1) + "%");
+      el.style.setProperty("--atlas-px", dx.toFixed(3));
+      el.style.setProperty("--atlas-py", dy.toFixed(3));
+      el.setAttribute("data-tilting", "");
+      opts.onMove?.(nx, ny, dx, dy, point.x, point.y, point.evType);
+    });
+  }
+
+  function reset() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    point = null;
+    touchActive = false;
+    startedOnControl = false;
+    startedInControls = false;
+    clearProps();
+    opts.onReset?.();
+  }
+
+  el.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch" || !enabled()) return;
+    applyPoint(event.clientX, event.clientY, "pointermove");
+  });
+  el.addEventListener("pointerleave", reset);
+  el.addEventListener("pointercancel", reset);
+
+  if (touchTilt || lockTouch) {
+    el.addEventListener("touchstart", (event) => {
+      if (!enabled() || !event.touches.length) return;
+      const t = event.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+      touchActive = true;
+      startedInControls = Boolean(event.target.closest(".atlas-controls"));
+      startedOnControl = Boolean(event.target.closest("button, a, input, select, .atlas-controls"));
+      if (touchTilt && !startedOnControl) {
+        applyPoint(t.clientX, t.clientY, "touchstart");
+      }
+    }, { passive: true });
+
+    el.addEventListener("touchmove", (event) => {
+      if (!touchActive || !enabled() || !event.touches.length) return;
+      const t = event.touches[0];
+      const dist = Math.hypot(t.clientX - startX, t.clientY - startY);
+      if (startedOnControl && dist <= 8) return;
+      if (lockTouch && !startedOnControl && dist > 8 && event.cancelable) {
+        event.preventDefault();
+      }
+      if (touchTilt && !startedInControls) {
+        applyPoint(t.clientX, t.clientY, "touchmove");
+      }
+    }, { passive: false });
+
+    el.addEventListener("touchend", () => { if (touchActive) reset(); });
+    el.addEventListener("touchcancel", () => { if (touchActive) reset(); });
+  }
+
+  return { reset };
 }
 
 function setUpAtlas() {
   const atlas = main.querySelector(".japan-atlas");
   if (!atlas) return;
   const wrap = atlas.querySelector(".atlas-map-wrap");
-  if (!wrap) return;
-  let frame = 0, pointer = null;
-
-  function resetParallax() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    wrap.removeAttribute("data-tilting");
-    for (const prop of ["--atlas-px", "--atlas-py", "--atlas-lx", "--atlas-ly"]) wrap.style.removeProperty(prop);
-  }
-
-  wrap.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch" || reducedMotion.matches || atlasView !== "3d") return;
-    pointer = { x: event.clientX, y: event.clientY };
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      const rect = wrap.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const clamp01 = (v) => Math.min(1, Math.max(0, v));
-      const nx = clamp01((pointer.x - rect.left) / rect.width);
-      const ny = clamp01((pointer.y - rect.top) / rect.height);
-      wrap.style.setProperty("--atlas-px", (nx * 2 - 1).toFixed(3));
-      wrap.style.setProperty("--atlas-py", (ny * 2 - 1).toFixed(3));
-      wrap.style.setProperty("--atlas-lx", (nx * 100).toFixed(1) + "%");
-      wrap.style.setProperty("--atlas-ly", (ny * 100).toFixed(1) + "%");
-      wrap.setAttribute("data-tilting", "");
+  if (wrap) {
+    bindGlassTilt(wrap, {
+      maxTilt: 9,
+      enabled: () => !reducedMotion.matches && atlasView === "3d",
+      touchTilt: true,
+      lockTouch: true,
+      onMove: (_nx, _ny, _dx, _dy, cx, cy, evType) => {
+        if (evType === "touchmove" && typeof document.elementFromPoint === "function") {
+          const hit = document.elementFromPoint(cx, cy)?.closest?.("[data-pref-id]");
+          const nextId = hit ? Number(hit.dataset.prefId) : null;
+          if (nextId !== scannedPrefId) {
+            scannedPrefId = nextId;
+            syncScannedPrefDom();
+            updateAtlasTelemetry();
+          }
+        }
+      },
+      onReset: () => {
+        if (scannedPrefId !== null) {
+          scannedPrefId = null;
+          syncScannedPrefDom();
+          updateAtlasTelemetry();
+        }
+      }
     });
-  });
 
-  wrap.addEventListener("pointerleave", () => {
-    resetParallax();
-    if (scannedPrefId !== null) {
-      scannedPrefId = null;
-      syncScannedPrefDom();
-      updateAtlasTelemetry();
-    }
-  });
-  wrap.addEventListener("pointercancel", resetParallax);
-
-  wrap.addEventListener("pointerover", (event) => {
-    if (event.pointerType === "touch") return;
-    const pref = event.target.closest("[data-pref-id]");
-    const nextId = pref ? Number(pref.dataset.prefId) : null;
-    if (nextId !== scannedPrefId) {
-      scannedPrefId = nextId;
-      syncScannedPrefDom();
-      updateAtlasTelemetry();
-    }
-  });
-
-  wrap.addEventListener("pointerout", (event) => {
-    if (event.pointerType === "touch") return;
-    if (!event.relatedTarget || !wrap.contains(event.relatedTarget) || !event.relatedTarget.closest?.("[data-pref-id]")) {
-      if (scannedPrefId !== null) {
-        scannedPrefId = null;
+    wrap.addEventListener("pointerover", (event) => {
+      if (event.pointerType === "touch") return;
+      const pref = event.target.closest("[data-pref-id]");
+      const nextId = pref ? Number(pref.dataset.prefId) : null;
+      if (nextId !== scannedPrefId) {
+        scannedPrefId = nextId;
         syncScannedPrefDom();
         updateAtlasTelemetry();
       }
-    }
-  });
+    });
+
+    wrap.addEventListener("pointerout", (event) => {
+      if (event.pointerType === "touch") return;
+      if (!event.relatedTarget || !wrap.contains(event.relatedTarget) || !event.relatedTarget.closest?.("[data-pref-id]")) {
+        if (scannedPrefId !== null) {
+          scannedPrefId = null;
+          syncScannedPrefDom();
+          updateAtlasTelemetry();
+        }
+      }
+    });
+  }
+
+  const spotlight = atlas.querySelector(".atlas-spotlight");
+  if (spotlight) {
+    bindGlassTilt(spotlight, {
+      maxTilt: 10,
+      enabled: () => !reducedMotion.matches,
+      touchTilt: false,
+      lockTouch: false
+    });
+  }
 }
 
 function overview() {
@@ -750,20 +1304,27 @@ function overview() {
   const savedCount = items.filter((x) => x.added === "已加入").length;
   const priorityItems = items.filter((x) => x.priority === "优先");
   const pendingCount = items.filter((x) => x.confirm === "待确认").length;
-  const atlasRegionKeys = [...japanMap.cities.map((c) => c.key), "地区待确认"];
-  const extraAreas = [...new Set(items.map((x) => x.region))].filter((r) => !atlasRegionKeys.includes(r));
-  const stationKeys = [...atlasRegionKeys, ...extraAreas];
+
+  atlasModel = buildAtlasModel(items);
+  const atlasRegionKeys = [...atlasModel.cities.map((c) => c.key), ...atlasModel.okinawa.regions];
+  const extraAreas = [...new Set(items.map((x) => x.region))].filter((r) => r && r !== "地区待确认" && !atlasRegionKeys.includes(r));
+  const stationKeys = [...atlasRegionKeys, ...extraAreas, "地区待确认"];
   if (!stationKeys.includes(activeAtlasRegion)) activeAtlasRegion = "东京";
 
   const planParts = [plan.timing, plan.days ? plan.days + " 天" : "", plan.budget].filter(Boolean);
   const kicker = planParts.length ? planParts.join(" · ") : "随时记录想去的日本街景、作品取景与季节";
   const tbdCount = items.filter((i) => inRegion(i, "地区待确认")).length;
   const silhouettePaths = japanMap.prefectures.map((p) => '<path fill-rule="evenodd" d="' + p.d + '"/>').join("");
+  const okInfo = atlasModel.okinawa;
+  const okActive = okInfo.regions.includes(activeAtlasRegion);
+  const okAttrs = okInfo.region
+    ? ' data-atlas-region="' + esc(okInfo.region) + '" aria-pressed="' + okActive + '" aria-label="' + esc(okInfo.region + " · 冲绳县 · " + okInfo.count + " 处") + '"'
+    : ' aria-label="冲绳县 · 琉球列岛"';
 
   main.innerHTML =
     '<section class="hero">' +
       '<div class="hero-content">' +
-        '<div class="hero-kicker"><span class="hero-kicker-dot" aria-hidden="true"></span><span>' + esc(kicker) + "</span></div>" +
+        '<div class="hero-kicker"><span class="hero-kicker-gem" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2 9.7 6.3 14.8 8 9.7 9.7 8 14.8 6.3 9.7 1.2 8 6.3 6.3Z"/></svg></span><span>' + esc(kicker) + "</span></div>" +
         "<h1>日本旅行手账</h1>" +
         '<p class="hero-lead">从东京开始。把想去的城市风景、作品里的场景和想看的季节，整理成一张张旅行票根。</p>' +
         '<div class="hero-summary" id="hero-summary">' +
@@ -779,11 +1340,18 @@ function overview() {
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「简约浮雕 / 十三机兵」微 3D 沙盘，点选或扫描 47 都道府县</p></div>' +
+    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「简约浮雕 / 十三机兵」磨砂玻璃 3D 沙盘，悬停或触屏滑动体验立体视差</p></div>' +
     '<section class="japan-atlas" data-map-style="' + esc(atlasStyle) + '" data-map-view="' + esc(atlasView) + '" aria-label="日本列岛航线图">' +
-      '<div class="atlas-map-wrap">' +
-        '<div class="atlas-stage">' +
-          '<svg class="atlas-svg" viewBox="' + esc(japanMap.viewBox) + '" role="img" aria-label="日本列岛 47 都道府县微 3D 交互地图">' +
+      '<div class="atlas-ambient" aria-hidden="true">' +
+        '<span class="atlas-orb atlas-orb-a"></span>' +
+        '<span class="atlas-orb atlas-orb-b"></span>' +
+        '<span class="atlas-orb atlas-orb-c"></span>' +
+      "</div>" +
+      '<div class="atlas-map-deck">' +
+        '<div class="atlas-map-wrap">' +
+          '<div class="atlas-glass-plate">' +
+            '<div class="atlas-stage">' +
+              '<svg class="atlas-svg" viewBox="' + esc(japanMap.viewBox) + '" role="img" aria-label="日本列岛 47 都道府县微 3D 交互地图">' +
             "<defs>" +
               '<g id="atlas-land-silhouette">' + silhouettePaths + "</g>" +
               '<linearGradient id="atlas-land-grad" x1="14%" y1="6%" x2="88%" y2="94%">' +
@@ -849,7 +1417,7 @@ function overview() {
               '<filter id="atlas-bokeh-blur" x="-80%" y="-80%" width="260%" height="260%">' +
                 '<feGaussianBlur stdDeviation="2.1"/>' +
               "</filter>" +
-              atlasRoutes3D.map((rt) =>
+              atlasModel.routes.map((rt) =>
                 '<path id="route-arc-' + esc(rt.id) + '" d="' + rt.arc + '"/>' +
                 rt.harmonics.map((h) => '<path id="route-arc-' + esc(h.id) + '" d="' + h.d + '"/>').join("")
               ).join("") +
@@ -899,8 +1467,9 @@ function overview() {
             '<g class="atlas-archipelago">' +
               japanMap.prefectures.map((p) => {
                 const meta = prefectureMeta[p.id];
-                return '<path class="atlas-pref' + (p.r ? " is-interactive" : " is-scannable") + '" fill-rule="evenodd" d="' + p.d + '" data-pref-id="' + p.id + '"' +
-                  (p.r ? ' data-atlas-region="' + esc(p.r) + '"' : "") +
+                const mappedRegion = atlasModel.prefToRegion.get(p.id) || "";
+                return '<path class="atlas-pref' + (mappedRegion ? " is-interactive" : " is-scannable") + '" fill-rule="evenodd" d="' + p.d + '" data-pref-id="' + p.id + '"' +
+                  (mappedRegion ? ' data-atlas-region="' + esc(mappedRegion) + '"' : "") +
                   (meta ? ' aria-label="' + esc(meta.name) + '"' : "") + "/>";
               }).join("") +
               '<use class="atlas-topo-overlay" href="#atlas-land-silhouette" fill="url(#atlas-land-topo)" aria-hidden="true"/>' +
@@ -912,7 +1481,7 @@ function overview() {
               '<circle cx="261.8" cy="356.2" r="0.8"/><circle cx="96.2" cy="400.4" r="0.85"/><circle cx="156.2" cy="376.4" r="0.7"/><circle cx="373.4" cy="241.5" r="0.7"/><circle cx="369.5" cy="100.8" r="0.85"/>' +
             "</g>" +
             '<g class="atlas-routes" aria-hidden="true">' +
-              atlasRoutes3D.map((rt) =>
+              atlasModel.routes.map((rt) =>
                 '<g class="atlas-route-group" data-route="' + esc(rt.id) + '">' +
                   '<path class="atlas-route-shadow" data-route="' + esc(rt.id) + '" d="' + rt.shadow + '"/>' +
                   rt.harmonics.map((h) => '<path class="atlas-route-harmonic" data-route="' + esc(rt.id) + '" d="' + h.d + '"/>').join("") +
@@ -957,12 +1526,12 @@ function overview() {
               "</g>" +
             "</g>" +
             '<g class="atlas-leaders" aria-hidden="true">' +
-              japanMap.cities.map((c) =>
+              atlasModel.cities.map((c) =>
                 '<polyline class="atlas-leader" data-leader="' + esc(c.key) + '" points="' + c.leader.map((pt) => pt.join(",")).join(" ") + '"/>'
               ).join("") +
             "</g>" +
             '<g class="atlas-beacons">' +
-              japanMap.cities.map((c) =>
+              atlasModel.cities.map((c) =>
                 '<g class="atlas-beacon" data-beacon="' + esc(c.key) + '" data-atlas-region="' + esc(c.key) + '">' +
                   '<circle class="atlas-beacon-hit" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="13"/>' +
                   '<circle class="atlas-beacon-pulse" cx="' + c.beacon.x + '" cy="' + c.beacon.y + '" r="6"/>' +
@@ -972,11 +1541,14 @@ function overview() {
                 "</g>"
               ).join("") +
             "</g>" +
-          "</svg>" +
+              "</svg>" +
+            "</div>" +
+            '<div class="atlas-glare" aria-hidden="true"></div>' +
+          "</div>" +
           '<div class="atlas-pins-layer">' +
-            japanMap.cities.map((c) => {
+            atlasModel.cities.map((c) => {
               const count = items.filter((i) => inRegion(i, c.key)).length;
-              const tel = cityTelemetry[c.key];
+              const tel = atlasModel.telemetry[c.key] || cityTelemetry[c.key];
               return '<button type="button" class="atlas-pin" data-atlas-region="' + esc(c.key) + '" data-anchor="' + esc(c.anchor.align) + '" aria-pressed="' + (activeAtlasRegion === c.key) + '" style="left:' + (c.anchor.x / 5.6).toFixed(2) + "%;top:" + (c.anchor.y / 5.6).toFixed(2) + '%">' +
                 '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
                 (tel?.short ? '<span class="atlas-pin-sec">' + esc(tel.short) + "</span>" : "") +
@@ -985,46 +1557,46 @@ function overview() {
               "</button>";
             }).join("") +
           "</div>" +
-        "</div>" +
-        '<div class="atlas-hud-glass" aria-hidden="true"></div>' +
-        '<span class="atlas-hud-mark" aria-hidden="true">' + (atlasStyle === "aegis" ? "SECTOR // JP-47" : "RELIEF // JP-47") + "</span>" +
-        '<div class="atlas-controls">' +
-          '<div class="atlas-mode-group" role="group" aria-label="地图视觉风格">' +
-            '<button type="button" class="atlas-mode-btn" data-map-style-btn="relief" aria-pressed="' + (atlasStyle === "relief") + '">简约浮雕</button>' +
-            '<button type="button" class="atlas-mode-btn" data-map-style-btn="aegis" aria-pressed="' + (atlasStyle === "aegis") + '">十三机兵</button>' +
+          '<span class="atlas-hud-mark" aria-hidden="true">' + (atlasStyle === "aegis" ? "SECTOR // JP-47" : "RELIEF // JP-47") + "</span>" +
+          '<div class="atlas-controls">' +
+            '<div class="atlas-mode-group" role="group" aria-label="地图视觉风格">' +
+              '<button type="button" class="atlas-mode-btn" data-map-style-btn="relief" aria-pressed="' + (atlasStyle === "relief") + '">简约浮雕</button>' +
+              '<button type="button" class="atlas-mode-btn" data-map-style-btn="aegis" aria-pressed="' + (atlasStyle === "aegis") + '">十三机兵</button>' +
+            "</div>" +
+            '<button type="button" class="atlas-view-btn" data-map-view-toggle aria-pressed="' + (atlasView === "3d") + '" title="切换 3D 倾斜沙盘 / 平面俯视">3D</button>' +
           "</div>" +
-          '<button type="button" class="atlas-view-btn" data-map-view-toggle aria-pressed="' + (atlasView === "3d") + '" title="切换 3D 倾斜沙盘 / 平面俯视">3D</button>' +
+          '<button type="button" class="atlas-pin atlas-pin-tbd" data-atlas-region="地区待确认" aria-pressed="' + (activeAtlasRegion === "地区待确认") + '">' +
+            '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
+            '<span>待核实<span class="atlas-pin-tbd-ext">线索</span></span>' +
+            '<span class="atlas-pin-count">' + tbdCount + "</span>" +
+          "</button>" +
+          '<div class="atlas-telemetry" id="atlas-telemetry" aria-live="polite">' +
+            '<span class="atlas-telemetry-code" id="atlas-telemetry-code"></span>' +
+            '<span class="atlas-telemetry-text" id="atlas-caption"></span>' +
+          "</div>" +
+          '<button type="button" class="atlas-okinawa-card' + (okActive ? " is-active" : "") + '" data-pref-id="47"' + okAttrs + ">" +
+            '<span class="atlas-okinawa-label">SUB-47 · 冲绳</span>' +
+            (okInfo.region ? '<span class="atlas-okinawa-count">' + okInfo.count + "</span>" : "") +
+            '<svg class="atlas-okinawa-svg" viewBox="404 460 128 82" aria-hidden="true">' +
+              "<defs>" +
+                '<path id="atlas-okinawa-shape" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
+                '<linearGradient id="atlas-ok-grad" x1="14%" y1="6%" x2="88%" y2="94%">' +
+                  '<stop offset="0%" stop-color="var(--atlas-land-hi)"/>' +
+                  '<stop offset="52%" stop-color="var(--atlas-land-mid)"/>' +
+                  '<stop offset="100%" stop-color="var(--atlas-land-lo)"/>' +
+                "</linearGradient>" +
+                '<filter id="atlas-ok-shadow" x="-20%" y="-20%" width="140%" height="140%">' +
+                  '<feGaussianBlur stdDeviation="2.6"/>' +
+                "</filter>" +
+              "</defs>" +
+              '<use class="atlas-cast-shadow" href="#atlas-okinawa-shape" transform="translate(2.4, 6)" filter="url(#atlas-ok-shadow)"/>' +
+              '<use class="atlas-extrude atlas-extrude-3" href="#atlas-okinawa-shape" transform="translate(1.4, 4.2)"/>' +
+              '<use class="atlas-extrude atlas-extrude-2" href="#atlas-okinawa-shape" transform="translate(0.9, 2.8)"/>' +
+              '<use class="atlas-extrude atlas-extrude-1" href="#atlas-okinawa-shape" transform="translate(0.45, 1.4)"/>' +
+              '<path class="atlas-pref atlas-okinawa' + (okInfo.region ? " is-interactive" : " is-scannable") + (okActive ? " is-active" : "") + '" data-pref-id="47"' + (okInfo.region ? ' data-atlas-region="' + esc(okInfo.region) + '"' : "") + ' fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
+            "</svg>" +
+          "</button>" +
         "</div>" +
-        '<button type="button" class="atlas-pin atlas-pin-tbd" data-atlas-region="地区待确认" aria-pressed="' + (activeAtlasRegion === "地区待确认") + '">' +
-          '<span class="atlas-pin-dot" aria-hidden="true"></span>' +
-          '<span>待核实<span class="atlas-pin-tbd-ext">线索</span></span>' +
-          '<span class="atlas-pin-count">' + tbdCount + "</span>" +
-        "</button>" +
-        '<div class="atlas-telemetry" id="atlas-telemetry" aria-live="polite">' +
-          '<span class="atlas-telemetry-code" id="atlas-telemetry-code"></span>' +
-          '<span class="atlas-telemetry-text" id="atlas-caption"></span>' +
-        "</div>" +
-        '<button type="button" class="atlas-okinawa-card" data-pref-id="47" aria-label="冲绳县 · 琉球列岛">' +
-          '<span class="atlas-okinawa-label">SUB-47 · 冲绳</span>' +
-          '<svg class="atlas-okinawa-svg" viewBox="404 460 128 82" aria-hidden="true">' +
-            "<defs>" +
-              '<path id="atlas-okinawa-shape" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
-              '<linearGradient id="atlas-ok-grad" x1="14%" y1="6%" x2="88%" y2="94%">' +
-                '<stop offset="0%" stop-color="var(--atlas-land-hi)"/>' +
-                '<stop offset="52%" stop-color="var(--atlas-land-mid)"/>' +
-                '<stop offset="100%" stop-color="var(--atlas-land-lo)"/>' +
-              "</linearGradient>" +
-              '<filter id="atlas-ok-shadow" x="-20%" y="-20%" width="140%" height="140%">' +
-                '<feGaussianBlur stdDeviation="2.6"/>' +
-              "</filter>" +
-            "</defs>" +
-            '<use class="atlas-cast-shadow" href="#atlas-okinawa-shape" transform="translate(2.4, 6)" filter="url(#atlas-ok-shadow)"/>' +
-            '<use class="atlas-extrude atlas-extrude-3" href="#atlas-okinawa-shape" transform="translate(1.4, 4.2)"/>' +
-            '<use class="atlas-extrude atlas-extrude-2" href="#atlas-okinawa-shape" transform="translate(0.9, 2.8)"/>' +
-            '<use class="atlas-extrude atlas-extrude-1" href="#atlas-okinawa-shape" transform="translate(0.45, 1.4)"/>' +
-            '<path class="atlas-pref atlas-okinawa" data-pref-id="47" fill-rule="evenodd" d="' + japanMap.okinawa + '"/>' +
-          "</svg>" +
-        "</button>" +
       "</div>" +
       '<div class="atlas-side">' +
         '<div class="atlas-stations" role="group" aria-label="城市航站列表">' +
@@ -1035,7 +1607,12 @@ function overview() {
             "</button>";
           }).join("") +
         "</div>" +
-        '<div class="atlas-spotlight" id="atlas-spotlight">' + renderSpotlight(activeAtlasRegion) + "</div>" +
+        '<div class="atlas-spotlight-deck">' +
+          '<div class="atlas-spotlight" id="atlas-spotlight">' +
+            '<div class="glass-card-bg" aria-hidden="true"><div class="glass-glare"></div></div>' +
+            '<div class="atlas-spotlight-inner" id="atlas-spotlight-inner">' + renderSpotlight(activeAtlasRegion) + "</div>" +
+          "</div>" +
+        "</div>" +
       "</div>" +
     "</section>" +
     '<div class="section-title" id="priorities"><h2>重点必去</h2>' + scoped({ only: "priority" }, "查看全部必去 →") + "</div>" +
@@ -1386,14 +1963,28 @@ function exportMarkdown() {
   notify("已导出 Markdown 手账");
 }
 
-/* 3D 封面悬停与抽屉/底栏滑出动画 */
+/* 3D 封面悬停/触屏视差与抽屉/底栏滑出动画 */
 let panel = null;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 let pointedCard = null, pointerFrame = 0, pointerPosition = null;
+let touchCardState = null;
+
+function clearTouchPress() {
+  if (!touchCardState) return;
+  const { el } = touchCardState;
+  touchCardState = null;
+  el.removeAttribute("data-touch-press");
+  if (el !== pointedCard) {
+    el.style.removeProperty("--light-x");
+    el.style.removeProperty("--light-y");
+  }
+}
 
 function resetCardMotion() {
+  clearTouchPress();
   if (pointerFrame) cancelAnimationFrame(pointerFrame);
   pointerFrame = 0;
+  pointerPosition = null;
   if (!pointedCard) return;
   pointedCard.removeAttribute("data-pointed");
   for (const key of ["--aim-x", "--aim-y", "--light-x", "--light-y", "--material-x", "--material-y", "--material-visible"]) {
@@ -1402,18 +1993,19 @@ function resetCardMotion() {
   pointedCard = null;
 }
 
-main.addEventListener("pointermove", (event) => {
-  if (reducedMotion.matches || !finePointer.matches || event.pointerType === "touch") return;
-  const cardEl = event.target.closest(".card");
+function updateCardPointer(cardEl, clientX, clientY) {
+  if (reducedMotion.matches) return;
   if (cardEl !== pointedCard) resetCardMotion();
   if (!cardEl) return;
   pointedCard = cardEl;
-  pointerPosition = { x: event.clientX, y: event.clientY };
+  pointerPosition = { x: clientX, y: clientY };
   if (pointerFrame) return;
   pointerFrame = requestAnimationFrame(() => {
     pointerFrame = 0;
-    const rect = cardEl.getBoundingClientRect();
-    const coverEl = cardEl.querySelector(".card-cover");
+    if (!pointedCard || !pointerPosition) return;
+    const targetCard = pointedCard;
+    const rect = targetCard.getBoundingClientRect();
+    const coverEl = targetCard.querySelector(".card-cover");
     if (!coverEl || !rect.width || !rect.height) return;
     const cover = coverEl.getBoundingClientRect();
     const clamp = (v) => Math.min(1, Math.max(0, v));
@@ -1421,21 +2013,52 @@ main.addEventListener("pointermove", (event) => {
     const y = clamp((pointerPosition.y - rect.top) / rect.height);
     const coverX = cover.width ? (pointerPosition.x - cover.left) / cover.width : 0.5;
     const coverY = cover.height ? (pointerPosition.y - cover.top) / cover.height : 0.5;
-    cardEl.style.setProperty("--aim-x", (2 * x - 1).toFixed(3));
-    cardEl.style.setProperty("--aim-y", (2 * y - 1).toFixed(3));
-    cardEl.style.setProperty("--light-x", (100 * x).toFixed(1) + "%");
-    cardEl.style.setProperty("--light-y", (100 * y).toFixed(1) + "%");
-    cardEl.style.setProperty("--material-x", (100 * clamp(coverX)).toFixed(1) + "%");
-    cardEl.style.setProperty("--material-y", (100 * clamp(coverY)).toFixed(1) + "%");
-    cardEl.style.setProperty("--material-visible", coverX >= 0 && coverX <= 1 && coverY >= 0 && coverY <= 1 ? "1" : "0");
-    cardEl.setAttribute("data-pointed", "");
+    targetCard.style.setProperty("--aim-x", (2 * x - 1).toFixed(3));
+    targetCard.style.setProperty("--aim-y", (2 * y - 1).toFixed(3));
+    targetCard.style.setProperty("--light-x", (100 * x).toFixed(1) + "%");
+    targetCard.style.setProperty("--light-y", (100 * y).toFixed(1) + "%");
+    targetCard.style.setProperty("--material-x", (100 * clamp(coverX)).toFixed(1) + "%");
+    targetCard.style.setProperty("--material-y", (100 * clamp(coverY)).toFixed(1) + "%");
+    targetCard.style.setProperty("--material-visible", coverX >= 0 && coverX <= 1 && coverY >= 0 && coverY <= 1 ? "1" : "0");
+    targetCard.setAttribute("data-pointed", "");
   });
+}
+
+main.addEventListener("pointermove", (event) => {
+  if (!finePointer.matches || event.pointerType === "touch") return;
+  updateCardPointer(event.target.closest(".card"), event.clientX, event.clientY);
 });
 main.addEventListener("pointerout", (event) => {
   if (pointedCard && (!event.relatedTarget || !pointedCard.contains(event.relatedTarget))) resetCardMotion();
 });
 main.addEventListener("pointercancel", resetCardMotion);
-finePointer.addEventListener?.("change", resetCardMotion);
+main.addEventListener("touchstart", (event) => {
+  resetCardMotion();
+  if (reducedMotion.matches || !event.touches.length) return;
+  if (event.target.closest(".bookmark-btn")) return;
+  const cardEl = event.target.closest(".card");
+  if (!cardEl) return;
+  const t = event.touches[0];
+  const rect = cardEl.getBoundingClientRect();
+  if (rect.width && rect.height) {
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const lx = clamp((t.clientX - rect.left) / rect.width) * 100;
+    const ly = clamp((t.clientY - rect.top) / rect.height) * 100;
+    cardEl.style.setProperty("--light-x", lx.toFixed(1) + "%");
+    cardEl.style.setProperty("--light-y", ly.toFixed(1) + "%");
+  }
+  cardEl.setAttribute("data-touch-press", "");
+  touchCardState = { el: cardEl, startX: t.clientX, startY: t.clientY };
+}, { passive: true });
+main.addEventListener("touchmove", (event) => {
+  if (!touchCardState || !event.touches.length) return;
+  const t = event.touches[0];
+  if (Math.hypot(t.clientX - touchCardState.startX, t.clientY - touchCardState.startY) > 8) {
+    clearTouchPress();
+  }
+}, { passive: true });
+main.addEventListener("touchend", clearTouchPress);
+main.addEventListener("touchcancel", clearTouchPress);
 
 const panelEase = "cubic-bezier(.22, .88, .3, 1)";
 function motionValue(name, fallback) {
@@ -1534,11 +2157,9 @@ function renderDetailBody(item) {
   $("detail-content").innerHTML =
     '<p class="detail-location">' + esc(location) + "</p>" +
     '<div class="detail-quick-bar">' +
-      '<button type="button" data-detail-toggle="' + esc(item.id) + '" aria-pressed="' + isSaved + '"' +
-      (isSaved ? ' style="background:var(--amber);border-color:var(--amber);color:#fff;font-weight:700"' : "") +
+      '<button type="button" class="detail-save-btn' + (isSaved ? " is-saved" : "") + '" data-detail-toggle="' + esc(item.id) + '" aria-pressed="' + isSaved + '"' +
       (savingIds.has(item.id) ? " disabled" : "") + ">" + (isSaved ? iconSvg.bookmarkSolid + " 已加入行程" : iconSvg.bookmarkOutline + " 加入收藏") + "</button>" +
-      '<button type="button" data-detail-priority="' + esc(item.id) + '" aria-pressed="' + isPriority + '"' +
-      (isPriority ? ' style="background:var(--accent-soft);border-color:var(--accent);color:var(--accent)"' : "") +
+      '<button type="button" class="detail-priority-btn' + (isPriority ? " is-priority" : "") + '" data-detail-priority="' + esc(item.id) + '" aria-pressed="' + isPriority + '"' +
       (savingIds.has(item.id) ? " disabled" : "") + ">" + iconSvg.star + (isPriority ? " 已设为必去" : " 设为必去") + "</button>" +
     "</div>" +
     '<div class="detail-chips">' +
@@ -1704,7 +2325,7 @@ async function patchItem(id, patch, message, opts = {}) {
           "<div>" + priorityCount + "<span>必去</span></div>" +
           (pendingCount ? "<div>" + pendingCount + "<span>待核实</span></div>" : "");
       }
-      const box = $("atlas-spotlight");
+      const box = $("atlas-spotlight-inner") || $("atlas-spotlight");
       if (box) box.innerHTML = renderSpotlight(activeAtlasRegion);
     } else if (current === "list") {
       const sub = $("list-heading-sub");
@@ -1807,7 +2428,7 @@ document.addEventListener("click", async (event) => {
     return;
   }
   const scannedPref = event.target.closest("[data-pref-id]");
-  if (scannedPref && !scannedPref.dataset.atlasRegion) {
+  if (scannedPref && !scannedPref.closest("[data-atlas-region]")) {
     const prefId = Number(scannedPref.dataset.prefId);
     pinnedPrefId = pinnedPrefId === prefId ? null : prefId;
     scannedPrefId = null;
