@@ -1082,14 +1082,18 @@ function setUpListBanner() {
 function list(animate = false) {
   const total = items.length;
   const savedCount = items.filter((x) => x.added === "已加入").length;
-  const regions = [
+  const baseRegions = [
     ["", "全部"],
     ["东京", "东京"],
     ["京都", "京都"],
     ["大阪", "大阪"],
-    ["北海道", "北海道"],
-    ["地区待确认", "待确认"]
+    ["北海道", "北海道"]
   ];
+  const knownRegionKeys = new Set([...baseRegions.map(([val]) => val), "地区待确认"]);
+  const extraRegions = [...new Set(items.map((x) => x.region))]
+    .filter((r) => r && !knownRegionKeys.has(r))
+    .map((r) => [r, r]);
+  const regions = [...baseRegions, ...extraRegions, ["地区待确认", "待确认"]];
   const seasons = ["春", "夏", "秋", "冬", "全年"].filter((s) => items.some((x) => x.season === s));
   const works = [...new Set(items.flatMap(workValues))].sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
   if (listState.region && !regions.some(([val]) => val === listState.region)) {
