@@ -1177,7 +1177,7 @@ function bindGlassTilt(el, opts = {}) {
   const touchTilt = opts.touchTilt ?? true;
   const lockTouch = Boolean(opts.lockTouch);
   let frame = 0, point = null, cachedRect = null;
-  let touchActive = false, gestureMode = "undecided", startX = 0, startY = 0, startedOnControl = false, startedInControls = false;
+  let touchActive = false, startX = 0, startY = 0, startedOnControl = false, startedInControls = false;
 
   function clearProps() {
     el.removeAttribute("data-tilting");
@@ -1222,7 +1222,6 @@ function bindGlassTilt(el, opts = {}) {
     point = null;
     cachedRect = null;
     touchActive = false;
-    gestureMode = "undecided";
     startedOnControl = false;
     startedInControls = false;
     clearProps();
@@ -1242,47 +1241,66 @@ function bindGlassTilt(el, opts = {}) {
   el.addEventListener("pointercancel", reset);
 
   if (touchTilt || lockTouch) {
+    let holdTimer = 0;
+    let holdArmed = false;
+
+    const clearHold = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+      holdArmed = false;
+      el.removeAttribute("data-touch-press");
+    };
+
+    const endTouch = () => {
+      const wasArmed = holdArmed;
+      clearHold();
+      if (wasArmed || touchActive) reset();
+    };
+
     el.addEventListener("touchstart", (event) => {
       if (!enabled() || !event.touches.length) return;
       const t = event.touches[0];
       startX = t.clientX;
       startY = t.clientY;
       cachedRect = el.getBoundingClientRect();
-      touchActive = true;
-      gestureMode = "undecided";
       startedInControls = Boolean(event.target.closest(".atlas-controls"));
       startedOnControl = Boolean(event.target.closest("button, a, input, select, .atlas-controls"));
+      if (startedOnControl) return;
+      touchActive = true;
+      holdArmed = false;
+      // 只有按住约 200ms 触发下压反馈后，滑动才会进入 3D 倾斜；直接滑动不拦截，顺畅滚屏
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        if (!touchActive || !enabled()) return;
+        holdArmed = true;
+        el.setAttribute("data-touch-press", "");
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          try { navigator.vibrate(10); } catch {}
+        }
+      }, 200);
     }, { passive: true });
 
     el.addEventListener("touchmove", (event) => {
       if (!touchActive || !enabled() || !event.touches.length) return;
-      if (gestureMode === "scroll") return;
       const t = event.touches[0];
-      const absDx = Math.abs(t.clientX - startX);
-      const absDy = Math.abs(t.clientY - startY);
-      const dist = Math.hypot(absDx, absDy);
-      if (dist <= 8) return;
-      if (gestureMode === "undecided") {
-        // 纵向滑动优先交给页面原生滚屏；仅横向/明显斜向拖动才进入 3D 沙盘倾斜
-        if (absDy > absDx * 1.05 || startedOnControl) {
-          gestureMode = "scroll";
-          clearProps();
-          return;
+      if (!holdArmed) {
+        if (Math.hypot(t.clientX - startX, t.clientY - startY) > 8) {
+          clearHold();
+          touchActive = false;
         }
-        gestureMode = "tilt";
+        return;
       }
-      if (gestureMode === "tilt") {
-        if (lockTouch && !startedOnControl && event.cancelable) {
-          event.preventDefault();
-        }
-        if (touchTilt && !startedInControls) {
-          applyPoint(t.clientX, t.clientY, "touchmove");
-        }
+      if (lockTouch && !startedOnControl && event.cancelable) {
+        event.preventDefault();
+      }
+      el.removeAttribute("data-touch-press");
+      if (touchTilt && !startedInControls) {
+        applyPoint(t.clientX, t.clientY, "touchmove");
       }
     }, { passive: false });
 
-    el.addEventListener("touchend", () => { if (touchActive) reset(); });
-    el.addEventListener("touchcancel", () => { if (touchActive) reset(); });
+    el.addEventListener("touchend", endTouch, { passive: true });
+    el.addEventListener("touchcancel", endTouch, { passive: true });
   }
 
   return {
@@ -1357,8 +1375,15 @@ function setUpAtlas() {
         }
       };
 
+      let scrollPausedUntil = 0;
+      const onScrollPause = () => {
+        scrollPausedUntil = performance.now() + 320;
+        if (gyroFrame) { cancelAnimationFrame(gyroFrame); gyroFrame = 0; }
+      };
+
       const onOrient = (ev) => {
         if (!inView || atlasView !== "3d" || reducedMotion.matches || tiltApi.isInteracting()) return;
+        if (performance.now() < scrollPausedUntil) return;
         if (typeof ev.beta !== "number" || typeof ev.gamma !== "number") return;
         if (baseBeta === null || baseGamma === null) {
           baseBeta = ev.beta;
@@ -1371,8 +1396,10 @@ function setUpAtlas() {
         if (!gyroFrame) gyroFrame = requestAnimationFrame(tickGyro);
       };
 
+      window.addEventListener("scroll", onScrollPause, { passive: true });
       window.addEventListener("deviceorientation", onOrient, { passive: true });
       atlasGyroCleanup = () => {
+        window.removeEventListener("scroll", onScrollPause);
         window.removeEventListener("deviceorientation", onOrient);
         if (gyroFrame) cancelAnimationFrame(gyroFrame);
         if (io) io.disconnect();
@@ -1454,12 +1481,13 @@ function overview() {
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「浮雕 / 机兵 / 绯樱 / 琉璃」液态玻璃 3D 沙盘，悬停、左右轻滑或倾斜手机体验立体视差</p></div>' +
+    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「浮雕 / 机兵 / 绯樱 / 琉璃」液态玻璃 3D 沙盘，悬停或长按拖动体验立体视差</p></div>' +
     '<section class="japan-atlas" data-map-style="' + esc(atlasStyle) + '" data-map-view="' + esc(atlasView) + '" aria-label="日本列岛航线图">' +
       '<div class="atlas-ambient" aria-hidden="true">' +
         '<span class="atlas-orb atlas-orb-a"></span>' +
         '<span class="atlas-orb atlas-orb-b"></span>' +
         '<span class="atlas-orb atlas-orb-c"></span>' +
+        '<span class="atlas-fx-layer"></span>' +
       "</div>" +
       '<div class="atlas-map-deck">' +
         '<div class="atlas-map-wrap">' +
