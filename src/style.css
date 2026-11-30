@@ -183,25 +183,27 @@
   --aegis-city-light: transparent;
   --aegis-scan-fill: rgba(36, 86, 134, 0.18);
   --aegis-scan-stroke: #245685;
-  --atlas-shell-bg: linear-gradient(145deg, #fcfaf6 0%, #f4f7fb 52%, #f9f3ec 100%);
-  --atlas-orb-a-relief: rgba(112, 186, 246, 0.44);
-  --atlas-orb-b-relief: rgba(252, 194, 142, 0.44);
-  --atlas-orb-c-relief: rgba(196, 176, 248, 0.36);
-  --atlas-orb-a-aegis: rgba(108, 184, 248, 0.48);
-  --atlas-orb-b-aegis: rgba(248, 146, 128, 0.46);
-  --atlas-orb-c-aegis: rgba(184, 154, 244, 0.38);
-  --glass-card-bg: rgba(255, 255, 255, 0.4);
-  --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.18) 100%);
-  --glass-card-border: rgba(255, 255, 255, 0.82);
-  --glass-rim-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 10px 22px -12px rgba(255, 255, 255, 0.56), inset 0 -1px 0 rgba(255, 255, 255, 0.44), inset 0 -8px 18px -12px rgba(148, 186, 224, 0.22);
-  --glass-hud-shadow: 0 6px 18px -4px rgba(24, 38, 62, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 -1px 0 rgba(255, 255, 255, 0.4);
-  --glass-card-shadow: 0 20px 44px -14px rgba(24, 38, 62, 0.14), 0 0 0 1px rgba(24, 38, 62, 0.05);
-  --glass-station-active-bg: rgba(29, 70, 109, 0.86);
-  --glass-station-active-border: rgba(29, 70, 109, 0.86);
+  --atlas-shell-bg: linear-gradient(140deg, #c7d9ee 0%, #d9e4f3 48%, #d4cfe8 100%);
+  --atlas-orb-a-relief: rgba(56, 150, 238, 0.58);
+  --atlas-orb-b-relief: rgba(248, 152, 86, 0.52);
+  --atlas-orb-c-relief: rgba(142, 118, 240, 0.46);
+  --atlas-orb-a-aegis: rgba(46, 152, 244, 0.62);
+  --atlas-orb-b-aegis: rgba(242, 108, 92, 0.56);
+  --atlas-orb-c-aegis: rgba(136, 104, 238, 0.48);
+  --glass-card-bg: rgba(255, 255, 255, 0.42);
+  --glass-sheen: linear-gradient(132deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.16) 24%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.12) 78%, rgba(210, 232, 255, 0.32) 100%);
+  --glass-card-border: rgba(255, 255, 255, 0.88);
+  --glass-rim-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 1px 0 0 rgba(255, 255, 255, 0.68), inset 0 12px 24px -14px rgba(255, 255, 255, 0.74), inset 0 -1.5px 0 rgba(28, 62, 104, 0.18), inset 0 -10px 20px -12px rgba(72, 122, 182, 0.24);
+  --glass-hud-shadow: 0 8px 20px -6px rgba(20, 42, 72, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(28, 62, 104, 0.12);
+  --glass-card-shadow: 0 24px 50px -16px rgba(20, 42, 76, 0.28), 0 4px 12px -4px rgba(20, 42, 76, 0.12), 0 0 0 1px rgba(25, 52, 92, 0.1);
+  --glass-station-active-bg: rgba(29, 70, 109, 0.88);
+  --glass-station-active-border: rgba(29, 70, 109, 0.88);
   --glass-station-active-ink: #ffffff;
-  --glass-station-active-shadow: 0 10px 24px -8px rgba(29, 70, 109, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.38);
-  --glass-glare-core: rgba(255, 255, 255, 0.52);
-  --glass-glare-mid: rgba(255, 253, 248, 0.18);
+  --glass-station-active-shadow: 0 10px 24px -8px rgba(29, 70, 109, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --glass-glare-core: rgba(255, 255, 255, 0.36);
+  --glass-glare-mid: rgba(215, 238, 255, 0.13);
+  --glass-glare-blend: normal;
+  --glass-backdrop-grid: rgba(29, 70, 109, 0.085);
   --hero-kicker-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(242, 247, 252, 0.46));
   --hero-kicker-border: rgba(29, 70, 109, 0.16);
   --hero-kicker-ink: #1d466d;
@@ -458,25 +460,27 @@
     --aegis-city-light: rgba(255, 214, 148, 0.78);
     --aegis-scan-fill: rgba(116, 210, 255, 0.26);
     --aegis-scan-stroke: #b8ebff;
-    --atlas-shell-bg: radial-gradient(ellipse 96% 88% at 18% 12%, #0d162e 0%, #070b18 52%, #04060f 100%);
-    --atlas-orb-a-relief: rgba(56, 189, 248, 0.44);
-    --atlas-orb-b-relief: rgba(129, 140, 248, 0.38);
-    --atlas-orb-c-relief: rgba(245, 158, 11, 0.24);
-    --atlas-orb-a-aegis: rgba(72, 198, 255, 0.48);
-    --atlas-orb-b-aegis: rgba(139, 92, 246, 0.38);
-    --atlas-orb-c-aegis: rgba(244, 124, 114, 0.34);
-    --glass-card-bg: rgba(255, 255, 255, 0.055);
-    --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.01) 46%, rgba(255, 255, 255, 0.04) 100%);
-    --glass-card-border: rgba(255, 255, 255, 0.19);
-    --glass-rim-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 10px 22px -12px rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.14), inset 0 -8px 18px -12px rgba(125, 211, 252, 0.12);
-    --glass-hud-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
-    --glass-card-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(0, 0, 0, 0.28);
-    --glass-station-active-bg: rgba(56, 189, 248, 0.2);
-    --glass-station-active-border: rgba(125, 211, 252, 0.58);
+    --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 22% 14%, #101624 0%, #070a12 54%, #020308 100%);
+    --atlas-orb-a-relief: rgba(212, 168, 96, 0.34);
+    --atlas-orb-b-relief: rgba(96, 148, 224, 0.28);
+    --atlas-orb-c-relief: rgba(148, 163, 184, 0.18);
+    --atlas-orb-a-aegis: rgba(34, 211, 238, 0.38);
+    --atlas-orb-b-aegis: rgba(124, 58, 237, 0.34);
+    --atlas-orb-c-aegis: rgba(244, 63, 94, 0.26);
+    --glass-card-bg: rgba(8, 12, 22, 0.48);
+    --glass-sheen: linear-gradient(132deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 26%, rgba(255, 255, 255, 0.0) 52%, rgba(255, 255, 255, 0.06) 100%);
+    --glass-card-border: rgba(255, 255, 255, 0.26);
+    --glass-rim-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48), inset 1px 0 0 rgba(255, 255, 255, 0.2), inset 0 10px 20px -14px rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.18), inset 0 -8px 18px -12px rgba(0, 0, 0, 0.4);
+    --glass-hud-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+    --glass-card-shadow: 0 26px 56px -14px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.09);
+    --glass-station-active-bg: rgba(56, 189, 248, 0.24);
+    --glass-station-active-border: rgba(125, 211, 252, 0.64);
     --glass-station-active-ink: #f0f9ff;
-    --glass-station-active-shadow: 0 10px 26px -8px rgba(56, 189, 248, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(125, 211, 252, 0.22);
-    --glass-glare-core: rgba(255, 255, 255, 0.28);
-    --glass-glare-mid: rgba(255, 255, 255, 0.09);
+    --glass-station-active-shadow: 0 10px 26px -8px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.46), inset 0 -1px 0 rgba(125, 211, 252, 0.26);
+    --glass-glare-core: rgba(255, 255, 255, 0.16);
+    --glass-glare-mid: rgba(186, 230, 253, 0.055);
+    --glass-glare-blend: screen;
+    --glass-backdrop-grid: rgba(255, 255, 255, 0.06);
     --hero-kicker-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(56, 189, 248, 0.06));
     --hero-kicker-border: rgba(125, 211, 252, 0.26);
     --hero-kicker-ink: #bae6fd;
@@ -691,25 +695,27 @@
   --aegis-city-light: rgba(255, 214, 148, 0.78);
   --aegis-scan-fill: rgba(116, 210, 255, 0.26);
   --aegis-scan-stroke: #b8ebff;
-  --atlas-shell-bg: radial-gradient(ellipse 96% 88% at 18% 12%, #0d162e 0%, #070b18 52%, #04060f 100%);
-  --atlas-orb-a-relief: rgba(56, 189, 248, 0.44);
-  --atlas-orb-b-relief: rgba(129, 140, 248, 0.38);
-  --atlas-orb-c-relief: rgba(245, 158, 11, 0.24);
-  --atlas-orb-a-aegis: rgba(72, 198, 255, 0.48);
-  --atlas-orb-b-aegis: rgba(139, 92, 246, 0.38);
-  --atlas-orb-c-aegis: rgba(244, 124, 114, 0.34);
-  --glass-card-bg: rgba(255, 255, 255, 0.055);
-  --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.01) 46%, rgba(255, 255, 255, 0.04) 100%);
-  --glass-card-border: rgba(255, 255, 255, 0.19);
-  --glass-rim-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 10px 22px -12px rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.14), inset 0 -8px 18px -12px rgba(125, 211, 252, 0.12);
-  --glass-hud-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
-  --glass-card-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(0, 0, 0, 0.28);
-  --glass-station-active-bg: rgba(56, 189, 248, 0.2);
-  --glass-station-active-border: rgba(125, 211, 252, 0.58);
+  --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 22% 14%, #101624 0%, #070a12 54%, #020308 100%);
+  --atlas-orb-a-relief: rgba(212, 168, 96, 0.34);
+  --atlas-orb-b-relief: rgba(96, 148, 224, 0.28);
+  --atlas-orb-c-relief: rgba(148, 163, 184, 0.18);
+  --atlas-orb-a-aegis: rgba(34, 211, 238, 0.38);
+  --atlas-orb-b-aegis: rgba(124, 58, 237, 0.34);
+  --atlas-orb-c-aegis: rgba(244, 63, 94, 0.26);
+  --glass-card-bg: rgba(8, 12, 22, 0.48);
+  --glass-sheen: linear-gradient(132deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 26%, rgba(255, 255, 255, 0.0) 52%, rgba(255, 255, 255, 0.06) 100%);
+  --glass-card-border: rgba(255, 255, 255, 0.26);
+  --glass-rim-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48), inset 1px 0 0 rgba(255, 255, 255, 0.2), inset 0 10px 20px -14px rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.18), inset 0 -8px 18px -12px rgba(0, 0, 0, 0.4);
+  --glass-hud-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+  --glass-card-shadow: 0 26px 56px -14px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --glass-station-active-bg: rgba(56, 189, 248, 0.24);
+  --glass-station-active-border: rgba(125, 211, 252, 0.64);
   --glass-station-active-ink: #f0f9ff;
-  --glass-station-active-shadow: 0 10px 26px -8px rgba(56, 189, 248, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(125, 211, 252, 0.22);
-  --glass-glare-core: rgba(255, 255, 255, 0.28);
-  --glass-glare-mid: rgba(255, 255, 255, 0.09);
+  --glass-station-active-shadow: 0 10px 26px -8px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.46), inset 0 -1px 0 rgba(125, 211, 252, 0.26);
+  --glass-glare-core: rgba(255, 255, 255, 0.16);
+  --glass-glare-mid: rgba(186, 230, 253, 0.055);
+  --glass-glare-blend: screen;
+  --glass-backdrop-grid: rgba(255, 255, 255, 0.06);
   --hero-kicker-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(56, 189, 248, 0.06));
   --hero-kicker-border: rgba(125, 211, 252, 0.26);
   --hero-kicker-ink: #bae6fd;
@@ -1210,34 +1216,45 @@ button.fuji-motion {
   overflow: hidden;
   border-radius: inherit;
 }
+.atlas-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--glass-backdrop-grid, rgba(29, 70, 109, 0.08)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--glass-backdrop-grid, rgba(29, 70, 109, 0.08)) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 50%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 50%, #000 35%, transparent 100%);
+  opacity: .75;
+}
 .atlas-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(74px);
-  opacity: .94;
+  opacity: .95;
   will-change: transform;
   transition: background .45s ease;
 }
 .atlas-orb-a {
-  top: -64px;
-  left: -44px;
-  width: clamp(240px, 34vw, 370px);
-  height: clamp(240px, 34vw, 370px);
-  background: var(--atlas-orb-a);
+  top: -120px;
+  left: -96px;
+  width: clamp(360px, 48vw, 540px);
+  height: clamp(360px, 48vw, 540px);
+  background: radial-gradient(circle at 50% 50%, var(--atlas-orb-a) 0%, transparent 68%);
 }
 .atlas-orb-b {
-  right: -48px;
-  bottom: -72px;
-  width: clamp(260px, 38vw, 400px);
-  height: clamp(260px, 38vw, 400px);
-  background: var(--atlas-orb-b);
+  right: -110px;
+  bottom: -130px;
+  width: clamp(380px, 52vw, 580px);
+  height: clamp(380px, 52vw, 580px);
+  background: radial-gradient(circle at 50% 50%, var(--atlas-orb-b) 0%, transparent 68%);
 }
 .atlas-orb-c {
-  top: 18%;
-  left: 40%;
-  width: clamp(220px, 31vw, 340px);
-  height: clamp(220px, 31vw, 340px);
-  background: var(--atlas-orb-c);
+  top: 6%;
+  left: 34%;
+  width: clamp(320px, 44vw, 480px);
+  height: clamp(320px, 44vw, 480px);
+  background: radial-gradient(circle at 50% 50%, var(--atlas-orb-c) 0%, transparent 68%);
 }
 @keyframes atlas-orb-drift-a {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
@@ -1268,9 +1285,10 @@ button.fuji-motion {
   transition: transform 0.52s var(--ui-ease);
 }
 .atlas-map-wrap[data-tilting] {
-  transition: transform 0.12s ease-out;
+  transition: none;
+  will-change: transform;
 }
-.japan-atlas[data-map-view="3d"] .atlas-map-wrap { touch-action: none; }
+.japan-atlas[data-map-view="3d"] .atlas-map-wrap { touch-action: pan-y; }
 .japan-atlas[data-map-view="flat"] .atlas-map-wrap {
   transform: none;
   touch-action: auto;
@@ -1284,8 +1302,8 @@ button.fuji-motion {
   transform: translateZ(0px);
   background: var(--atlas-sea);
   border: 1px solid var(--glass-card-border);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(185%);
+  -webkit-backdrop-filter: blur(16px) saturate(185%);
   box-shadow: var(--glass-card-shadow), var(--glass-rim-shadow);
   transition: border-color .28s ease, box-shadow .28s ease;
 }
@@ -1296,8 +1314,17 @@ button.fuji-motion {
   border-radius: inherit;
   pointer-events: none;
   z-index: 5;
-  background: var(--glass-sheen);
-  opacity: .46;
+  background:
+    linear-gradient(128deg, transparent 26%, rgba(255, 255, 255, 0.14) 35%, rgba(255, 255, 255, 0.02) 41%, transparent 48%),
+    var(--glass-sheen);
+  opacity: .42;
+}
+.atlas-map-wrap[data-tilting] .atlas-cast-shadow {
+  filter: none;
+  opacity: .42;
+}
+.atlas-map-wrap[data-tilting] .atlas-bokeh-layer {
+  filter: none;
 }
 .japan-atlas[data-map-style="aegis"] .atlas-glass-plate {
   box-shadow: var(--glass-card-shadow), var(--glass-rim-shadow), inset 0 0 42px rgba(56, 189, 248, 0.08);
@@ -1310,7 +1337,7 @@ button.fuji-motion {
   transform-style: preserve-3d;
   transition: transform 0.35s var(--ui-ease);
 }
-.atlas-map-wrap[data-tilting] .atlas-stage { transition-duration: 0.12s; }
+.atlas-map-wrap[data-tilting] .atlas-stage { transition: none; }
 .japan-atlas[data-map-view="3d"] .atlas-stage {
   transform: translate3d(calc(var(--atlas-px, 0) * -4px), calc(var(--atlas-py, 0) * -4px), 0);
 }
@@ -1674,8 +1701,8 @@ button.fuji-motion {
   border: 1px solid var(--atlas-hud-border);
   border-radius: 999px;
   background: var(--atlas-pin-bg);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
   color: var(--atlas-hud-ink);
   font-size: .8rem;
   font-weight: 650;
@@ -1747,17 +1774,24 @@ button.fuji-motion {
   opacity: 0;
   background:
     radial-gradient(
-      circle 170px at var(--glare-x, 50%) var(--glare-y, 50%),
+      circle 68px at var(--glare-x, 50%) var(--glare-y, 50%),
       var(--glass-glare-core) 0%,
-      transparent 75%
+      transparent 70%
     ),
     radial-gradient(
-      circle 340px at var(--glare-x, 50%) var(--glare-y, 50%),
+      ellipse 140px 104px at var(--glare-x, 50%) var(--glare-y, 50%),
       var(--glass-glare-mid) 0%,
       transparent 74%
+    ),
+    linear-gradient(
+      125deg,
+      transparent calc(var(--glare-x, 50%) - 12%),
+      rgba(255, 255, 255, 0.08) calc(var(--glare-x, 50%) - 2%),
+      rgba(255, 255, 255, 0.02) calc(var(--glare-x, 50%) + 3%),
+      transparent calc(var(--glare-x, 50%) + 12%)
     );
-  mix-blend-mode: screen;
-  transition: opacity 0.38s var(--ui-ease);
+  mix-blend-mode: var(--glass-glare-blend, normal);
+  transition: opacity 0.28s var(--ui-ease);
 }
 .atlas-map-wrap[data-tilting] .atlas-glare,
 .atlas-spotlight[data-tilting] .glass-glare {
@@ -1803,8 +1837,8 @@ button.fuji-motion {
   border: 1px solid var(--atlas-hud-border);
   border-radius: 999px;
   background: var(--atlas-hud-bg);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
   box-shadow: var(--glass-hud-shadow);
 }
 .japan-atlas[data-map-style="aegis"] .atlas-controls { border-radius: 8px; }
@@ -1860,8 +1894,8 @@ button.fuji-motion {
   border: 1px solid var(--atlas-hud-border);
   border-radius: 999px;
   background: var(--atlas-hud-bg);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
   color: var(--atlas-hud-ink);
   font-size: .75rem;
   line-height: 1.35;
@@ -1899,8 +1933,8 @@ button.fuji-motion {
   border: 1px solid var(--atlas-inset-stroke);
   border-radius: 12px;
   background: var(--atlas-inset-bg);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
   cursor: pointer;
   overflow: hidden;
   box-shadow: var(--glass-hud-shadow);
@@ -1995,8 +2029,8 @@ button.fuji-motion {
   border-radius: 12px;
   background-color: var(--glass-card-bg);
   background-image: var(--glass-sheen);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
   color: var(--ink-soft);
   font-size: .875rem;
   font-weight: 600;
@@ -2032,7 +2066,8 @@ button.fuji-motion {
   transition: transform 0.52s var(--ui-ease);
 }
 .atlas-spotlight[data-tilting] {
-  transition: transform 0.12s ease-out;
+  transition: none;
+  will-change: transform;
 }
 .glass-card-bg {
   position: absolute;
@@ -2044,8 +2079,8 @@ button.fuji-motion {
   background-color: var(--glass-card-bg);
   background-image: var(--glass-sheen);
   border: 1px solid var(--glass-card-border);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
   box-shadow: var(--glass-card-shadow), var(--glass-rim-shadow);
 }
 .atlas-spotlight-inner {
@@ -3288,6 +3323,297 @@ textarea { min-height: 76px; resize: vertical; }
   }
   .list-heading[data-banner-active] .list-banner-layer {
     transition-duration: var(--card-track);
+  }
+}
+
+
+
+/* === 新增主题配色：绯樱 (sakura) & 琉璃 (jade) + 深色浮雕黑金高反差 === */
+.japan-atlas[data-map-style="sakura"] {
+  --atlas-shell-bg: linear-gradient(140deg, #ebd6e2 0%, #f5e6ee 48%, #e4d4ea 100%);
+  --atlas-orb-a: rgba(244, 114, 182, 0.46);
+  --atlas-orb-b: rgba(251, 146, 120, 0.42);
+  --atlas-orb-c: rgba(192, 132, 252, 0.38);
+  --atlas-sea: linear-gradient(148deg, rgba(255, 248, 252, 0.56) 0%, rgba(252, 236, 244, 0.34) 52%, rgba(255, 244, 248, 0.46) 100%);
+  --atlas-bloom: rgba(236, 72, 153, 0.1);
+  --atlas-land-hi: #fff8fb;
+  --atlas-land-mid: #f9e6ef;
+  --atlas-land-lo: #edd0de;
+  --atlas-stroke: #a65c7e;
+  --atlas-wall-1: #dfb8c9;
+  --atlas-wall-2: #cc9cb2;
+  --atlas-wall-3: #b47e98;
+  --atlas-wall-4: #99617d;
+  --atlas-shadow: rgba(88, 24, 58, 0.22);
+  --atlas-active-hi: #ffe4f0;
+  --atlas-active-lo: #f472b6;
+  --atlas-active-stroke: #be185d;
+  --atlas-active-wall-1: #db2777;
+  --atlas-active-wall-2: #9d174d;
+  --atlas-route: #c0487a;
+  --atlas-route-active: #e11d48;
+  --atlas-packet: #f43f5e;
+  --atlas-reticle: #be185d;
+  --atlas-pillar-base: #e11d48;
+  --atlas-pillar-mid: #fb7185;
+  --atlas-pillar-top: #ffe4e6;
+  --atlas-grid: rgba(157, 23, 77, 0.11);
+  --atlas-sea-ink: rgba(131, 24, 67, 0.45);
+  --atlas-hud-bg: rgba(255, 248, 252, 0.56);
+  --atlas-hud-border: rgba(190, 24, 93, 0.2);
+  --atlas-hud-ink: #3b1228;
+  --atlas-hud-accent: #be185d;
+  --atlas-pin-bg: rgba(255, 248, 252, 0.62);
+  --atlas-pin-active-bg: linear-gradient(135deg, #be185d, #e11d48);
+  --atlas-pin-active-border: #9d174d;
+  --atlas-pin-active-ink: #fff5f8;
+  --atlas-mode-active-bg: #be185d;
+  --atlas-mode-active-border: #be185d;
+  --atlas-mode-active-ink: #ffffff;
+  --atlas-scan-fill: rgba(219, 39, 119, 0.18);
+  --atlas-scan-stroke: #be185d;
+}
+
+.japan-atlas[data-map-style="jade"] {
+  --atlas-shell-bg: linear-gradient(140deg, #c2dfd8 0%, #d4ebe4 48%, #c5d9e6 100%);
+  --atlas-orb-a: rgba(16, 185, 129, 0.44);
+  --atlas-orb-b: rgba(14, 165, 233, 0.4);
+  --atlas-orb-c: rgba(245, 158, 11, 0.34);
+  --atlas-sea: linear-gradient(148deg, rgba(246, 255, 252, 0.54) 0%, rgba(230, 248, 243, 0.32) 52%, rgba(242, 252, 249, 0.44) 100%);
+  --atlas-bloom: rgba(16, 185, 129, 0.1);
+  --atlas-land-hi: #f7fffb;
+  --atlas-land-mid: #e2f2eb;
+  --atlas-land-lo: #c9e2d8;
+  --atlas-stroke: #2c6e63;
+  --atlas-wall-1: #9ec8be;
+  --atlas-wall-2: #7fb2a6;
+  --atlas-wall-3: #62988b;
+  --atlas-wall-4: #477c70;
+  --atlas-shadow: rgba(12, 54, 46, 0.24);
+  --atlas-active-hi: #fef3c7;
+  --atlas-active-lo: #34d399;
+  --atlas-active-stroke: #047857;
+  --atlas-active-wall-1: #059669;
+  --atlas-active-wall-2: #065f46;
+  --atlas-route: #0f766e;
+  --atlas-route-active: #d97706;
+  --atlas-packet: #f59e0b;
+  --atlas-reticle: #047857;
+  --atlas-pillar-base: #d97706;
+  --atlas-pillar-mid: #34d399;
+  --atlas-pillar-top: #fef3c7;
+  --atlas-grid: rgba(15, 118, 110, 0.12);
+  --atlas-sea-ink: rgba(17, 94, 89, 0.48);
+  --atlas-hud-bg: rgba(244, 255, 251, 0.56);
+  --atlas-hud-border: rgba(15, 118, 110, 0.22);
+  --atlas-hud-ink: #0f2e2a;
+  --atlas-hud-accent: #0f766e;
+  --atlas-pin-bg: rgba(244, 255, 251, 0.62);
+  --atlas-pin-active-bg: linear-gradient(135deg, #047857, #0f766e);
+  --atlas-pin-active-border: #065f46;
+  --atlas-pin-active-ink: #f0fdfa;
+  --atlas-mode-active-bg: #0f766e;
+  --atlas-mode-active-border: #0f766e;
+  --atlas-mode-active-ink: #ffffff;
+  --atlas-scan-fill: rgba(16, 185, 129, 0.18);
+  --atlas-scan-stroke: #047857;
+}
+
+/* 深色模式（跟随系统或手动深色）下 4 套高反差琉璃配色 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .japan-atlas[data-map-style="relief"] {
+    --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 22% 16%, #1b1713 0%, #0d0c0e 54%, #050507 100%);
+    --atlas-sea: linear-gradient(148deg, rgba(24, 22, 20, 0.52) 0%, rgba(12, 13, 18, 0.44) 100%);
+    --atlas-land-hi: #3a342c;
+    --atlas-land-mid: #282420;
+    --atlas-land-lo: #1b1816;
+    --atlas-stroke: rgba(232, 198, 138, 0.52);
+    --atlas-route: rgba(232, 198, 138, 0.68);
+    --atlas-route-active: #f59e0b;
+    --atlas-hud-accent: #f3d08b;
+    --atlas-pin-bg: rgba(22, 20, 18, 0.66);
+    --atlas-hud-bg: rgba(22, 20, 18, 0.66);
+  }
+  :root:not([data-theme="light"]) .japan-atlas[data-map-style="sakura"] {
+    --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 20% 14%, #2a0f22 0%, #140814 54%, #070309 100%);
+    --atlas-orb-a: rgba(244, 114, 182, 0.42);
+    --atlas-orb-b: rgba(192, 132, 252, 0.34);
+    --atlas-orb-c: rgba(251, 146, 60, 0.24);
+    --atlas-sea: linear-gradient(148deg, rgba(34, 12, 28, 0.5) 0%, rgba(16, 7, 18, 0.42) 100%);
+    --atlas-land-hi: rgba(94, 42, 74, 0.78);
+    --atlas-land-mid: rgba(62, 26, 52, 0.72);
+    --atlas-land-lo: rgba(40, 16, 36, 0.74);
+    --atlas-stroke: rgba(249, 168, 212, 0.68);
+    --atlas-wall-1: #5a2244;
+    --atlas-wall-2: #441834;
+    --atlas-wall-3: #311026;
+    --atlas-wall-4: #220a1a;
+    --atlas-active-hi: #fbcfe8;
+    --atlas-active-lo: #ec4899;
+    --atlas-active-stroke: #f9a8d4;
+    --atlas-route: rgba(244, 114, 182, 0.76);
+    --atlas-route-active: #fda4af;
+    --atlas-packet: #fde68a;
+    --atlas-grid: rgba(249, 168, 212, 0.12);
+    --atlas-sea-ink: rgba(251, 207, 232, 0.48);
+    --atlas-hud-bg: rgba(34, 12, 28, 0.64);
+    --atlas-hud-border: rgba(249, 168, 212, 0.3);
+    --atlas-hud-ink: #fdf2f8;
+    --atlas-hud-accent: #f9a8d4;
+    --atlas-pin-bg: rgba(36, 14, 30, 0.68);
+    --atlas-pin-active-bg: linear-gradient(135deg, rgba(219, 39, 119, 0.88), rgba(157, 23, 77, 0.92));
+    --atlas-pin-active-border: #fbcfe8;
+    --atlas-pin-active-ink: #fff1f2;
+    --atlas-mode-active-bg: rgba(244, 114, 182, 0.28);
+    --atlas-mode-active-border: rgba(249, 168, 212, 0.62);
+    --atlas-mode-active-ink: #fdf2f8;
+  }
+  :root:not([data-theme="light"]) .japan-atlas[data-map-style="jade"] {
+    --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 20% 14%, #082622 0%, #041414 54%, #020809 100%);
+    --atlas-orb-a: rgba(16, 185, 129, 0.42);
+    --atlas-orb-b: rgba(6, 182, 212, 0.32);
+    --atlas-orb-c: rgba(245, 158, 11, 0.26);
+    --atlas-sea: linear-gradient(148deg, rgba(8, 34, 30, 0.5) 0%, rgba(4, 18, 20, 0.44) 100%);
+    --atlas-land-hi: rgba(26, 86, 74, 0.78);
+    --atlas-land-mid: rgba(16, 58, 52, 0.74);
+    --atlas-land-lo: rgba(10, 38, 36, 0.76);
+    --atlas-stroke: rgba(110, 231, 183, 0.66);
+    --atlas-wall-1: #134e44;
+    --atlas-wall-2: #0d3b34;
+    --atlas-wall-3: #082a25;
+    --atlas-wall-4: #041c19;
+    --atlas-active-hi: #fde68a;
+    --atlas-active-lo: #10b981;
+    --atlas-active-stroke: #a7f3d0;
+    --atlas-route: rgba(52, 211, 153, 0.76);
+    --atlas-route-active: #fbbf24;
+    --atlas-packet: #fef08a;
+    --atlas-grid: rgba(110, 231, 183, 0.12);
+    --atlas-sea-ink: rgba(167, 243, 208, 0.48);
+    --atlas-hud-bg: rgba(8, 32, 28, 0.64);
+    --atlas-hud-border: rgba(110, 231, 183, 0.3);
+    --atlas-hud-ink: #ecfdf5;
+    --atlas-hud-accent: #6ee7b7;
+    --atlas-pin-bg: rgba(10, 34, 30, 0.68);
+    --atlas-pin-active-bg: linear-gradient(135deg, rgba(5, 150, 105, 0.88), rgba(4, 120, 87, 0.92));
+    --atlas-pin-active-border: #a7f3d0;
+    --atlas-pin-active-ink: #ecfdf5;
+    --atlas-mode-active-bg: rgba(52, 211, 153, 0.24);
+    --atlas-mode-active-border: rgba(110, 231, 183, 0.6);
+    --atlas-mode-active-ink: #ecfdf5;
+  }
+}
+
+:root[data-theme="dark"] .japan-atlas[data-map-style="relief"] {
+  --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 22% 16%, #1b1713 0%, #0d0c0e 54%, #050507 100%);
+  --atlas-sea: linear-gradient(148deg, rgba(24, 22, 20, 0.52) 0%, rgba(12, 13, 18, 0.44) 100%);
+  --atlas-land-hi: #3a342c;
+  --atlas-land-mid: #282420;
+  --atlas-land-lo: #1b1816;
+  --atlas-stroke: rgba(232, 198, 138, 0.52);
+  --atlas-route: rgba(232, 198, 138, 0.68);
+  --atlas-route-active: #f59e0b;
+  --atlas-hud-accent: #f3d08b;
+  --atlas-pin-bg: rgba(22, 20, 18, 0.66);
+  --atlas-hud-bg: rgba(22, 20, 18, 0.66);
+}
+:root[data-theme="dark"] .japan-atlas[data-map-style="sakura"] {
+  --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 20% 14%, #2a0f22 0%, #140814 54%, #070309 100%);
+  --atlas-orb-a: rgba(244, 114, 182, 0.42);
+  --atlas-orb-b: rgba(192, 132, 252, 0.34);
+  --atlas-orb-c: rgba(251, 146, 60, 0.24);
+  --atlas-sea: linear-gradient(148deg, rgba(34, 12, 28, 0.5) 0%, rgba(16, 7, 18, 0.42) 100%);
+  --atlas-land-hi: rgba(94, 42, 74, 0.78);
+  --atlas-land-mid: rgba(62, 26, 52, 0.72);
+  --atlas-land-lo: rgba(40, 16, 36, 0.74);
+  --atlas-stroke: rgba(249, 168, 212, 0.68);
+  --atlas-wall-1: #5a2244;
+  --atlas-wall-2: #441834;
+  --atlas-wall-3: #311026;
+  --atlas-wall-4: #220a1a;
+  --atlas-active-hi: #fbcfe8;
+  --atlas-active-lo: #ec4899;
+  --atlas-active-stroke: #f9a8d4;
+  --atlas-route: rgba(244, 114, 182, 0.76);
+  --atlas-route-active: #fda4af;
+  --atlas-packet: #fde68a;
+  --atlas-grid: rgba(249, 168, 212, 0.12);
+  --atlas-sea-ink: rgba(251, 207, 232, 0.48);
+  --atlas-hud-bg: rgba(34, 12, 28, 0.64);
+  --atlas-hud-border: rgba(249, 168, 212, 0.3);
+  --atlas-hud-ink: #fdf2f8;
+  --atlas-hud-accent: #f9a8d4;
+  --atlas-pin-bg: rgba(36, 14, 30, 0.68);
+  --atlas-pin-active-bg: linear-gradient(135deg, rgba(219, 39, 119, 0.88), rgba(157, 23, 77, 0.92));
+  --atlas-pin-active-border: #fbcfe8;
+  --atlas-pin-active-ink: #fff1f2;
+  --atlas-mode-active-bg: rgba(244, 114, 182, 0.28);
+  --atlas-mode-active-border: rgba(249, 168, 212, 0.62);
+  --atlas-mode-active-ink: #fdf2f8;
+}
+:root[data-theme="dark"] .japan-atlas[data-map-style="jade"] {
+  --atlas-shell-bg: radial-gradient(ellipse 92% 84% at 20% 14%, #082622 0%, #041414 54%, #020809 100%);
+  --atlas-orb-a: rgba(16, 185, 129, 0.42);
+  --atlas-orb-b: rgba(6, 182, 212, 0.32);
+  --atlas-orb-c: rgba(245, 158, 11, 0.26);
+  --atlas-sea: linear-gradient(148deg, rgba(8, 34, 30, 0.5) 0%, rgba(4, 18, 20, 0.44) 100%);
+  --atlas-land-hi: rgba(26, 86, 74, 0.78);
+  --atlas-land-mid: rgba(16, 58, 52, 0.74);
+  --atlas-land-lo: rgba(10, 38, 36, 0.76);
+  --atlas-stroke: rgba(110, 231, 183, 0.66);
+  --atlas-wall-1: #134e44;
+  --atlas-wall-2: #0d3b34;
+  --atlas-wall-3: #082a25;
+  --atlas-wall-4: #041c19;
+  --atlas-active-hi: #fde68a;
+  --atlas-active-lo: #10b981;
+  --atlas-active-stroke: #a7f3d0;
+  --atlas-route: rgba(52, 211, 153, 0.76);
+  --atlas-route-active: #fbbf24;
+  --atlas-packet: #fef08a;
+  --atlas-grid: rgba(110, 231, 183, 0.12);
+  --atlas-sea-ink: rgba(167, 243, 208, 0.48);
+  --atlas-hud-bg: rgba(8, 32, 28, 0.64);
+  --atlas-hud-border: rgba(110, 231, 183, 0.3);
+  --atlas-hud-ink: #ecfdf5;
+  --atlas-hud-accent: #6ee7b7;
+  --atlas-pin-bg: rgba(10, 34, 30, 0.68);
+  --atlas-pin-active-bg: linear-gradient(135deg, rgba(5, 150, 105, 0.88), rgba(4, 120, 87, 0.92));
+  --atlas-pin-active-border: #a7f3d0;
+  --atlas-pin-active-ink: #ecfdf5;
+  --atlas-mode-active-bg: rgba(52, 211, 153, 0.24);
+  --atlas-mode-active-border: rgba(110, 231, 183, 0.6);
+  --atlas-mode-active-ink: #ecfdf5;
+}
+
+@media (max-width: 520px) {
+  .atlas-controls { gap: 3px; padding: 2.5px; }
+  .atlas-mode-btn, .atlas-view-btn { min-height: 28px; padding: .16rem .46rem; font-size: .74rem; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .atlas-glass-plate,
+  .glass-card-bg {
+    backdrop-filter: blur(10px) saturate(165%);
+    -webkit-backdrop-filter: blur(10px) saturate(165%);
+  }
+  .atlas-pin,
+  .atlas-controls,
+  .atlas-telemetry,
+  .atlas-okinawa-card,
+  .atlas-station {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .atlas-cast-shadow {
+    filter: none;
+    opacity: .42;
+  }
+  .atlas-bokeh-layer {
+    filter: none;
+  }
+  .atlas-orb {
+    animation: none !important;
   }
 }
 

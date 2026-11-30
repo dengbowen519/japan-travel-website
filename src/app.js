@@ -66,7 +66,7 @@ let activeAtlasRegion = "东京";
 let atlasStyle = (() => {
   try {
     const val = localStorage.getItem("atlasStyle");
-    return val === "relief" || val === "aegis" ? val : "aegis";
+    return ["relief", "aegis", "sakura", "jade"].includes(val) ? val : "aegis";
   } catch { return "aegis"; }
 })();
 let atlasView = (() => {
@@ -1111,8 +1111,15 @@ function selectAtlasRegion(regionKey) {
   if (box) box.innerHTML = renderSpotlight(regionKey);
 }
 
+const atlasCornerLabels = {
+  relief: "RELIEF // JP-47",
+  aegis: "SECTOR // JP-47",
+  sakura: "SAKURA // JP-47",
+  jade: "RURIKOIN // JP-47"
+};
+
 function setAtlasStyle(style) {
-  if (style !== "relief" && style !== "aegis") return;
+  if (!Object.hasOwn(atlasCornerLabels, style)) return;
   atlasStyle = style;
   try { localStorage.setItem("atlasStyle", style); } catch {}
   const atlas = main.querySelector(".japan-atlas");
@@ -1122,11 +1129,26 @@ function setAtlasStyle(style) {
     btn.setAttribute("aria-pressed", String(btn.dataset.mapStyleBtn === style));
   });
   const cornerMark = atlas.querySelector(".atlas-hud-mark");
-  if (cornerMark) cornerMark.textContent = style === "aegis" ? "SECTOR // JP-47" : "RELIEF // JP-47";
+  if (cornerMark) cornerMark.textContent = atlasCornerLabels[style];
   updateAtlasTelemetry();
 }
 
 const tiltProps = ["--tilt-rx", "--tilt-ry", "--glare-x", "--glare-y", "--atlas-px", "--atlas-py"];
+let atlasGyroCleanup = null;
+let atlasGyroPermissionRequested = false;
+
+function requestAtlasGyroPermission() {
+  if (atlasGyroPermissionRequested) return;
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    atlasGyroPermissionRequested = true;
+    DeviceOrientationEvent.requestPermission().then((state) => {
+      if (state === "granted") {
+        const atlas = main.querySelector(".japan-atlas");
+        if (atlas) setUpAtlas();
+      }
+    }).catch(() => {});
+  }
+}
 
 function setAtlasView(mode) {
   if (mode !== "3d" && mode !== "flat") return;
@@ -1137,7 +1159,9 @@ function setAtlasView(mode) {
   atlas.dataset.mapView = mode;
   const btn = atlas.querySelector("[data-map-view-toggle]");
   if (btn) btn.setAttribute("aria-pressed", String(mode === "3d"));
-  if (mode === "flat") {
+  if (mode === "3d") {
+    requestAtlasGyroPermission();
+  } else {
     const wrap = atlas.querySelector(".atlas-map-wrap");
     if (wrap) {
       wrap.removeAttribute("data-tilting");
@@ -1147,16 +1171,34 @@ function setAtlasView(mode) {
 }
 
 function bindGlassTilt(el, opts = {}) {
-  if (!el) return { reset() {} };
+  if (!el) return { reset() {}, setNormalized() {}, isInteracting: () => false };
   const maxTilt = opts.maxTilt ?? 11;
   const enabled = opts.enabled || (() => true);
   const touchTilt = opts.touchTilt ?? true;
   const lockTouch = Boolean(opts.lockTouch);
-  let frame = 0, point = null, touchActive = false, startX = 0, startY = 0, startedOnControl = false, startedInControls = false;
+  let frame = 0, point = null, cachedRect = null;
+  let touchActive = false, gestureMode = "undecided", startX = 0, startY = 0, startedOnControl = false, startedInControls = false;
 
   function clearProps() {
     el.removeAttribute("data-tilting");
     for (const prop of tiltProps) el.style.removeProperty(prop);
+  }
+
+  function applyNormalized(nx, ny, tiltScale = 1) {
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    const cx = clamp01(nx);
+    const cy = clamp01(ny);
+    const dx = cx * 2 - 1;
+    const dy = cy * 2 - 1;
+    const scale = maxTilt * tiltScale;
+    el.style.setProperty("--tilt-rx", (-dy * scale).toFixed(2) + "deg");
+    el.style.setProperty("--tilt-ry", (dx * scale).toFixed(2) + "deg");
+    el.style.setProperty("--glare-x", (cx * 100).toFixed(1) + "%");
+    el.style.setProperty("--glare-y", (cy * 100).toFixed(1) + "%");
+    el.style.setProperty("--atlas-px", dx.toFixed(3));
+    el.style.setProperty("--atlas-py", dy.toFixed(3));
+    el.setAttribute("data-tilting", "");
+    return { nx: cx, ny: cy, dx, dy };
   }
 
   function applyPoint(clientX, clientY, evType) {
@@ -1165,21 +1207,12 @@ function bindGlassTilt(el, opts = {}) {
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (!point || !enabled()) return;
-      const rect = el.getBoundingClientRect();
+      const rect = cachedRect || el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const clamp01 = (v) => Math.min(1, Math.max(0, v));
-      const nx = clamp01((point.x - rect.left) / rect.width);
-      const ny = clamp01((point.y - rect.top) / rect.height);
-      const dx = nx * 2 - 1;
-      const dy = ny * 2 - 1;
-      el.style.setProperty("--tilt-rx", (-dy * maxTilt).toFixed(2) + "deg");
-      el.style.setProperty("--tilt-ry", (dx * maxTilt).toFixed(2) + "deg");
-      el.style.setProperty("--glare-x", (nx * 100).toFixed(1) + "%");
-      el.style.setProperty("--glare-y", (ny * 100).toFixed(1) + "%");
-      el.style.setProperty("--atlas-px", dx.toFixed(3));
-      el.style.setProperty("--atlas-py", dy.toFixed(3));
-      el.setAttribute("data-tilting", "");
-      opts.onMove?.(nx, ny, dx, dy, point.x, point.y, point.evType);
+      const nx = (point.x - rect.left) / rect.width;
+      const ny = (point.y - rect.top) / rect.height;
+      const res = applyNormalized(nx, ny, 1);
+      opts.onMove?.(res.nx, res.ny, res.dx, res.dy, point.x, point.y, point.evType);
     });
   }
 
@@ -1187,15 +1220,22 @@ function bindGlassTilt(el, opts = {}) {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     point = null;
+    cachedRect = null;
     touchActive = false;
+    gestureMode = "undecided";
     startedOnControl = false;
     startedInControls = false;
     clearProps();
     opts.onReset?.();
   }
 
+  el.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "touch" || !enabled()) return;
+    cachedRect = el.getBoundingClientRect();
+  });
   el.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch" || !enabled()) return;
+    if (!cachedRect) cachedRect = el.getBoundingClientRect();
     applyPoint(event.clientX, event.clientY, "pointermove");
   });
   el.addEventListener("pointerleave", reset);
@@ -1207,24 +1247,37 @@ function bindGlassTilt(el, opts = {}) {
       const t = event.touches[0];
       startX = t.clientX;
       startY = t.clientY;
+      cachedRect = el.getBoundingClientRect();
       touchActive = true;
+      gestureMode = "undecided";
       startedInControls = Boolean(event.target.closest(".atlas-controls"));
       startedOnControl = Boolean(event.target.closest("button, a, input, select, .atlas-controls"));
-      if (touchTilt && !startedOnControl) {
-        applyPoint(t.clientX, t.clientY, "touchstart");
-      }
     }, { passive: true });
 
     el.addEventListener("touchmove", (event) => {
       if (!touchActive || !enabled() || !event.touches.length) return;
+      if (gestureMode === "scroll") return;
       const t = event.touches[0];
-      const dist = Math.hypot(t.clientX - startX, t.clientY - startY);
-      if (startedOnControl && dist <= 8) return;
-      if (lockTouch && !startedOnControl && dist > 8 && event.cancelable) {
-        event.preventDefault();
+      const absDx = Math.abs(t.clientX - startX);
+      const absDy = Math.abs(t.clientY - startY);
+      const dist = Math.hypot(absDx, absDy);
+      if (dist <= 8) return;
+      if (gestureMode === "undecided") {
+        // 纵向滑动优先交给页面原生滚屏；仅横向/明显斜向拖动才进入 3D 沙盘倾斜
+        if (absDy > absDx * 1.05 || startedOnControl) {
+          gestureMode = "scroll";
+          clearProps();
+          return;
+        }
+        gestureMode = "tilt";
       }
-      if (touchTilt && !startedInControls) {
-        applyPoint(t.clientX, t.clientY, "touchmove");
+      if (gestureMode === "tilt") {
+        if (lockTouch && !startedOnControl && event.cancelable) {
+          event.preventDefault();
+        }
+        if (touchTilt && !startedInControls) {
+          applyPoint(t.clientX, t.clientY, "touchmove");
+        }
       }
     }, { passive: false });
 
@@ -1232,21 +1285,36 @@ function bindGlassTilt(el, opts = {}) {
     el.addEventListener("touchcancel", () => { if (touchActive) reset(); });
   }
 
-  return { reset };
+  return {
+    reset,
+    setNormalized: (nx, ny, scale = 0.78) => {
+      if (!enabled() || touchActive) return;
+      applyNormalized(nx, ny, scale);
+    },
+    isInteracting: () => touchActive
+  };
 }
 
 function setUpAtlas() {
+  if (atlasGyroCleanup) {
+    atlasGyroCleanup();
+    atlasGyroCleanup = null;
+  }
   const atlas = main.querySelector(".japan-atlas");
   if (!atlas) return;
   const wrap = atlas.querySelector(".atlas-map-wrap");
   if (wrap) {
-    bindGlassTilt(wrap, {
+    let lastHitCheck = 0;
+    const tiltApi = bindGlassTilt(wrap, {
       maxTilt: 9,
       enabled: () => !reducedMotion.matches && atlasView === "3d",
       touchTilt: true,
       lockTouch: true,
       onMove: (_nx, _ny, _dx, _dy, cx, cy, evType) => {
         if (evType === "touchmove" && typeof document.elementFromPoint === "function") {
+          const now = performance.now();
+          if (now - lastHitCheck < 100) return;
+          lastHitCheck = now;
           const hit = document.elementFromPoint(cx, cy)?.closest?.("[data-pref-id]");
           const nextId = hit ? Number(hit.dataset.prefId) : null;
           if (nextId !== scannedPrefId) {
@@ -1264,6 +1332,52 @@ function setUpAtlas() {
         }
       }
     });
+
+    // 移动端陀螺仪微倾（仅当 3D 开启、卡片在视口内且未手指拖拽时生效）
+    if (!finePointer.matches && typeof window.DeviceOrientationEvent !== "undefined") {
+      let inView = true;
+      let baseBeta = null, baseGamma = null;
+      let curX = 0.5, curY = 0.5, targetX = 0.5, targetY = 0.5, gyroFrame = 0;
+      const io = typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver((entries) => {
+            inView = Boolean(entries[0]?.isIntersecting);
+            if (!inView) { baseBeta = null; baseGamma = null; }
+          }, { threshold: 0.15 })
+        : null;
+      if (io) io.observe(wrap);
+
+      const tickGyro = () => {
+        gyroFrame = 0;
+        if (!inView || atlasView !== "3d" || reducedMotion.matches || tiltApi.isInteracting()) return;
+        curX += (targetX - curX) * 0.16;
+        curY += (targetY - curY) * 0.16;
+        tiltApi.setNormalized(curX, curY, 0.78);
+        if (Math.abs(targetX - curX) > 0.004 || Math.abs(targetY - curY) > 0.004) {
+          gyroFrame = requestAnimationFrame(tickGyro);
+        }
+      };
+
+      const onOrient = (ev) => {
+        if (!inView || atlasView !== "3d" || reducedMotion.matches || tiltApi.isInteracting()) return;
+        if (typeof ev.beta !== "number" || typeof ev.gamma !== "number") return;
+        if (baseBeta === null || baseGamma === null) {
+          baseBeta = ev.beta;
+          baseGamma = ev.gamma;
+        }
+        const dGamma = Math.max(-22, Math.min(22, ev.gamma - baseGamma));
+        const dBeta = Math.max(-22, Math.min(22, ev.beta - baseBeta));
+        targetX = 0.5 + (dGamma / 22) * 0.5;
+        targetY = 0.5 + (dBeta / 22) * 0.5;
+        if (!gyroFrame) gyroFrame = requestAnimationFrame(tickGyro);
+      };
+
+      window.addEventListener("deviceorientation", onOrient, { passive: true });
+      atlasGyroCleanup = () => {
+        window.removeEventListener("deviceorientation", onOrient);
+        if (gyroFrame) cancelAnimationFrame(gyroFrame);
+        if (io) io.disconnect();
+      };
+    }
 
     wrap.addEventListener("pointerover", (event) => {
       if (event.pointerType === "touch") return;
@@ -1340,7 +1454,7 @@ function overview() {
       "</div>" +
       fujiArtwork +
     "</section>" +
-    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「简约浮雕 / 十三机兵」磨砂玻璃 3D 沙盘，悬停或触屏滑动体验立体视差</p></div>' +
+    '<div class="section-title"><h2>列岛航线</h2><p>自由切换「浮雕 / 机兵 / 绯樱 / 琉璃」液态玻璃 3D 沙盘，悬停、左右轻滑或倾斜手机体验立体视差</p></div>' +
     '<section class="japan-atlas" data-map-style="' + esc(atlasStyle) + '" data-map-view="' + esc(atlasView) + '" aria-label="日本列岛航线图">' +
       '<div class="atlas-ambient" aria-hidden="true">' +
         '<span class="atlas-orb atlas-orb-a"></span>' +
@@ -1557,11 +1671,13 @@ function overview() {
               "</button>";
             }).join("") +
           "</div>" +
-          '<span class="atlas-hud-mark" aria-hidden="true">' + (atlasStyle === "aegis" ? "SECTOR // JP-47" : "RELIEF // JP-47") + "</span>" +
+          '<span class="atlas-hud-mark" aria-hidden="true">' + (atlasCornerLabels[atlasStyle] || "SECTOR // JP-47") + "</span>" +
           '<div class="atlas-controls">' +
             '<div class="atlas-mode-group" role="group" aria-label="地图视觉风格">' +
-              '<button type="button" class="atlas-mode-btn" data-map-style-btn="relief" aria-pressed="' + (atlasStyle === "relief") + '">简约浮雕</button>' +
-              '<button type="button" class="atlas-mode-btn" data-map-style-btn="aegis" aria-pressed="' + (atlasStyle === "aegis") + '">十三机兵</button>' +
+              '<button type="button" class="atlas-mode-btn" data-map-style-btn="relief" aria-pressed="' + (atlasStyle === "relief") + '">浮雕</button>' +
+              '<button type="button" class="atlas-mode-btn" data-map-style-btn="aegis" aria-pressed="' + (atlasStyle === "aegis") + '">机兵</button>' +
+              '<button type="button" class="atlas-mode-btn" data-map-style-btn="sakura" aria-pressed="' + (atlasStyle === "sakura") + '">绯樱</button>' +
+              '<button type="button" class="atlas-mode-btn" data-map-style-btn="jade" aria-pressed="' + (atlasStyle === "jade") + '">琉璃</button>' +
             "</div>" +
             '<button type="button" class="atlas-view-btn" data-map-view-toggle aria-pressed="' + (atlasView === "3d") + '" title="切换 3D 倾斜沙盘 / 平面俯视">3D</button>' +
           "</div>" +
