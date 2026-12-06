@@ -1135,6 +1135,7 @@ function setAtlasStyle(style) {
 
 const tiltProps = ["--tilt-rx", "--tilt-ry", "--glare-x", "--glare-y", "--atlas-px", "--atlas-py"];
 let atlasGyroCleanup = null;
+let atlasHalftoneCleanup = null;
 let atlasGyroPermissionRequested = false;
 
 function requestAtlasGyroPermission() {
@@ -1313,13 +1314,295 @@ function bindGlassTilt(el, opts = {}) {
   };
 }
 
+function startAtlasHalftone(atlas) {
+  const canvas = atlas.querySelector(".atlas-halftone-canvas");
+  if (!canvas) return () => {};
+  const ctx = canvas.getContext("2d", { alpha: true });
+  if (!ctx) return () => {};
+
+  let width = 0, height = 0, dpr = 1;
+  let rafId = 0, inView = true, lastDraw = 0, scrollPausedUntil = 0;
+  const minInterval = finePointer.matches ? 24 : 33; // 桌面 ~42fps，手机 ~30fps 稳帧省电
+
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    width = Math.round(rect.width);
+    height = Math.round(rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+  if (ro) ro.observe(canvas);
+
+  const io = typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver((entries) => {
+        const next = Boolean(entries[0]?.isIntersecting);
+        if (next === inView) return;
+        inView = next;
+        if (inView && !reducedMotion.matches && !rafId) {
+          rafId = requestAnimationFrame(loop);
+        } else if (!inView && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }, { threshold: 0.05 })
+    : null;
+  if (io) io.observe(atlas);
+
+  const onScroll = () => { scrollPausedUntil = performance.now() + 260; };
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  const isDarkTheme = () => {
+    const t = document.documentElement.dataset.theme;
+    return t === "dark" || (t !== "light" && systemDark.matches);
+  };
+
+  // 四套风格的固定点阵色板：[低光色, 中间波色, 高光波峰色]
+  const palettes = {
+    sakura: {
+      dark:  [[94, 72, 232],  [196, 98, 248],  [255, 198, 236]],
+      light: [[138, 72, 198], [218, 84, 168],  [244, 114, 182]]
+    },
+    relief: {
+      dark:  [[56, 132, 218], [228, 148, 72],  [255, 224, 152]],
+      light: [[64, 128, 204], [220, 142, 62],  [246, 182, 92]]
+    },
+    aegis: {
+      dark:  [[92, 74, 218],  [46, 178, 255],  [184, 242, 255]],
+      light: [[78, 92, 206],  [32, 146, 226],  [56, 189, 248]]
+    },
+    jade: {
+      dark:  [[44, 124, 148], [86, 184, 192],  [242, 214, 152]],
+      light: [[46, 118, 136], [74, 160, 170],  [208, 166, 92]]
+    }
+  };
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // 绯樱专属：轻量飘落花瓣粒子（绘制在同一张 Canvas 上，零额外 DOM 开销）
+  const sakuraPetals = Array.from({ length: 22 }, (_, i) => ({
+    x: ((i * 73.13) % 100) / 100,
+    y: ((i * 41.77) % 100) / 100,
+    size: 4.5 + (i % 5) * 1.45,
+    speedY: 0.032 + (i % 6) * 0.0085,
+    speedX: -0.016 - (i % 4) * 0.006,
+    swayAmp: 12 + (i % 5) * 5,
+    swayFreq: 0.85 + (i % 4) * 0.28,
+    phase: i * 1.37,
+    spinSpeed: 0.7 + (i % 5) * 0.24,
+    flipSpeed: 1.1 + (i % 3) * 0.35,
+    tint: i % 3
+  }));
+
+  // 绘制带经典 V 形缺口的樱花花瓣路径（以原点为中心）
+  const traceSakuraPetal = (r) => {
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.92);
+    ctx.bezierCurveTo(r * 0.82, r * 0.48, r * 0.86, -r * 0.45, r * 0.24, -r * 0.95);
+    ctx.lineTo(0, -r * 0.56);
+    ctx.lineTo(-r * 0.24, -r * 0.95);
+    ctx.bezierCurveTo(-r * 0.86, -r * 0.45, -r * 0.82, r * 0.48, 0, r * 0.92);
+    ctx.closePath();
+  };
+
+  const drawFrame = (now) => {
+    if (!width || !height) return;
+    const t = now * 0.001;
+    const style = atlas.dataset.mapStyle || "aegis";
+    const dark = isDarkTheme();
+    const pal = (palettes[style] || palettes.aegis)[dark ? "dark" : "light"];
+    const step = width < 520 ? 15 : 16;
+    const cols = Math.ceil(width / step) + 1;
+    const rows = Math.ceil(height / step) + 1;
+    const isStar = style === "sakura" || style === "aegis";
+
+    ctx.clearRect(0, 0, width, height);
+
+    // 底层柔和光晕跟波峰同步游动，让前景液态玻璃透出光色层次
+    const gx = width * (0.5 + 0.22 * Math.sin(t * 0.55));
+    const gy = style === "sakura"
+      ? height * (0.76 + 0.1 * Math.cos(t * 0.7))
+      : height * (0.5 + 0.2 * Math.cos(t * 0.48));
+    const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(width, height) * 0.62);
+    const [mr, mg, mb] = pal[1];
+    grad.addColorStop(0, `rgba(${mr},${mg},${mb},${dark ? 0.26 : 0.2})`);
+    grad.addColorStop(0.55, `rgba(${pal[0][0]},${pal[0][1]},${pal[0][2]},${dark ? 0.1 : 0.08})`);
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // 固定网格点阵：原地不动，随光波波前动态调制大小、亮度与色彩
+    const maxR = isStar ? step * 0.42 : step * 0.34;
+    const cx0 = width * 0.5;
+    const cy0 = height * 0.5;
+    const diag = Math.hypot(width, height) || 1;
+
+    for (let r = 0; r < rows; r++) {
+      const y = r * step + step * 0.5;
+      const ny = y / height;
+      for (let c = 0; c < cols; c++) {
+        const x = c * step + step * 0.5;
+        const nx = x / width;
+
+        let wave = 0;
+        let colorMix = 0.5;
+
+        if (style === "sakura") {
+          // Gemini 风格：从底部中轴向外扩散的星芒光波涟漪 + 细微呼吸闪烁
+          const dist = Math.hypot((x - cx0) * 0.85, (y - height * 0.92)) / (diag * 0.78);
+          const ring1 = Math.sin(dist * 7.8 - t * 2.15) * 0.5 + 0.5;
+          const ring2 = Math.sin(dist * 4.2 - t * 1.25 + nx * 1.4) * 0.5 + 0.5;
+          const envelope = Math.max(0, 1 - Math.abs(dist - 0.52) * 1.05) * 0.85 + 0.15;
+          const twinkle = Math.sin(t * 2.4 + c * 0.83 + r * 1.27) * 0.14;
+          wave = Math.max(0, Math.min(1, Math.pow(ring1 * 0.68 + ring2 * 0.32, 1.55) * envelope + twinkle));
+          colorMix = Math.min(1, ring1 * 0.65 + (1 - dist) * 0.35);
+        } else if (style === "relief") {
+          // 暖金 × 晴蓝斜向宽幅光浪（贴近视频第 6 秒的暖色流光感）
+          const proj = nx * 0.78 + ny * 0.62;
+          const sweep = Math.sin(proj * 6.4 - t * 1.45) * 0.5 + 0.5;
+          const cross = Math.sin((nx * 0.45 - ny * 0.85) * 4.2 + t * 0.85) * 0.5 + 0.5;
+          const centerEnv = 1 - Math.hypot(nx - 0.5, ny - 0.5) * 0.82;
+          wave = Math.max(0, Math.min(1, Math.pow(sweep * 0.72 + cross * 0.28, 1.6) * Math.max(0.18, centerEnv)));
+          colorMix = sweep;
+        } else if (style === "aegis") {
+          // 战术双脉冲扫描波（非旋转探照灯）
+          const band1 = Math.sin((ny * 6.8 + nx * 1.8) - t * 2.1) * 0.5 + 0.5;
+          const band2 = Math.sin((nx * 5.2 - ny * 2.1) + t * 1.4) * 0.5 + 0.5;
+          const centerEnv = 1 - Math.hypot(nx - 0.5, ny - 0.5) * 0.78;
+          wave = Math.max(0, Math.min(1, Math.pow(band1 * 0.64 + band2 * 0.36, 1.75) * Math.max(0.2, centerEnv)));
+          colorMix = band1;
+        } else {
+          // 琉璃：双波源水波纹干涉涟漪
+          const d1 = Math.hypot(x - width * 0.26, y - height * 0.32) / (diag * 0.55);
+          const d2 = Math.hypot(x - width * 0.76, y - height * 0.72) / (diag * 0.55);
+          const w1 = Math.sin(d1 * 8.2 - t * 1.65) * 0.5 + 0.5;
+          const w2 = Math.sin(d2 * 7.6 - t * 1.35) * 0.5 + 0.5;
+          wave = Math.max(0, Math.min(1, Math.pow((w1 + w2) * 0.5, 1.55)));
+          colorMix = w1 * 0.55 + w2 * 0.45;
+        }
+
+        if (wave < 0.08) continue;
+
+        const radius = maxR * (0.22 + wave * 0.88);
+        const alpha = (dark ? 0.12 + wave * 0.76 : 0.1 + wave * 0.56);
+
+        // 三段色插值：低光 -> 中间波 -> 高光波峰
+        let cr, cg, cb;
+        if (colorMix < 0.55) {
+          const k = colorMix / 0.55;
+          cr = lerp(pal[0][0], pal[1][0], k);
+          cg = lerp(pal[0][1], pal[1][1], k);
+          cb = lerp(pal[0][2], pal[1][2], k);
+        } else {
+          const k = (colorMix - 0.55) / 0.45;
+          cr = lerp(pal[1][0], pal[2][0], k);
+          cg = lerp(pal[1][1], pal[2][1], k);
+          cb = lerp(pal[1][2], pal[2][2], k);
+        }
+
+        ctx.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${alpha.toFixed(2)})`;
+        if (style === "sakura") {
+          // 绯樱点阵：小巧的樱花花瓣微点（原地固定，随光波绽放变大变亮）
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(((c * 0.55 + r * 0.35) % 1.2) - 0.6);
+          traceSakuraPetal(radius * 0.92);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          if (isStar) {
+            // 四角星 ✦（腰部略内收，还原 Gemini 霓虹点阵）
+            const inner = radius * 0.34;
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + inner, y - inner);
+            ctx.lineTo(x + radius, y);
+            ctx.lineTo(x + inner, y + inner);
+            ctx.lineTo(x, y + radius);
+            ctx.lineTo(x - inner, y + inner);
+            ctx.lineTo(x - radius, y);
+            ctx.lineTo(x - inner, y - inner);
+          } else {
+            // 柔和菱形 ◆
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + radius, y);
+            ctx.lineTo(x, y + radius);
+            ctx.lineTo(x - radius, y);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // 绯樱专属前景飘落樱花瓣（在玻璃底板后方轻柔斜向飘落、翻转）
+    if (style === "sakura") {
+      const petalColors = dark
+        ? ["rgba(255,214,238,", "rgba(244,142,202,", "rgba(216,162,255,"]
+        : ["rgba(244,114,182,", "rgba(236,72,153,", "rgba(251,146,192,"];
+      for (let i = 0; i < sakuraPetals.length; i++) {
+        const p = sakuraPetals[i];
+        const py = ((p.y + t * p.speedY) % 1.18) - 0.09;
+        const pxBase = ((p.x + t * p.speedX) % 1.18 + 1.18) % 1.18 - 0.09;
+        const px = pxBase * width + Math.sin(t * p.swayFreq + p.phase) * p.swayAmp;
+        const yPos = py * height;
+        const edgeFade = Math.min(1, Math.min((py + 0.08) * 5, (1.08 - py) * 4.5));
+        const flip = 0.42 + 0.58 * Math.abs(Math.cos(t * p.flipSpeed + p.phase));
+        const alpha = (dark ? 0.68 : 0.54) * Math.max(0, edgeFade);
+        if (alpha < 0.03) continue;
+        ctx.save();
+        ctx.translate(px, yPos);
+        ctx.rotate(t * p.spinSpeed + p.phase);
+        ctx.scale(flip, 1);
+        ctx.fillStyle = petalColors[p.tint] + alpha.toFixed(2) + ")";
+        traceSakuraPetal(p.size);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  };
+
+  const loop = (now) => {
+    rafId = 0;
+    if (!inView || reducedMotion.matches) return;
+    if (now >= scrollPausedUntil && now - lastDraw >= minInterval) {
+      lastDraw = now;
+      drawFrame(now);
+    }
+    rafId = requestAnimationFrame(loop);
+  };
+
+  if (reducedMotion.matches) {
+    drawFrame(1200);
+  } else {
+    rafId = requestAnimationFrame(loop);
+  }
+
+  return () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    window.removeEventListener("scroll", onScroll);
+    if (ro) ro.disconnect();
+    if (io) io.disconnect();
+  };
+}
+
 function setUpAtlas() {
   if (atlasGyroCleanup) {
     atlasGyroCleanup();
     atlasGyroCleanup = null;
   }
+  if (atlasHalftoneCleanup) {
+    atlasHalftoneCleanup();
+    atlasHalftoneCleanup = null;
+  }
   const atlas = main.querySelector(".japan-atlas");
   if (!atlas) return;
+  atlasHalftoneCleanup = startAtlasHalftone(atlas);
   const wrap = atlas.querySelector(".atlas-map-wrap");
   if (wrap) {
     let lastHitCheck = 0;
@@ -1487,7 +1770,7 @@ function overview() {
         '<span class="atlas-orb atlas-orb-a"></span>' +
         '<span class="atlas-orb atlas-orb-b"></span>' +
         '<span class="atlas-orb atlas-orb-c"></span>' +
-        '<span class="atlas-fx-layer"></span>' +
+        '<canvas class="atlas-halftone-canvas" aria-hidden="true"></canvas>' +
       "</div>" +
       '<div class="atlas-map-deck">' +
         '<div class="atlas-map-wrap">' +
