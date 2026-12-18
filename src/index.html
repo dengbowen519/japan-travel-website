@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-look="editorial">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,10 @@ try {
   if (savedTheme === "light" || savedTheme === "dark") {
     document.documentElement.dataset.theme = savedTheme;
   }
+  const savedLook = localStorage.getItem("look");
+  if (savedLook === "editorial" || savedLook === "glass") {
+    document.documentElement.dataset.look = savedLook;
+  }
 } catch {}
 </script>
 <link rel="preload" as="image" href="/illustrations/kanagawa-sky.svg" fetchpriority="high">
@@ -21,13 +25,19 @@ try {
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header id="site-header">
   <div class="shell top">
-    <a class="brand" href="#overview">日本旅行手账</a>
+    <a class="brand" href="#overview"><span class="brand-seal" aria-hidden="true">旅</span><span>日本旅行手账</span></a>
     <nav class="top-nav" aria-label="页面">
       <a href="#overview" data-view="overview">总览</a>
       <a href="#list" data-view="list">清单</a>
       <a href="#check" data-view="check">准备</a>
     </nav>
     <div class="header-actions">
+      <button type="button" class="look-btn" id="look-toggle" data-active-look="editorial" aria-pressed="false" aria-label="切换页面外观风格（当前：浮世手账）" title="一键切换双外观：浮世手账 / 液态玻璃">
+        <span class="look-pill-track" aria-hidden="true">
+          <span class="look-opt" data-look-opt="editorial">手账</span>
+          <span class="look-opt" data-look-opt="glass">玻璃</span>
+        </span>
+      </button>
       <button type="button" class="theme-btn" id="theme-toggle" aria-label="切换浅色/深色主题" title="切换主题（跟随系统 / 浅色 / 深色）">
         <span id="theme-icon" aria-hidden="true"></span>
         <span id="theme-label">自动</span>

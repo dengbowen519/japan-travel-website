@@ -95,6 +95,44 @@ function effectiveTheme(pref = getThemePref()) {
   if (pref === "light" || pref === "dark") return pref;
   return systemDark.matches ? "dark" : "light";
 }
+let lookSwitchTimer = 0;
+function getLookPref() {
+  try {
+    const val = localStorage.getItem("look");
+    return val === "glass" ? "glass" : "editorial";
+  } catch { return "editorial"; }
+}
+function syncThemeColorMeta() {
+  const isDark = effectiveTheme() === "dark";
+  const isGlass = getLookPref() === "glass";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", isGlass ? (isDark ? "#070b14" : "#eef3f9") : (isDark ? "#0b101b" : "#f6f2ea"));
+  }
+}
+function syncLookUI() {
+  const look = getLookPref();
+  document.documentElement.dataset.look = look;
+  const btn = $("look-toggle");
+  if (btn) {
+    btn.dataset.activeLook = look;
+    btn.setAttribute("aria-pressed", String(look === "glass"));
+    btn.setAttribute("aria-label", look === "glass" ? "切换页面外观风格（当前：液态玻璃）" : "切换页面外观风格（当前：浮世手账）");
+  }
+  syncThemeColorMeta();
+}
+function toggleLook() {
+  const next = getLookPref() === "glass" ? "editorial" : "glass";
+  try { localStorage.setItem("look", next); } catch {}
+  const root = document.documentElement;
+  if (!reducedMotion.matches) {
+    root.setAttribute("data-look-switching", "");
+    clearTimeout(lookSwitchTimer);
+    lookSwitchTimer = setTimeout(() => root.removeAttribute("data-look-switching"), 320);
+  }
+  syncLookUI();
+  notify(next === "glass" ? "已切换为「液态玻璃 · 极境」外观" : "已切换为「浮世手账 · 和风志」外观");
+}
 function syncThemeUI() {
   const pref = getThemePref();
   const root = document.documentElement;
@@ -102,8 +140,7 @@ function syncThemeUI() {
   else root.dataset.theme = pref;
 
   const isDark = effectiveTheme(pref) === "dark";
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", isDark ? "#0b101b" : "#f6f2ea");
+  syncThemeColorMeta();
 
   const iconEl = $("theme-icon");
   const labelEl = $("theme-label");
@@ -364,19 +401,21 @@ function photoCredit(photo) {
 const fujiArtwork = `<figure class="hero-art">
  <div class="fuji-scene" role="img" aria-label="神奈川海上绘景。特写巨浪与渔船，浪洞外是金色天空和富士山">
   <div class="fuji-stage" data-artwork="kanagawa-svg">
-    <img class="wave-plane wave-plane-sky" src="/illustrations/kanagawa-sky.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high">
-    <img class="wave-plane wave-plane-swell" src="/illustrations/kanagawa-swell.svg" width="1536" height="1024" alt="" draggable="false">
-    <img class="wave-plane wave-plane-breaker" src="/illustrations/kanagawa-breaker.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high">
-    <img class="wave-plane wave-plane-spray" src="/illustrations/kanagawa-spray.svg" width="1536" height="1024" alt="" draggable="false">
-    <img class="wave-plane wave-plane-near-boat" src="/illustrations/kanagawa-skiff.svg" width="1536" height="1024" alt="" draggable="false">
-    <img class="wave-plane wave-plane-front" src="/illustrations/kanagawa-front.svg" width="1536" height="1024" alt="" draggable="false">
-    <img class="wave-plane wave-plane-grain" src="/illustrations/kanagawa-grain.svg" width="1536" height="1024" alt="" draggable="false">
+    <img class="wave-plane wave-plane-sky" src="/illustrations/kanagawa-sky.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high" decoding="async">
+    <img class="wave-plane wave-plane-swell" src="/illustrations/kanagawa-swell.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
+    <img class="wave-plane wave-plane-breaker" src="/illustrations/kanagawa-breaker.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high" decoding="async">
+    <img class="wave-plane wave-plane-spray" src="/illustrations/kanagawa-spray.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
+    <img class="wave-plane wave-plane-near-boat" src="/illustrations/kanagawa-skiff.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
+    <img class="wave-plane wave-plane-front" src="/illustrations/kanagawa-front.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
+    <img class="wave-plane wave-plane-grain" src="/illustrations/kanagawa-grain.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
    </div>
  </div>
  <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">构图参考 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停插画动效">暂停</button></figcaption>
 </figure>`;
 
+let fujiVisibilityCleanup = null;
 function setUpFuji() {
+  if (fujiVisibilityCleanup) { fujiVisibilityCleanup(); fujiVisibilityCleanup = null; }
   const artwork = main.querySelector(".hero-art");
   if (!artwork) return;
   const scene = artwork.querySelector(".fuji-scene");
@@ -395,6 +434,13 @@ function setUpFuji() {
     if (scenePaused) resetPerspective();
   }
   syncMotion();
+  if (typeof IntersectionObserver !== "undefined") {
+    const io = new IntersectionObserver((entries) => {
+      artwork.toggleAttribute("data-offscreen", !entries[0]?.isIntersecting);
+    }, { threshold: 0.02 });
+    io.observe(artwork);
+    fujiVisibilityCleanup = () => io.disconnect();
+  }
   toggle.addEventListener("click", () => { scenePaused = !scenePaused; syncMotion(); });
   scene.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch" || reducedMotion.matches || scenePaused) return;
@@ -1319,10 +1365,55 @@ function startAtlasHalftone(atlas) {
   if (!canvas) return () => {};
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) return () => {};
+  const atlasSvg = atlas.querySelector(".atlas-svg");
 
-  let width = 0, height = 0, dpr = 1;
-  let rafId = 0, inView = true, lastDraw = 0, scrollPausedUntil = 0;
-  const minInterval = finePointer.matches ? 24 : 33; // 桌面 ~42fps，手机 ~30fps 稳帧省电
+  let width = 0, height = 0, dpr = 1, step = 17;
+  let cells = [];
+  let rafId = 0, inView = true, pageVisible = !document.hidden, lastDraw = 0, scrollPausedUntil = 0;
+  const minInterval = finePointer.matches ? 25 : 34; // 桌面 ~40fps，手机 ~30fps 稳帧省电
+
+  const rebuildCells = () => {
+    step = width < 520 ? 18 : 17;
+    const cols = Math.ceil(width / step) + 1;
+    const rows = Math.ceil(height / step) + 1;
+    const cx0 = width * 0.5;
+    const diag = Math.hypot(width, height) || 1;
+    const invDiag78 = 1 / (diag * 0.78);
+    const invDiag55 = 1 / (diag * 0.55);
+    const list = [];
+    for (let r = 0; r < rows; r++) {
+      const y = r * step + step * 0.5;
+      const ny = y / height;
+      const dySakura = y - height * 0.92;
+      const dyJade1 = y - height * 0.32;
+      const dyJade2 = y - height * 0.72;
+      for (let c = 0; c < cols; c++) {
+        const x = c * step + step * 0.5;
+        const nx = x / width;
+        const distSakura = Math.hypot((x - cx0) * 0.85, dySakura) * invDiag78;
+        const envSakura = Math.max(0, 1 - Math.abs(distSakura - 0.52) * 1.05) * 0.85 + 0.15;
+        const distCenter = Math.hypot(nx - 0.5, ny - 0.5);
+        const angle = ((c * 0.55 + r * 0.35) % 1.2) - 0.6;
+        list.push({
+          x, y, nx, ny,
+          distSakura,
+          envSakura,
+          twinklePhase: c * 0.83 + r * 1.27,
+          projRelief: (nx * 0.78 + ny * 0.62) * 6.4,
+          crossRelief: (nx * 0.45 - ny * 0.85) * 4.2,
+          envRelief: Math.max(0.18, 1 - distCenter * 0.82),
+          band1Aegis: ny * 6.8 + nx * 1.8,
+          band2Aegis: nx * 5.2 - ny * 2.1,
+          envAegis: Math.max(0.2, 1 - distCenter * 0.78),
+          d1Jade: Math.hypot(x - width * 0.26, dyJade1) * invDiag55 * 8.2,
+          d2Jade: Math.hypot(x - width * 0.76, dyJade2) * invDiag55 * 7.6,
+          rotCos: Math.cos(angle),
+          rotSin: Math.sin(angle)
+        });
+      }
+    }
+    cells = list;
+  };
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
@@ -1333,8 +1424,25 @@ function startAtlasHalftone(atlas) {
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rebuildCells();
   };
   resize();
+
+  const syncPlayback = () => {
+    const activeNow = inView && pageVisible && !reducedMotion.matches;
+    if (atlasSvg && typeof atlasSvg.pauseAnimations === "function") {
+      try {
+        if (activeNow) atlasSvg.unpauseAnimations();
+        else atlasSvg.pauseAnimations();
+      } catch {}
+    }
+    if (activeNow && !rafId) {
+      rafId = requestAnimationFrame(loop);
+    } else if (!activeNow && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
 
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
   if (ro) ro.observe(canvas);
@@ -1344,15 +1452,16 @@ function startAtlasHalftone(atlas) {
         const next = Boolean(entries[0]?.isIntersecting);
         if (next === inView) return;
         inView = next;
-        if (inView && !reducedMotion.matches && !rafId) {
-          rafId = requestAnimationFrame(loop);
-        } else if (!inView && rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        syncPlayback();
       }, { threshold: 0.05 })
     : null;
   if (io) io.observe(atlas);
+
+  const onVisibility = () => {
+    pageVisible = !document.hidden;
+    syncPlayback();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
 
   const onScroll = () => { scrollPausedUntil = performance.now() + 260; };
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -1362,7 +1471,7 @@ function startAtlasHalftone(atlas) {
     return t === "dark" || (t !== "light" && systemDark.matches);
   };
 
-  // 四套风格的固定点阵色板：[低光色, 中间波色, 高光波峰色]
+  // 四套风格的固定点阵色板与 16 级预计算颜色查找表（避免每帧分配上千个 rgba 字符串）
   const palettes = {
     sakura: {
       dark:  [[94, 72, 232],  [196, 98, 248],  [255, 198, 236]],
@@ -1381,11 +1490,36 @@ function startAtlasHalftone(atlas) {
       light: [[46, 118, 136], [74, 160, 170],  [208, 166, 92]]
     }
   };
-
   const lerp = (a, b, t) => a + (b - a) * t;
+  const LUT_SIZE = 16;
+  const colorLuts = {};
+  for (const [styleKey, modes] of Object.entries(palettes)) {
+    colorLuts[styleKey] = {};
+    for (const modeKey of ["dark", "light"]) {
+      const pal = modes[modeKey];
+      const lut = new Array(LUT_SIZE);
+      for (let i = 0; i < LUT_SIZE; i++) {
+        const mix = i / (LUT_SIZE - 1);
+        let cr, cg, cb;
+        if (mix < 0.55) {
+          const k = mix / 0.55;
+          cr = lerp(pal[0][0], pal[1][0], k);
+          cg = lerp(pal[0][1], pal[1][1], k);
+          cb = lerp(pal[0][2], pal[1][2], k);
+        } else {
+          const k = (mix - 0.55) / 0.45;
+          cr = lerp(pal[1][0], pal[2][0], k);
+          cg = lerp(pal[1][1], pal[2][1], k);
+          cb = lerp(pal[1][2], pal[2][2], k);
+        }
+        lut[i] = `rgb(${cr | 0},${cg | 0},${cb | 0})`;
+      }
+      colorLuts[styleKey][modeKey] = lut;
+    }
+  }
 
   // 绯樱专属：轻量飘落花瓣粒子（绘制在同一张 Canvas 上，零额外 DOM 开销）
-  const sakuraPetals = Array.from({ length: 22 }, (_, i) => ({
+  const sakuraPetals = Array.from({ length: 20 }, (_, i) => ({
     x: ((i * 73.13) % 100) / 100,
     y: ((i * 41.77) % 100) / 100,
     size: 4.5 + (i % 5) * 1.45,
@@ -1415,12 +1549,13 @@ function startAtlasHalftone(atlas) {
     const t = now * 0.001;
     const style = atlas.dataset.mapStyle || "aegis";
     const dark = isDarkTheme();
-    const pal = (palettes[style] || palettes.aegis)[dark ? "dark" : "light"];
-    const step = width < 520 ? 15 : 16;
-    const cols = Math.ceil(width / step) + 1;
-    const rows = Math.ceil(height / step) + 1;
+    const modeKey = dark ? "dark" : "light";
+    const pal = (palettes[style] || palettes.aegis)[modeKey];
+    const lut = (colorLuts[style] || colorLuts.aegis)[modeKey];
     const isStar = style === "sakura" || style === "aegis";
 
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, width, height);
 
     // 底层柔和光晕跟波峰同步游动，让前景液态玻璃透出光色层次
@@ -1436,115 +1571,91 @@ function startAtlasHalftone(atlas) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // 固定网格点阵：原地不动，随光波波前动态调制大小、亮度与色彩
+    // 固定网格点阵：复用预计算几何，零 save/restore 与零 rgba 字符串分配
     const maxR = isStar ? step * 0.42 : step * 0.34;
-    const cx0 = width * 0.5;
-    const cy0 = height * 0.5;
-    const diag = Math.hypot(width, height) || 1;
+    const alphaBase = dark ? 0.12 : 0.1;
+    const alphaScale = dark ? 0.76 : 0.56;
+    const tSak1 = t * 2.15, tSak2 = t * 1.25, tSakTw = t * 2.4;
+    const tRel1 = t * 1.45, tRel2 = t * 0.85;
+    const tAeg1 = t * 2.1, tAeg2 = t * 1.4;
+    const tJad1 = t * 1.65, tJad2 = t * 1.35;
 
-    for (let r = 0; r < rows; r++) {
-      const y = r * step + step * 0.5;
-      const ny = y / height;
-      for (let c = 0; c < cols; c++) {
-        const x = c * step + step * 0.5;
-        const nx = x / width;
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
+      let wave = 0;
+      let colorMix = 0.5;
 
-        let wave = 0;
-        let colorMix = 0.5;
+      if (style === "sakura") {
+        const ring1 = Math.sin(cell.distSakura * 7.8 - tSak1) * 0.5 + 0.5;
+        const ring2 = Math.sin(cell.distSakura * 4.2 - tSak2 + cell.nx * 1.4) * 0.5 + 0.5;
+        const twinkle = Math.sin(tSakTw + cell.twinklePhase) * 0.14;
+        const base = ring1 * 0.68 + ring2 * 0.32;
+        wave = Math.max(0, Math.min(1, base * Math.sqrt(base) * cell.envSakura + twinkle));
+        colorMix = Math.min(1, ring1 * 0.65 + (1 - cell.distSakura) * 0.35);
+      } else if (style === "relief") {
+        const sweep = Math.sin(cell.projRelief - tRel1) * 0.5 + 0.5;
+        const cross = Math.sin(cell.crossRelief + tRel2) * 0.5 + 0.5;
+        const base = sweep * 0.72 + cross * 0.28;
+        wave = Math.max(0, Math.min(1, base * Math.sqrt(base) * cell.envRelief));
+        colorMix = sweep;
+      } else if (style === "aegis") {
+        const band1 = Math.sin(cell.band1Aegis - tAeg1) * 0.5 + 0.5;
+        const band2 = Math.sin(cell.band2Aegis + tAeg2) * 0.5 + 0.5;
+        const base = band1 * 0.64 + band2 * 0.36;
+        wave = Math.max(0, Math.min(1, base * base * cell.envAegis));
+        colorMix = band1;
+      } else {
+        const w1 = Math.sin(cell.d1Jade - tJad1) * 0.5 + 0.5;
+        const w2 = Math.sin(cell.d2Jade - tJad2) * 0.5 + 0.5;
+        const base = (w1 + w2) * 0.5;
+        wave = Math.max(0, Math.min(1, base * Math.sqrt(base)));
+        colorMix = w1 * 0.55 + w2 * 0.45;
+      }
 
-        if (style === "sakura") {
-          // Gemini 风格：从底部中轴向外扩散的星芒光波涟漪 + 细微呼吸闪烁
-          const dist = Math.hypot((x - cx0) * 0.85, (y - height * 0.92)) / (diag * 0.78);
-          const ring1 = Math.sin(dist * 7.8 - t * 2.15) * 0.5 + 0.5;
-          const ring2 = Math.sin(dist * 4.2 - t * 1.25 + nx * 1.4) * 0.5 + 0.5;
-          const envelope = Math.max(0, 1 - Math.abs(dist - 0.52) * 1.05) * 0.85 + 0.15;
-          const twinkle = Math.sin(t * 2.4 + c * 0.83 + r * 1.27) * 0.14;
-          wave = Math.max(0, Math.min(1, Math.pow(ring1 * 0.68 + ring2 * 0.32, 1.55) * envelope + twinkle));
-          colorMix = Math.min(1, ring1 * 0.65 + (1 - dist) * 0.35);
-        } else if (style === "relief") {
-          // 暖金 × 晴蓝斜向宽幅光浪（贴近视频第 6 秒的暖色流光感）
-          const proj = nx * 0.78 + ny * 0.62;
-          const sweep = Math.sin(proj * 6.4 - t * 1.45) * 0.5 + 0.5;
-          const cross = Math.sin((nx * 0.45 - ny * 0.85) * 4.2 + t * 0.85) * 0.5 + 0.5;
-          const centerEnv = 1 - Math.hypot(nx - 0.5, ny - 0.5) * 0.82;
-          wave = Math.max(0, Math.min(1, Math.pow(sweep * 0.72 + cross * 0.28, 1.6) * Math.max(0.18, centerEnv)));
-          colorMix = sweep;
-        } else if (style === "aegis") {
-          // 战术双脉冲扫描波（非旋转探照灯）
-          const band1 = Math.sin((ny * 6.8 + nx * 1.8) - t * 2.1) * 0.5 + 0.5;
-          const band2 = Math.sin((nx * 5.2 - ny * 2.1) + t * 1.4) * 0.5 + 0.5;
-          const centerEnv = 1 - Math.hypot(nx - 0.5, ny - 0.5) * 0.78;
-          wave = Math.max(0, Math.min(1, Math.pow(band1 * 0.64 + band2 * 0.36, 1.75) * Math.max(0.2, centerEnv)));
-          colorMix = band1;
+      if (wave < 0.08) continue;
+
+      const radius = maxR * (0.22 + wave * 0.88);
+      const lutIdx = Math.max(0, Math.min(LUT_SIZE - 1, (colorMix * (LUT_SIZE - 1)) | 0));
+      ctx.fillStyle = lut[lutIdx];
+      ctx.globalAlpha = alphaBase + wave * alphaScale;
+
+      if (style === "sakura") {
+        ctx.setTransform(
+          dpr * cell.rotCos, dpr * cell.rotSin,
+          -dpr * cell.rotSin, dpr * cell.rotCos,
+          cell.x * dpr, cell.y * dpr
+        );
+        traceSakuraPetal(radius * 0.92);
+        ctx.fill();
+      } else {
+        const x = cell.x, y = cell.y;
+        ctx.beginPath();
+        if (isStar) {
+          const inner = radius * 0.34;
+          ctx.moveTo(x, y - radius);
+          ctx.lineTo(x + inner, y - inner);
+          ctx.lineTo(x + radius, y);
+          ctx.lineTo(x + inner, y + inner);
+          ctx.lineTo(x, y + radius);
+          ctx.lineTo(x - inner, y + inner);
+          ctx.lineTo(x - radius, y);
+          ctx.lineTo(x - inner, y - inner);
         } else {
-          // 琉璃：双波源水波纹干涉涟漪
-          const d1 = Math.hypot(x - width * 0.26, y - height * 0.32) / (diag * 0.55);
-          const d2 = Math.hypot(x - width * 0.76, y - height * 0.72) / (diag * 0.55);
-          const w1 = Math.sin(d1 * 8.2 - t * 1.65) * 0.5 + 0.5;
-          const w2 = Math.sin(d2 * 7.6 - t * 1.35) * 0.5 + 0.5;
-          wave = Math.max(0, Math.min(1, Math.pow((w1 + w2) * 0.5, 1.55)));
-          colorMix = w1 * 0.55 + w2 * 0.45;
+          ctx.moveTo(x, y - radius);
+          ctx.lineTo(x + radius, y);
+          ctx.lineTo(x, y + radius);
+          ctx.lineTo(x - radius, y);
         }
-
-        if (wave < 0.08) continue;
-
-        const radius = maxR * (0.22 + wave * 0.88);
-        const alpha = (dark ? 0.12 + wave * 0.76 : 0.1 + wave * 0.56);
-
-        // 三段色插值：低光 -> 中间波 -> 高光波峰
-        let cr, cg, cb;
-        if (colorMix < 0.55) {
-          const k = colorMix / 0.55;
-          cr = lerp(pal[0][0], pal[1][0], k);
-          cg = lerp(pal[0][1], pal[1][1], k);
-          cb = lerp(pal[0][2], pal[1][2], k);
-        } else {
-          const k = (colorMix - 0.55) / 0.45;
-          cr = lerp(pal[1][0], pal[2][0], k);
-          cg = lerp(pal[1][1], pal[2][1], k);
-          cb = lerp(pal[1][2], pal[2][2], k);
-        }
-
-        ctx.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${alpha.toFixed(2)})`;
-        if (style === "sakura") {
-          // 绯樱点阵：小巧的樱花花瓣微点（原地固定，随光波绽放变大变亮）
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(((c * 0.55 + r * 0.35) % 1.2) - 0.6);
-          traceSakuraPetal(radius * 0.92);
-          ctx.fill();
-          ctx.restore();
-        } else {
-          ctx.beginPath();
-          if (isStar) {
-            // 四角星 ✦（腰部略内收，还原 Gemini 霓虹点阵）
-            const inner = radius * 0.34;
-            ctx.moveTo(x, y - radius);
-            ctx.lineTo(x + inner, y - inner);
-            ctx.lineTo(x + radius, y);
-            ctx.lineTo(x + inner, y + inner);
-            ctx.lineTo(x, y + radius);
-            ctx.lineTo(x - inner, y + inner);
-            ctx.lineTo(x - radius, y);
-            ctx.lineTo(x - inner, y - inner);
-          } else {
-            // 柔和菱形 ◆
-            ctx.moveTo(x, y - radius);
-            ctx.lineTo(x + radius, y);
-            ctx.lineTo(x, y + radius);
-            ctx.lineTo(x - radius, y);
-          }
-          ctx.closePath();
-          ctx.fill();
-        }
+        ctx.closePath();
+        ctx.fill();
       }
     }
 
     // 绯樱专属前景飘落樱花瓣（在玻璃底板后方轻柔斜向飘落、翻转）
     if (style === "sakura") {
       const petalColors = dark
-        ? ["rgba(255,214,238,", "rgba(244,142,202,", "rgba(216,162,255,"]
-        : ["rgba(244,114,182,", "rgba(236,72,153,", "rgba(251,146,192,"];
+        ? ["rgb(255,214,238)", "rgb(244,142,202)", "rgb(216,162,255)"]
+        : ["rgb(244,114,182)", "rgb(236,72,153)", "rgb(251,146,192)"];
       for (let i = 0; i < sakuraPetals.length; i++) {
         const p = sakuraPetals[i];
         const py = ((p.y + t * p.speedY) % 1.18) - 0.09;
@@ -1555,21 +1666,26 @@ function startAtlasHalftone(atlas) {
         const flip = 0.42 + 0.58 * Math.abs(Math.cos(t * p.flipSpeed + p.phase));
         const alpha = (dark ? 0.68 : 0.54) * Math.max(0, edgeFade);
         if (alpha < 0.03) continue;
-        ctx.save();
-        ctx.translate(px, yPos);
-        ctx.rotate(t * p.spinSpeed + p.phase);
-        ctx.scale(flip, 1);
-        ctx.fillStyle = petalColors[p.tint] + alpha.toFixed(2) + ")";
+        const a = t * p.spinSpeed + p.phase;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        ctx.setTransform(
+          dpr * ca * flip, dpr * sa * flip,
+          -dpr * sa, dpr * ca,
+          px * dpr, yPos * dpr
+        );
+        ctx.fillStyle = petalColors[p.tint];
+        ctx.globalAlpha = alpha;
         traceSakuraPetal(p.size);
         ctx.fill();
-        ctx.restore();
       }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    ctx.globalAlpha = 1;
   };
 
   const loop = (now) => {
     rafId = 0;
-    if (!inView || reducedMotion.matches) return;
+    if (!inView || !pageVisible || reducedMotion.matches) return;
     if (now >= scrollPausedUntil && now - lastDraw >= minInterval) {
       lastDraw = now;
       drawFrame(now);
@@ -1579,6 +1695,9 @@ function startAtlasHalftone(atlas) {
 
   if (reducedMotion.matches) {
     drawFrame(1200);
+    if (atlasSvg && typeof atlasSvg.pauseAnimations === "function") {
+      try { atlasSvg.pauseAnimations(); } catch {}
+    }
   } else {
     rafId = requestAnimationFrame(loop);
   }
@@ -1586,6 +1705,7 @@ function startAtlasHalftone(atlas) {
   return () => {
     if (rafId) cancelAnimationFrame(rafId);
     window.removeEventListener("scroll", onScroll);
+    document.removeEventListener("visibilitychange", onVisibility);
     if (ro) ro.disconnect();
     if (io) io.disconnect();
   };
@@ -1832,16 +1952,16 @@ function overview() {
               '<pattern id="atlas-land-topo" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">' +
                 '<line x1="0" y1="6" x2="12" y2="6" stroke="var(--atlas-topo-line)" stroke-width="0.55"/>' +
               "</pattern>" +
-              '<filter id="atlas-soft-shadow" x="-16%" y="-16%" width="132%" height="132%">' +
-                '<feGaussianBlur stdDeviation="5"/>' +
-              "</filter>" +
-              '<filter id="atlas-glow" x="-35%" y="-35%" width="170%" height="170%">' +
-                '<feGaussianBlur stdDeviation="2.2" result="b"/>' +
-                '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-              "</filter>" +
-              '<filter id="atlas-bokeh-blur" x="-80%" y="-80%" width="260%" height="260%">' +
-                '<feGaussianBlur stdDeviation="2.1"/>' +
-              "</filter>" +
+              '<radialGradient id="atlas-bokeh-warm-grad" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="var(--atlas-bokeh-warm)" stop-opacity="0.92"/>' +
+                '<stop offset="55%" stop-color="var(--atlas-bokeh-warm)" stop-opacity="0.42"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-bokeh-warm)" stop-opacity="0"/>' +
+              "</radialGradient>" +
+              '<radialGradient id="atlas-bokeh-cool-grad" cx="50%" cy="50%" r="50%">' +
+                '<stop offset="0%" stop-color="var(--atlas-bokeh-cool)" stop-opacity="0.92"/>' +
+                '<stop offset="55%" stop-color="var(--atlas-bokeh-cool)" stop-opacity="0.42"/>' +
+                '<stop offset="100%" stop-color="var(--atlas-bokeh-cool)" stop-opacity="0"/>' +
+              "</radialGradient>" +
               atlasModel.routes.map((rt) =>
                 '<path id="route-arc-' + esc(rt.id) + '" d="' + rt.arc + '"/>' +
                 rt.harmonics.map((h) => '<path id="route-arc-' + esc(h.id) + '" d="' + h.d + '"/>').join("")
@@ -1865,7 +1985,7 @@ function overview() {
                   "</g>"
                 ).join("") +
               "</g>" +
-              '<g class="atlas-bokeh-layer" filter="url(#atlas-bokeh-blur)">' +
+              '<g class="atlas-bokeh-layer">' +
                 '<circle class="atlas-bokeh bokeh-warm bokeh-a" cx="456" cy="112" r="4.2"/>' +
                 '<circle class="atlas-bokeh bokeh-cool bokeh-b" cx="196" cy="96" r="2.8"/>' +
                 '<circle class="atlas-bokeh bokeh-warm bokeh-b" cx="488" cy="204" r="2.4"/>' +
@@ -1883,7 +2003,8 @@ function overview() {
               '<text class="atlas-sea-label" x="454" y="268" transform="rotate(-22 454 268)">太 平 洋</text>' +
             "</g>" +
             '<g class="atlas-relief-stack" aria-hidden="true">' +
-              '<use class="atlas-cast-shadow" href="#atlas-land-silhouette" transform="translate(5, 13)" filter="url(#atlas-soft-shadow)"/>' +
+              '<use class="atlas-cast-shadow atlas-cast-shadow-far" href="#atlas-land-silhouette" transform="translate(7, 16)" opacity="0.22"/>' +
+              '<use class="atlas-cast-shadow" href="#atlas-land-silhouette" transform="translate(4, 11)" opacity="0.44"/>' +
               '<use class="atlas-extrude atlas-extrude-4" href="#atlas-land-silhouette" transform="translate(2.4, 7.6)"/>' +
               '<use class="atlas-extrude atlas-extrude-3" href="#atlas-land-silhouette" transform="translate(1.8, 5.7)"/>' +
               '<use class="atlas-extrude atlas-extrude-2" href="#atlas-land-silhouette" transform="translate(1.2, 3.8)"/>' +
@@ -2012,11 +2133,8 @@ function overview() {
                   '<stop offset="52%" stop-color="var(--atlas-land-mid)"/>' +
                   '<stop offset="100%" stop-color="var(--atlas-land-lo)"/>' +
                 "</linearGradient>" +
-                '<filter id="atlas-ok-shadow" x="-20%" y="-20%" width="140%" height="140%">' +
-                  '<feGaussianBlur stdDeviation="2.6"/>' +
-                "</filter>" +
               "</defs>" +
-              '<use class="atlas-cast-shadow" href="#atlas-okinawa-shape" transform="translate(2.4, 6)" filter="url(#atlas-ok-shadow)"/>' +
+              '<use class="atlas-cast-shadow" href="#atlas-okinawa-shape" transform="translate(2.6, 6.2)" opacity="0.38"/>' +
               '<use class="atlas-extrude atlas-extrude-3" href="#atlas-okinawa-shape" transform="translate(1.4, 4.2)"/>' +
               '<use class="atlas-extrude atlas-extrude-2" href="#atlas-okinawa-shape" transform="translate(0.9, 2.8)"/>' +
               '<use class="atlas-extrude atlas-extrude-1" href="#atlas-okinawa-shape" transform="translate(0.45, 1.4)"/>' +
@@ -2322,6 +2440,12 @@ function syncDocumentTitle(current) {
   document.title = titles[current] || "日本旅行手账";
 }
 
+function cleanupViewEffects() {
+  if (atlasGyroCleanup) { atlasGyroCleanup(); atlasGyroCleanup = null; }
+  if (atlasHalftoneCleanup) { atlasHalftoneCleanup(); atlasHalftoneCleanup = null; }
+  if (fujiVisibilityCleanup) { fujiVisibilityCleanup(); fujiVisibilityCleanup = null; }
+}
+
 function render(animate = false) {
   const current = view();
   syncDocumentTitle(current);
@@ -2329,6 +2453,7 @@ function render(animate = false) {
     el.dataset.view === current ? el.setAttribute("aria-current", "page") : el.removeAttribute("aria-current")
   );
   if (!ready) return;
+  cleanupViewEffects();
   resetCardMotion();
   ({ overview, list, check })[current]();
   if (animate) enterSurface(main, "view");
@@ -2866,6 +2991,7 @@ document.addEventListener("click", async (event) => {
   const target = event.target.closest("button, a");
   if (!target) return;
 
+  if (target.id === "look-toggle") { toggleLook(); return; }
   if (target.id === "theme-toggle") { cycleTheme(); return; }
   if (target.dataset.mapStyleBtn) { setAtlasStyle(target.dataset.mapStyleBtn); return; }
   if (target.hasAttribute("data-map-view-toggle")) { setAtlasView(atlasView === "3d" ? "flat" : "3d"); return; }
@@ -3017,11 +3143,28 @@ main.addEventListener("pointerover", (event) => {
   if (pin && pin.dataset.atlasRegion !== activeAtlasRegion) selectAtlasRegion(pin.dataset.atlasRegion);
 });
 
+let searchDebounceTimer = 0, searchComposing = false;
+function applySearchQuery(value) {
+  listState.q = value;
+  syncListUrl();
+  results();
+}
+main.addEventListener("compositionstart", (event) => {
+  if (event.target.name === "query") searchComposing = true;
+});
+main.addEventListener("compositionend", (event) => {
+  if (event.target.name === "query") {
+    searchComposing = false;
+    clearTimeout(searchDebounceTimer);
+    applySearchQuery(event.target.value);
+  }
+});
 main.addEventListener("input", (event) => {
   if (view() === "list" && event.target.name === "query") {
-    listState.q = event.target.value;
-    syncListUrl();
-    results();
+    if (searchComposing) return;
+    const val = event.target.value;
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => applySearchQuery(val), 120);
   }
   if (view() === "check" && event.target.form?.id === "plan-form") {
     const hint = $("plan-hint");
@@ -3065,6 +3208,7 @@ async function load() {
   }
 }
 
+syncLookUI();
 syncThemeUI();
 applyHash();
 render();

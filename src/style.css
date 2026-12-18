@@ -1046,7 +1046,8 @@ button.fuji-motion {
 @keyframes kanagawa-swell { from { translate: -.8px .6px; } to { translate: 1px -1.2px; } }
 @keyframes kanagawa-breaker { from { scale: 1; } to { scale: 1.006; } }
 @keyframes kanagawa-spray { from { translate: -1px -1px; opacity: .7; } to { translate: 1.6px 2px; opacity: 1; } }
-.hero-art[data-paused] .fuji-scene * { animation-play-state: paused; }
+.hero-art[data-paused] .fuji-scene *,
+.hero-art[data-offscreen] .fuji-scene * { animation-play-state: paused; }
 
 /* 「列岛航线」交互地图（同步适配浅色/深色主题） */
 .section-title {
@@ -1379,8 +1380,8 @@ button.fuji-motion {
 .atlas-astrolabe-ticks { fill: var(--atlas-hud-accent); opacity: .52; }
 .atlas-signal-mark { fill: none; stroke: var(--atlas-signal); stroke-width: 0.9; opacity: .88; }
 .atlas-signal-ring { fill: none; stroke: var(--atlas-signal); stroke-width: 0.65; opacity: .4; transform-origin: 0 0; }
-.atlas-bokeh.bokeh-warm { fill: var(--atlas-bokeh-warm); }
-.atlas-bokeh.bokeh-cool { fill: var(--atlas-bokeh-cool); }
+.atlas-bokeh.bokeh-warm { fill: url(#atlas-bokeh-warm-grad); }
+.atlas-bokeh.bokeh-cool { fill: url(#atlas-bokeh-cool-grad); }
 .atlas-city-lights circle { fill: var(--atlas-city-light); }
 
 .atlas-graticule line { stroke: var(--atlas-grid); stroke-width: 0.7; stroke-dasharray: 2 5; }
@@ -1441,7 +1442,7 @@ button.fuji-motion {
   stroke-width: 1.15;
   stroke-linejoin: round;
 }
-.japan-atlas[data-map-style="aegis"] .atlas-active-top { filter: url(#atlas-glow); }
+.japan-atlas[data-map-style="aegis"] .atlas-active-top { /* GPU-friendly glow via layered stroke */ }
 
 .atlas-route-shadow {
   fill: none;
@@ -1482,7 +1483,7 @@ button.fuji-motion {
 }
 .atlas-route-dash.is-active { stroke: var(--atlas-route-active); stroke-width: 2.35; opacity: 1; }
 .japan-atlas[data-map-style="aegis"] .atlas-route-dash { stroke-width: 1.2; stroke-dasharray: 3 6; opacity: .52; }
-.japan-atlas[data-map-style="aegis"] .atlas-route-dash.is-active { stroke-width: 1.55; opacity: .94; filter: url(#atlas-glow); }
+.japan-atlas[data-map-style="aegis"] .atlas-route-dash.is-active { stroke-width: 1.55; opacity: .94; /* GPU-friendly glow via layered stroke */ }
 
 .atlas-route-harmonic,
 .atlas-harmonic-packet { display: none; }
@@ -1500,7 +1501,7 @@ button.fuji-motion {
   opacity: .86;
   stroke-width: 1.05;
   stroke-dasharray: none;
-  filter: url(#atlas-glow);
+  /* GPU-friendly glow via layered stroke */
 }
 .atlas-route-packet { opacity: 0; transition: opacity .25s ease; }
 .japan-atlas[data-map-style="relief"] .atlas-route-packet.is-active { opacity: .88; }
@@ -1600,7 +1601,7 @@ button.fuji-motion {
 .atlas-spire-star {
   fill: var(--atlas-pillar-base);
   opacity: .94;
-  filter: url(#atlas-glow);
+  /* GPU-friendly glow via layered stroke */
 }
 .atlas-spire-ring {
   fill: none;
@@ -3632,7 +3633,11 @@ textarea { min-height: 76px; resize: vertical; }
   .atlas-controls,
   .atlas-telemetry,
   .atlas-okinawa-card,
-  .atlas-station {
+  .atlas-station,
+  .atlas-place-chip,
+  .card-badge,
+  .bookmark-orb,
+  .bookmark-btn.is-saved .bookmark-orb {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -3663,4 +3668,699 @@ textarea { min-height: 76px; resize: vertical; }
   button.fuji-motion { display: none; }
   .petal-layer { display: none; }
   .atlas-route-packet { display: none; }
+}
+/* ==========================================================================
+   性能优化与双风格外观切换系统（浮世手账 Editorial × 液态玻璃 Glass）
+   ========================================================================== */
+
+/* 卡片离屏跳过绘制，显著提升长列表与移动端滚动帧率 */
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+/* 品牌印章徽标（由风格决定呈现形态） */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .48rem;
+}
+.brand-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1;
+  transition: border-radius .28s ease, background-color .28s ease, color .28s ease, transform .28s ease;
+}
+
+/* 顶栏「双风格外观一键切换」分段胶囊按钮 */
+.look-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 3px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--card-border-strong) !important;
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.look-btn:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--surface) !important;
+}
+.look-pill-track {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2px;
+}
+.look-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 30px;
+  padding: 0 .56rem;
+  border-radius: 999px;
+  font-size: .76rem;
+  font-weight: 650;
+  color: var(--muted);
+  transition: background-color .24s var(--ui-ease), color .24s var(--ui-ease), box-shadow .24s var(--ui-ease);
+}
+.look-btn[data-active-look="editorial"] .look-opt[data-look-opt="editorial"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 2px 6px rgba(29, 70, 109, 0.22);
+}
+.look-btn[data-active-look="glass"] .look-opt[data-look-opt="glass"] {
+  background: linear-gradient(145deg, #0071e3, #38bdf8);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 113, 227, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* 切换外观时的丝滑过渡态 */
+:root[data-look-switching] body,
+:root[data-look-switching] body > header,
+:root[data-look-switching] .hero,
+:root[data-look-switching] .card-surface,
+:root[data-look-switching] .trip-pass,
+:root[data-look-switching] .filter-dock {
+  transition: background-color .28s ease, border-color .28s ease, border-radius .28s ease, box-shadow .28s ease !important;
+}
+
+/* 移动端窄屏顶栏自适应，保证「品牌 + 双风格 + 主题」单行不换行、不溢出 */
+@media (max-width: 767px) {
+  .header-actions { gap: .36rem; }
+  .look-btn { min-height: 34px; padding: 2px !important; }
+  .look-opt { min-width: 34px; height: 28px; padding: 0 .44rem; font-size: .72rem; }
+  .theme-btn { min-height: 34px !important; padding: .28rem .58rem !important; font-size: .75rem !important; }
+}
+@media (max-width: 460px) {
+  .brand { font-size: 1rem; gap: .36rem; }
+  .brand-seal { width: 21px; height: 21px; font-size: .7rem; }
+  #theme-label { display: none; }
+  .theme-btn { width: 34px; min-width: 34px; padding: 0 !important; justify-content: center; }
+}
+
+/* --------------------------------------------------------------------------
+   风格 A：浮世手账 · 和风志（Japanese Editorial Zine & Rail-Ticket Journal）
+   -------------------------------------------------------------------------- */
+:root[data-look="editorial"] {
+  --editorial-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "PMingLiU", Georgia, serif;
+  --place-card-radius: 10px;
+  --ui-radius-hero: 14px;
+  --ui-radius-panel: 12px;
+}
+:root[data-look="editorial"] .brand,
+:root[data-look="editorial"] h1,
+:root[data-look="editorial"] h2,
+:root[data-look="editorial"] .ticket-stub h3,
+:root[data-look="editorial"] .pass-title,
+:root[data-look="editorial"] .atlas-spotlight-head h3 {
+  font-family: var(--editorial-serif);
+  letter-spacing: .01em;
+}
+:root[data-look="editorial"] .brand-seal {
+  border-radius: 5px;
+  background: #c84b31;
+  color: #fffaf4;
+  border: 1px solid rgba(154, 42, 22, 0.35);
+  box-shadow: 1.5px 1.5px 0 rgba(24, 32, 44, 0.14);
+  font-family: var(--editorial-serif);
+}
+:root[data-look="editorial"] body > header {
+  border-bottom: 3px double var(--card-border-strong);
+}
+:root[data-look="editorial"] .top-nav a {
+  border-radius: 6px;
+}
+:root[data-look="editorial"] .header-add,
+:root[data-look="editorial"] .hero-actions .button {
+  border-radius: 8px;
+}
+:root[data-look="editorial"] .hero {
+  border-width: 1px;
+  border-color: var(--card-border-strong);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 36%);
+}
+:root[data-look="editorial"] .hero-summary {
+  padding-block: .65rem;
+  border-top: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--card-border);
+  gap: .5rem 0;
+}
+:root[data-look="editorial"] .hero-summary > div {
+  padding-inline: .85rem;
+  border-right: 1px solid var(--card-border);
+}
+:root[data-look="editorial"] .hero-summary > div:first-child { padding-left: 0; }
+:root[data-look="editorial"] .hero-summary > div:last-child { border-right: 0; }
+:root[data-look="editorial"] .fuji-scene {
+  border-radius: 6px;
+  outline: 1px solid var(--card-border-strong);
+  outline-offset: 4px;
+}
+:root[data-look="editorial"] .card-badge {
+  border-radius: 4px;
+  letter-spacing: .04em;
+}
+:root[data-look="editorial"] .stub-work {
+  border-radius: 4px;
+}
+:root[data-look="editorial"] .pass-stamp {
+  border-radius: 8px;
+}
+:root[data-look="editorial"] .region-pills button,
+:root[data-look="editorial"] .quick-toggles button {
+  border-radius: 7px;
+}
+
+/* --------------------------------------------------------------------------
+   风格 B：液态玻璃 · 极境（Apple Liquid Glass × Nordic Spatial Minimalism）
+   -------------------------------------------------------------------------- */
+:root[data-look="glass"] {
+  --bg: #eef3f9;
+  --bg-glow-1: rgba(255, 255, 255, 0.92);
+  --bg-glow-2: rgba(0, 113, 227, 0.07);
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-2: rgba(235, 242, 252, 0.78);
+  --glass: rgba(255, 255, 255, 0.58);
+  --card-border: rgba(255, 255, 255, 0.76);
+  --card-border-strong: rgba(148, 163, 184, 0.34);
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --muted: #64748b;
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --accent-border: rgba(0, 113, 227, 0.34);
+  --header-bg: rgba(255, 255, 255, 0.62);
+  --hero-bg: rgba(255, 255, 255, 0.58);
+  --hero-shadow:
+    0 24px 56px -18px rgba(15, 23, 42, 0.14),
+    0 0 0 1px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --input-bg: rgba(255, 255, 255, 0.74);
+  --drawer-bg: rgba(248, 251, 255, 0.88);
+  --place-card-radius: 26px;
+  --ui-radius-hero: 32px;
+  --ui-radius-panel: 26px;
+  --ui-ease: cubic-bezier(0.22, 1.08, 0.36, 1);
+  --ui-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --card-lift: -7px;
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 -1px 0 rgba(255, 255, 255, 0.32);
+  --glass-card-elevation: 0 18px 40px -16px rgba(15, 23, 42, 0.13), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --glass-card-elevation-hover: 0 28px 58px -18px rgba(0, 113, 227, 0.2), 0 0 0 1px rgba(0, 113, 227, 0.22);
+}
+
+/* 液态玻璃深色模式（跟随系统或手动 dark） */
+@media (prefers-color-scheme: dark) {
+  :root[data-look="glass"]:not([data-theme="light"]) {
+    --bg: #070b14;
+    --bg-glow-1: rgba(56, 189, 248, 0.1);
+    --bg-glow-2: rgba(129, 140, 248, 0.08);
+    --surface: rgba(20, 29, 46, 0.64);
+    --surface-2: rgba(28, 40, 62, 0.72);
+    --glass: rgba(18, 26, 42, 0.62);
+    --card-border: rgba(255, 255, 255, 0.14);
+    --card-border-strong: rgba(255, 255, 255, 0.24);
+    --ink: #f1f5f9;
+    --ink-soft: #cbd5e1;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-ink: #041322;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --accent-border: rgba(56, 189, 248, 0.44);
+    --header-bg: rgba(16, 24, 40, 0.66);
+    --hero-bg: rgba(18, 27, 44, 0.6);
+    --hero-shadow:
+      0 26px 64px -16px rgba(0, 0, 0, 0.56),
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    --input-bg: rgba(15, 23, 38, 0.76);
+    --drawer-bg: rgba(14, 21, 36, 0.88);
+    --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+    --glass-card-elevation: 0 20px 44px -14px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --glass-card-elevation-hover: 0 28px 60px -14px rgba(56, 189, 248, 0.22), 0 0 0 1px rgba(56, 189, 248, 0.34);
+  }
+}
+:root[data-look="glass"][data-theme="dark"] {
+  --bg: #070b14;
+  --bg-glow-1: rgba(56, 189, 248, 0.1);
+  --bg-glow-2: rgba(129, 140, 248, 0.08);
+  --surface: rgba(20, 29, 46, 0.64);
+  --surface-2: rgba(28, 40, 62, 0.72);
+  --glass: rgba(18, 26, 42, 0.62);
+  --card-border: rgba(255, 255, 255, 0.14);
+  --card-border-strong: rgba(255, 255, 255, 0.24);
+  --ink: #f1f5f9;
+  --ink-soft: #cbd5e1;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-ink: #041322;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-border: rgba(56, 189, 248, 0.44);
+  --header-bg: rgba(16, 24, 40, 0.66);
+  --hero-bg: rgba(18, 27, 44, 0.6);
+  --hero-shadow:
+    0 26px 64px -16px rgba(0, 0, 0, 0.56),
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --input-bg: rgba(15, 23, 38, 0.76);
+  --drawer-bg: rgba(14, 21, 36, 0.88);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --glass-card-elevation: 0 20px 44px -14px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --glass-card-elevation-hover: 0 28px 60px -14px rgba(56, 189, 248, 0.22), 0 0 0 1px rgba(56, 189, 248, 0.34);
+}
+
+/* 北欧极光雾面底板 */
+:root[data-look="glass"] body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Segoe UI", system-ui, sans-serif;
+  background-image:
+    radial-gradient(ellipse 80% 52% at 14% 0%, var(--bg-glow-1) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 48% at 88% 8%, var(--bg-glow-2) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 42% at 50% 100%, rgba(56, 189, 248, 0.06) 0%, transparent 64%);
+  background-attachment: fixed;
+}
+
+/* 玻璃版品牌图标：渐变液滴圆徽 */
+:root[data-look="glass"] .brand-seal {
+  border-radius: 999px;
+  background: linear-gradient(145deg, #38bdf8 0%, #0071e3 58%, #6366f1 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+/* 悬浮分离式液态玻璃胶囊顶栏 */
+:root[data-look="glass"] body > header {
+  top: 12px;
+  width: min(74rem, calc(100% - 2 * var(--ui-gutter)));
+  margin: 12px auto 0;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--header-bg);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: var(--glass-card-elevation), var(--glass-rim);
+}
+:root[data-look="glass"] .top {
+  width: 100%;
+  min-height: 58px;
+  padding-inline: 1rem;
+}
+:root[data-look="glass"] .top-nav {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--card-border);
+}
+:root[data-look="glass"] .top-nav a {
+  min-height: 34px;
+  padding: .28rem .95rem;
+}
+:root[data-look="glass"] .top-nav a[aria-current="page"] {
+  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+:root[data-look="glass"] .header-add,
+:root[data-look="glass"] .hero-actions .button {
+  border-radius: 999px;
+  box-shadow: 0 8px 22px -8px rgba(0, 113, 227, 0.35), var(--glass-rim);
+}
+:root[data-look="glass"] .header-actions .look-btn {
+  background: var(--surface) !important;
+  border-color: var(--card-border) !important;
+  box-shadow: var(--glass-rim);
+}
+
+/* 首屏重构：空间 Bento 舞台 + 玻璃独立数字微卡片 */
+:root[data-look="glass"] .hero {
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
+  grid-template-areas: "art copy";
+  gap: clamp(1.25rem, 2.4vw, 2.2rem);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: var(--ui-radius-hero);
+  background: var(--hero-bg);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  box-shadow: var(--hero-shadow);
+}
+:root[data-look="glass"] .hero-content {
+  padding: clamp(.6rem, 1.6vw, 1.25rem);
+}
+:root[data-look="glass"] .hero h1 {
+  font-weight: 780;
+  letter-spacing: -.045em;
+}
+:root[data-look="glass"] .fuji-scene {
+  border-radius: 24px;
+  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+:root[data-look="glass"] .hero-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: .55rem;
+  margin-bottom: 1.5rem;
+}
+:root[data-look="glass"] .hero-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  padding: .68rem .8rem;
+  border-radius: 18px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  box-shadow: var(--glass-rim);
+  font-size: 1.28rem;
+  line-height: 1.15;
+}
+:root[data-look="glass"] .hero-summary span {
+  margin-left: 0;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+/* 列岛航线重构：全景上下空间指挥台（地图居中全幅 + 下方横向胶囊城市条 + 宽幅双列聚焦卡） */
+@media (min-width: 861px) {
+  :root[data-look="glass"] .japan-atlas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: clamp(1.1rem, 2.2vw, 1.65rem);
+    border-radius: var(--ui-radius-hero);
+  }
+  :root[data-look="glass"] .atlas-map-deck {
+    width: min(100%, 700px);
+    margin-inline: auto;
+  }
+  :root[data-look="glass"] .atlas-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .9rem;
+  }
+  :root[data-look="glass"] .atlas-stations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    justify-content: center;
+  }
+  :root[data-look="glass"] .atlas-station {
+    flex: 0 1 auto;
+    min-width: 112px;
+    border-radius: 999px;
+    padding: .48rem 1rem;
+    gap: .55rem;
+  }
+  :root[data-look="glass"] .atlas-places {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+  }
+}
+:root[data-look="glass"] .atlas-map-wrap,
+:root[data-look="glass"] .atlas-spotlight,
+:root[data-look="glass"] .glass-card-bg {
+  border-radius: 26px;
+}
+
+/* 卡片彻底重构：无票根切口，26px 连续超椭圆液态玻璃卡 + 镜面高光边 */
+:root[data-look="glass"] .ticket-seam {
+  display: none;
+}
+:root[data-look="glass"] .card-surface {
+  filter: none;
+  border-radius: var(--place-card-radius);
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  box-shadow: var(--glass-card-elevation), var(--glass-rim);
+  overflow: hidden;
+  transition: transform .36s var(--ui-spring), box-shadow .36s var(--ui-ease), border-color .28s ease;
+}
+:root[data-look="glass"] .card[data-pointed] .card-surface,
+:root[data-look="glass"] .card:hover .card-surface {
+  filter: none;
+  box-shadow: var(--glass-card-elevation-hover), var(--glass-rim);
+  border-color: var(--accent-border);
+}
+:root[data-look="glass"] .ticket-top {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 8px 8px 0;
+}
+:root[data-look="glass"] .card-cover {
+  border-radius: 19px;
+}
+:root[data-look="glass"] .ticket-stub {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: .85rem 1.1rem 1.1rem;
+  gap: .38rem;
+}
+:root[data-look="glass"] .card-badge {
+  top: 16px;
+  left: 16px;
+  border-radius: 999px;
+}
+:root[data-look="glass"] .bookmark-btn {
+  top: 12px;
+  right: 12px;
+}
+:root[data-look="glass"] .stub-work {
+  border-style: solid;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+/* 玻璃版专属 Bento 网格结构：必去首卡 2 列大跨度横版聚焦 + 清单 2 列横版画廊 */
+@media (min-width: 861px) {
+  :root[data-look="glass"] .priority-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 1.25rem;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child {
+    grid-column: span 2;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child .card-surface {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child .ticket-top {
+    flex: 0 0 56%;
+    padding: 10px 0 10px 10px;
+    display: flex;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child .card-cover {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 230px;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child .ticket-stub {
+    justify-content: center;
+    padding: 1.35rem 1.45rem;
+    gap: .55rem;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child .ticket-stub h3 {
+    font-size: 1.45rem;
+    letter-spacing: -.02em;
+  }
+  :root[data-look="glass"] .priority-cards > .card:first-child .card-note {
+    -webkit-line-clamp: 4;
+    font-size: .88rem;
+  }
+}
+
+@media (min-width: 960px) {
+  :root[data-look="glass"] #results .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+  :root[data-look="glass"] #results .card .card-surface {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  :root[data-look="glass"] #results .card .ticket-top {
+    flex: 0 0 44%;
+    padding: 8px 0 8px 8px;
+    display: flex;
+  }
+  :root[data-look="glass"] #results .card .card-cover {
+    width: 100%;
+    height: 100%;
+    min-height: 162px;
+    aspect-ratio: auto;
+  }
+  :root[data-look="glass"] #results .card .ticket-stub {
+    justify-content: center;
+    padding: 1rem 1.15rem;
+  }
+}
+
+/* 清单筛选栏与准备页：北欧磨砂仪表板 + 胶囊开关 */
+:root[data-look="glass"] .list-heading,
+:root[data-look="glass"] .filter-dock,
+:root[data-look="glass"] .check-panel,
+:root[data-look="glass"] .clue-card {
+  border-radius: var(--ui-radius-panel);
+  border-color: var(--card-border);
+  background: var(--surface);
+  box-shadow: var(--glass-card-elevation), var(--glass-rim);
+}
+:root[data-look="glass"] .region-pills button,
+:root[data-look="glass"] .quick-toggles button,
+:root[data-look="glass"] .filter-select,
+:root[data-look="glass"] .search-box,
+:root[data-look="glass"] .seg-group,
+:root[data-look="glass"] .seg-btn {
+  border-radius: 999px;
+}
+:root[data-look="glass"] .trip-pass {
+  filter: none;
+  border-radius: 30px;
+  border: 1px solid var(--card-border);
+  background: var(--surface);
+  box-shadow: var(--hero-shadow);
+  overflow: hidden;
+}
+:root[data-look="glass"] .pass-top,
+:root[data-look="glass"] .pass-stamps {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:root[data-look="glass"] .pass-stamps {
+  border-top: 1px solid var(--card-border-strong);
+  padding-top: 1.15rem;
+}
+:root[data-look="glass"] .pass-field input {
+  border-radius: 16px;
+}
+:root[data-look="glass"] .pass-stamp {
+  border-radius: 999px;
+  background: var(--surface-2);
+  border-color: var(--card-border);
+  box-shadow: var(--glass-rim);
+}
+:root[data-look="glass"] .pass-stamp[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(0, 113, 227, 0.14), rgba(56, 189, 248, 0.16));
+  border-color: var(--accent-border);
+}
+:root[data-look="glass"] .drawer-sheet,
+:root[data-look="glass"] .editor-sheet {
+  border-radius: 30px;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 32px 72px -18px rgba(15, 23, 42, 0.3), var(--glass-rim);
+}
+
+/* 玻璃版移动端细节微调 */
+@media (max-width: 767px) {
+  :root[data-look="glass"] body > header {
+    top: 8px;
+    width: calc(100% - 16px);
+    margin-top: 8px;
+  }
+  :root[data-look="glass"] .top {
+    min-height: 52px;
+    padding-inline: .75rem;
+  }
+  :root[data-look="glass"] .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "art" "copy";
+    border-radius: 26px;
+  }
+  :root[data-look="glass"] .fuji-scene {
+    border-radius: 18px;
+  }
+  :root[data-look="glass"] .drawer-sheet,
+  :root[data-look="glass"] .editor-sheet {
+    border-radius: 28px 28px 0 0;
+  }
+}
+
+/* 液态玻璃移动端细节：2x2 均衡 Bento 指标格 + 底部导航液态蓝激活胶囊 */
+@media (max-width: 640px) {
+  :root[data-look="glass"] .hero-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+:root[data-look="glass"] .glass-dock a[aria-current="page"] {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 16px -4px rgba(0, 113, 227, 0.45);
+}
+
+/* ===== 第二轮极致细节打磨：双风格一致性与移动端底栏反差 ===== */
+
+/* 1. 浮世手账风格（editorial）移动端底栏：改为和纸书签/铁道票夹方正造型，与玻璃胶囊彻底拉开反差 */
+@media (max-width: 767px) {
+  :root[data-look="editorial"] .glass-dock {
+    border-radius: 14px;
+    padding: .3rem .34rem;
+    background: var(--surface);
+    border: 1px solid var(--card-border-strong);
+    box-shadow: 0 12px 28px -10px rgba(24, 34, 48, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  :root[data-look="editorial"] .glass-dock a {
+    border-radius: 8px;
+    letter-spacing: .03em;
+  }
+  :root[data-look="editorial"] .glass-dock a[aria-current="page"] {
+    border-radius: 8px;
+  }
+  :root[data-look="editorial"] .dock-add {
+    border-radius: 10px;
+    background: #b93b2a;
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(185, 59, 42, 0.3);
+  }
+}
+
+/* 2. 液态玻璃风格（glass）全局按钮胶囊统一、沙盘激活胶囊蓝光与双列聚焦项左对齐 */
+:root[data-look="glass"] .button,
+:root[data-look="glass"] button.primary,
+:root[data-look="glass"] button.secondary,
+:root[data-look="glass"] button.ghost,
+:root[data-look="glass"] .export-btn {
+  border-radius: 999px;
+}
+:root[data-look="glass"] .atlas-station[aria-pressed="true"],
+:root[data-look="glass"] .atlas-station.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 8px 20px -6px rgba(0, 113, 227, 0.5);
+}
+:root[data-look="glass"] .atlas-station[aria-pressed="true"] span,
+:root[data-look="glass"] .atlas-station.is-active span {
+  color: rgba(255, 255, 255, 0.85);
+}
+:root[data-look="glass"] .atlas-place-chip {
+  justify-content: flex-start;
+  padding-inline: 1rem;
+  border-radius: 14px;
+}
+:root[data-look="glass"] .drawer-note {
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+}
+:root[data-look="glass"] .glass-dock {
+  box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.28), var(--glass-rim);
+}
+:root[data-look="glass"] .dock-add {
+  box-shadow: 0 6px 18px -4px rgba(0, 113, 227, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
