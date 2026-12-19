@@ -107,7 +107,7 @@ function syncThemeColorMeta() {
   const isGlass = getLookPref() === "glass";
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute("content", isGlass ? (isDark ? "#070b14" : "#eef3f9") : (isDark ? "#0b101b" : "#f6f2ea"));
+    meta.setAttribute("content", isGlass ? (isDark ? "#050914" : "#e6effa") : (isDark ? "#0b101b" : "#f6f2ea"));
   }
 }
 function syncLookUI() {
@@ -1367,13 +1367,14 @@ function startAtlasHalftone(atlas) {
   if (!ctx) return () => {};
   const atlasSvg = atlas.querySelector(".atlas-svg");
 
-  let width = 0, height = 0, dpr = 1, step = 17;
+  let width = 0, height = 0, dpr = 1, step = 22;
   let cells = [];
-  let rafId = 0, inView = true, pageVisible = !document.hidden, lastDraw = 0, scrollPausedUntil = 0;
-  const minInterval = finePointer.matches ? 25 : 34; // 桌面 ~40fps，手机 ~30fps 稳帧省电
+  let rafId = 0, inView = true, pageVisible = !document.hidden, lastDraw = 0;
+  // 取消 40fps 非整数节流与滚动冻结，改为原生 60fps 顺滑渲染（移动轻限 16ms）
+  const minInterval = finePointer.matches ? 0 : 15;
 
   const rebuildCells = () => {
-    step = width < 520 ? 18 : 17;
+    step = width < 520 ? 24 : 22;
     const cols = Math.ceil(width / step) + 1;
     const rows = Math.ceil(height / step) + 1;
     const cx0 = width * 0.5;
@@ -1393,7 +1394,6 @@ function startAtlasHalftone(atlas) {
         const distSakura = Math.hypot((x - cx0) * 0.85, dySakura) * invDiag78;
         const envSakura = Math.max(0, 1 - Math.abs(distSakura - 0.52) * 1.05) * 0.85 + 0.15;
         const distCenter = Math.hypot(nx - 0.5, ny - 0.5);
-        const angle = ((c * 0.55 + r * 0.35) % 1.2) - 0.6;
         list.push({
           x, y, nx, ny,
           distSakura,
@@ -1406,72 +1406,14 @@ function startAtlasHalftone(atlas) {
           band2Aegis: nx * 5.2 - ny * 2.1,
           envAegis: Math.max(0.2, 1 - distCenter * 0.78),
           d1Jade: Math.hypot(x - width * 0.26, dyJade1) * invDiag55 * 8.2,
-          d2Jade: Math.hypot(x - width * 0.76, dyJade2) * invDiag55 * 7.6,
-          rotCos: Math.cos(angle),
-          rotSin: Math.sin(angle)
+          d2Jade: Math.hypot(x - width * 0.76, dyJade2) * invDiag55 * 7.6
         });
       }
     }
     cells = list;
   };
 
-  const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    width = Math.round(rect.width);
-    height = Math.round(rect.height);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    rebuildCells();
-  };
-  resize();
-
-  const syncPlayback = () => {
-    const activeNow = inView && pageVisible && !reducedMotion.matches;
-    if (atlasSvg && typeof atlasSvg.pauseAnimations === "function") {
-      try {
-        if (activeNow) atlasSvg.unpauseAnimations();
-        else atlasSvg.pauseAnimations();
-      } catch {}
-    }
-    if (activeNow && !rafId) {
-      rafId = requestAnimationFrame(loop);
-    } else if (!activeNow && rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  };
-
-  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
-  if (ro) ro.observe(canvas);
-
-  const io = typeof IntersectionObserver !== "undefined"
-    ? new IntersectionObserver((entries) => {
-        const next = Boolean(entries[0]?.isIntersecting);
-        if (next === inView) return;
-        inView = next;
-        syncPlayback();
-      }, { threshold: 0.05 })
-    : null;
-  if (io) io.observe(atlas);
-
-  const onVisibility = () => {
-    pageVisible = !document.hidden;
-    syncPlayback();
-  };
-  document.addEventListener("visibilitychange", onVisibility);
-
-  const onScroll = () => { scrollPausedUntil = performance.now() + 260; };
-  window.addEventListener("scroll", onScroll, { passive: true });
-
-  const isDarkTheme = () => {
-    const t = document.documentElement.dataset.theme;
-    return t === "dark" || (t !== "light" && systemDark.matches);
-  };
-
-  // 四套风格的固定点阵色板与 16 级预计算颜色查找表（避免每帧分配上千个 rgba 字符串）
+  // 四套风格的固定点阵色板与 4 级合批桶（每帧仅 4 次 ctx.fill()，消除千次路径提交卡顿）
   const palettes = {
     sakura: {
       dark:  [[94, 72, 232],  [196, 98, 248],  [255, 198, 236]],
@@ -1491,15 +1433,15 @@ function startAtlasHalftone(atlas) {
     }
   };
   const lerp = (a, b, t) => a + (b - a) * t;
-  const LUT_SIZE = 16;
-  const colorLuts = {};
+  const BUCKETS = 4;
+  const bucketColors = {};
   for (const [styleKey, modes] of Object.entries(palettes)) {
-    colorLuts[styleKey] = {};
+    bucketColors[styleKey] = {};
     for (const modeKey of ["dark", "light"]) {
       const pal = modes[modeKey];
-      const lut = new Array(LUT_SIZE);
-      for (let i = 0; i < LUT_SIZE; i++) {
-        const mix = i / (LUT_SIZE - 1);
+      const arr = new Array(BUCKETS);
+      for (let i = 0; i < BUCKETS; i++) {
+        const mix = i / (BUCKETS - 1);
         let cr, cg, cb;
         if (mix < 0.55) {
           const k = mix / 0.55;
@@ -1512,14 +1454,14 @@ function startAtlasHalftone(atlas) {
           cg = lerp(pal[1][1], pal[2][1], k);
           cb = lerp(pal[1][2], pal[2][2], k);
         }
-        lut[i] = `rgb(${cr | 0},${cg | 0},${cb | 0})`;
+        arr[i] = `rgb(${cr | 0},${cg | 0},${cb | 0})`;
       }
-      colorLuts[styleKey][modeKey] = lut;
+      bucketColors[styleKey][modeKey] = arr;
     }
   }
+  const bucketCoords = Array.from({ length: BUCKETS }, () => []);
 
-  // 绯樱专属：轻量飘落花瓣粒子（绘制在同一张 Canvas 上，零额外 DOM 开销）
-  const sakuraPetals = Array.from({ length: 20 }, (_, i) => ({
+  const sakuraPetals = Array.from({ length: 18 }, (_, i) => ({
     x: ((i * 73.13) % 100) / 100,
     y: ((i * 41.77) % 100) / 100,
     size: 4.5 + (i % 5) * 1.45,
@@ -1533,7 +1475,6 @@ function startAtlasHalftone(atlas) {
     tint: i % 3
   }));
 
-  // 绘制带经典 V 形缺口的樱花花瓣路径（以原点为中心）
   const traceSakuraPetal = (r) => {
     ctx.beginPath();
     ctx.moveTo(0, r * 0.92);
@@ -1544,6 +1485,11 @@ function startAtlasHalftone(atlas) {
     ctx.closePath();
   };
 
+  const isDarkTheme = () => {
+    const t = document.documentElement.dataset.theme;
+    return t === "dark" || (t !== "light" && systemDark.matches);
+  };
+
   const drawFrame = (now) => {
     if (!width || !height) return;
     const t = now * 0.001;
@@ -1551,107 +1497,99 @@ function startAtlasHalftone(atlas) {
     const dark = isDarkTheme();
     const modeKey = dark ? "dark" : "light";
     const pal = (palettes[style] || palettes.aegis)[modeKey];
-    const lut = (colorLuts[style] || colorLuts.aegis)[modeKey];
+    const bColors = (bucketColors[style] || bucketColors.aegis)[modeKey];
     const isStar = style === "sakura" || style === "aegis";
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, width, height);
 
-    // 底层柔和光晕跟波峰同步游动，让前景液态玻璃透出光色层次
+    // 柔和光晕与波峰同步游动
     const gx = width * (0.5 + 0.22 * Math.sin(t * 0.55));
     const gy = style === "sakura"
       ? height * (0.76 + 0.1 * Math.cos(t * 0.7))
       : height * (0.5 + 0.2 * Math.cos(t * 0.48));
     const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(width, height) * 0.62);
     const [mr, mg, mb] = pal[1];
-    grad.addColorStop(0, `rgba(${mr},${mg},${mb},${dark ? 0.26 : 0.2})`);
-    grad.addColorStop(0.55, `rgba(${pal[0][0]},${pal[0][1]},${pal[0][2]},${dark ? 0.1 : 0.08})`);
+    grad.addColorStop(0, `rgba(${mr},${mg},${mb},${dark ? 0.28 : 0.22})`);
+    grad.addColorStop(0.55, `rgba(${pal[0][0]},${pal[0][1]},${pal[0][2]},${dark ? 0.11 : 0.09})`);
     grad.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // 固定网格点阵：复用预计算几何，零 save/restore 与零 rgba 字符串分配
-    const maxR = isStar ? step * 0.42 : step * 0.34;
-    const alphaBase = dark ? 0.12 : 0.1;
-    const alphaScale = dark ? 0.76 : 0.56;
-    const tSak1 = t * 2.15, tSak2 = t * 1.25, tSakTw = t * 2.4;
-    const tRel1 = t * 1.45, tRel2 = t * 0.85;
-    const tAeg1 = t * 2.1, tAeg2 = t * 1.4;
-    const tJad1 = t * 1.65, tJad2 = t * 1.35;
+    // 分桶合批：每个强度档位仅 1 次 beginPath + fill，彻底消除卡顿
+    for (let b = 0; b < BUCKETS; b++) bucketCoords[b].length = 0;
+    const maxR = isStar ? step * 0.39 : step * 0.32;
+    const tSak1 = t * 2.0, tSak2 = t * 1.15, tSakTw = t * 2.2;
+    const tRel1 = t * 1.35, tRel2 = t * 0.8;
+    const tAeg1 = t * 1.95, tAeg2 = t * 1.3;
+    const tJad1 = t * 1.55, tJad2 = t * 1.25;
 
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       let wave = 0;
-      let colorMix = 0.5;
-
       if (style === "sakura") {
         const ring1 = Math.sin(cell.distSakura * 7.8 - tSak1) * 0.5 + 0.5;
         const ring2 = Math.sin(cell.distSakura * 4.2 - tSak2 + cell.nx * 1.4) * 0.5 + 0.5;
-        const twinkle = Math.sin(tSakTw + cell.twinklePhase) * 0.14;
+        const twinkle = Math.sin(tSakTw + cell.twinklePhase) * 0.13;
         const base = ring1 * 0.68 + ring2 * 0.32;
-        wave = Math.max(0, Math.min(1, base * Math.sqrt(base) * cell.envSakura + twinkle));
-        colorMix = Math.min(1, ring1 * 0.65 + (1 - cell.distSakura) * 0.35);
+        wave = base * Math.sqrt(base) * cell.envSakura + twinkle;
       } else if (style === "relief") {
         const sweep = Math.sin(cell.projRelief - tRel1) * 0.5 + 0.5;
         const cross = Math.sin(cell.crossRelief + tRel2) * 0.5 + 0.5;
         const base = sweep * 0.72 + cross * 0.28;
-        wave = Math.max(0, Math.min(1, base * Math.sqrt(base) * cell.envRelief));
-        colorMix = sweep;
+        wave = base * Math.sqrt(base) * cell.envRelief;
       } else if (style === "aegis") {
         const band1 = Math.sin(cell.band1Aegis - tAeg1) * 0.5 + 0.5;
         const band2 = Math.sin(cell.band2Aegis + tAeg2) * 0.5 + 0.5;
         const base = band1 * 0.64 + band2 * 0.36;
-        wave = Math.max(0, Math.min(1, base * base * cell.envAegis));
-        colorMix = band1;
+        wave = base * base * cell.envAegis;
       } else {
         const w1 = Math.sin(cell.d1Jade - tJad1) * 0.5 + 0.5;
         const w2 = Math.sin(cell.d2Jade - tJad2) * 0.5 + 0.5;
         const base = (w1 + w2) * 0.5;
-        wave = Math.max(0, Math.min(1, base * Math.sqrt(base)));
-        colorMix = w1 * 0.55 + w2 * 0.45;
+        wave = base * Math.sqrt(base);
       }
-
-      if (wave < 0.08) continue;
-
-      const radius = maxR * (0.22 + wave * 0.88);
-      const lutIdx = Math.max(0, Math.min(LUT_SIZE - 1, (colorMix * (LUT_SIZE - 1)) | 0));
-      ctx.fillStyle = lut[lutIdx];
-      ctx.globalAlpha = alphaBase + wave * alphaScale;
-
-      if (style === "sakura") {
-        ctx.setTransform(
-          dpr * cell.rotCos, dpr * cell.rotSin,
-          -dpr * cell.rotSin, dpr * cell.rotCos,
-          cell.x * dpr, cell.y * dpr
-        );
-        traceSakuraPetal(radius * 0.92);
-        ctx.fill();
-      } else {
-        const x = cell.x, y = cell.y;
-        ctx.beginPath();
-        if (isStar) {
-          const inner = radius * 0.34;
-          ctx.moveTo(x, y - radius);
-          ctx.lineTo(x + inner, y - inner);
-          ctx.lineTo(x + radius, y);
-          ctx.lineTo(x + inner, y + inner);
-          ctx.lineTo(x, y + radius);
-          ctx.lineTo(x - inner, y + inner);
-          ctx.lineTo(x - radius, y);
-          ctx.lineTo(x - inner, y - inner);
-        } else {
-          ctx.moveTo(x, y - radius);
-          ctx.lineTo(x + radius, y);
-          ctx.lineTo(x, y + radius);
-          ctx.lineTo(x - radius, y);
-        }
-        ctx.closePath();
-        ctx.fill();
-      }
+      if (wave < 0.12) continue;
+      if (wave > 1) wave = 1;
+      const bIdx = Math.min(BUCKETS - 1, ((wave - 0.12) / 0.88 * BUCKETS) | 0);
+      bucketCoords[bIdx].push(cell.x, cell.y, maxR * (0.24 + wave * 0.84));
     }
 
-    // 绯樱专属前景飘落樱花瓣（在玻璃底板后方轻柔斜向飘落、翻转）
+    const alphaLevels = dark ? [0.22, 0.42, 0.64, 0.84] : [0.16, 0.32, 0.5, 0.66];
+    for (let b = 0; b < BUCKETS; b++) {
+      const arr = bucketCoords[b];
+      if (!arr.length) continue;
+      ctx.fillStyle = bColors[b];
+      ctx.globalAlpha = alphaLevels[b];
+      ctx.beginPath();
+      if (isStar) {
+        for (let k = 0; k < arr.length; k += 3) {
+          const x = arr[k], y = arr[k + 1], r = arr[k + 2], inn = r * 0.34;
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x + inn, y - inn);
+          ctx.lineTo(x + r, y);
+          ctx.lineTo(x + inn, y + inn);
+          ctx.lineTo(x, y + r);
+          ctx.lineTo(x - inn, y + inn);
+          ctx.lineTo(x - r, y);
+          ctx.lineTo(x - inn, y - inn);
+          ctx.closePath();
+        }
+      } else {
+        for (let k = 0; k < arr.length; k += 3) {
+          const x = arr[k], y = arr[k + 1], r = arr[k + 2];
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x + r, y);
+          ctx.lineTo(x, y + r);
+          ctx.lineTo(x - r, y);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+    }
+
+    // 绯樱专属前景飘落樱花瓣（18 片轻盈花瓣）
     if (style === "sakura") {
       const petalColors = dark
         ? ["rgb(255,214,238)", "rgb(244,142,202)", "rgb(216,162,255)"]
@@ -1683,15 +1621,66 @@ function startAtlasHalftone(atlas) {
     ctx.globalAlpha = 1;
   };
 
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    width = Math.round(rect.width);
+    height = Math.round(rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rebuildCells();
+    drawFrame(performance.now());
+  };
+  resize();
+
   const loop = (now) => {
     rafId = 0;
     if (!inView || !pageVisible || reducedMotion.matches) return;
-    if (now >= scrollPausedUntil && now - lastDraw >= minInterval) {
+    if (!minInterval || now - lastDraw >= minInterval) {
       lastDraw = now;
       drawFrame(now);
     }
     rafId = requestAnimationFrame(loop);
   };
+
+  const syncPlayback = () => {
+    const activeNow = inView && pageVisible && !reducedMotion.matches;
+    if (atlasSvg && typeof atlasSvg.pauseAnimations === "function") {
+      try {
+        if (activeNow) atlasSvg.unpauseAnimations();
+        else atlasSvg.pauseAnimations();
+      } catch {}
+    }
+    if (activeNow && !rafId) {
+      drawFrame(performance.now());
+      rafId = requestAnimationFrame(loop);
+    } else if (!activeNow && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+  if (ro) ro.observe(canvas);
+
+  // 提前 360px 预热开画，滑到列岛航线时动画已无缝就绪，彻底消除 1~2 秒空白延迟
+  const io = typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver((entries) => {
+        const next = Boolean(entries[0]?.isIntersecting);
+        if (next === inView) return;
+        inView = next;
+        syncPlayback();
+      }, { rootMargin: "360px 0px", threshold: 0 })
+    : null;
+  if (io) io.observe(atlas);
+
+  const onVisibility = () => {
+    pageVisible = !document.hidden;
+    syncPlayback();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
 
   if (reducedMotion.matches) {
     drawFrame(1200);
@@ -1704,10 +1693,9 @@ function startAtlasHalftone(atlas) {
 
   return () => {
     if (rafId) cancelAnimationFrame(rafId);
-    window.removeEventListener("scroll", onScroll);
-    document.removeEventListener("visibilitychange", onVisibility);
     if (ro) ro.disconnect();
     if (io) io.disconnect();
+    document.removeEventListener("visibilitychange", onVisibility);
   };
 }
 
