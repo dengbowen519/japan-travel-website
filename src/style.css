@@ -4599,3 +4599,429 @@ textarea { min-height: 76px; resize: vertical; }
     border-radius: 28px 28px 0 0;
   }
 }
+
+
+/* ==========================================================================
+   v6 大刀阔斧重构：成品双主视觉（浮世绘神奈川 vs 蓝调暮光富士）× 彻底分化的双架构布局
+   ========================================================================== */
+
+/* 共享双主视觉舞台（替换旧版半成品 7 层 SVG，大幅瘦身并保持 60fps 视差与轻量粒子） */
+.fuji-stage[data-artwork="dual-hero"] {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1d36;
+}
+.fuji-stage[data-artwork="dual-hero"] .hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.045) translate3d(calc(var(--wave-x, 0) * -10px), calc(var(--wave-y, 0) * -7px), 0);
+  transition: opacity .52s ease, transform .55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  user-select: none;
+}
+.fuji-stage[data-artwork="dual-hero"] .hero-ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.fuji-stage[data-artwork="dual-hero"] .hero-art-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+:root[data-look="editorial"] .hero-img-editorial { opacity: 1; }
+:root[data-look="editorial"] .hero-img-glass { opacity: 0; pointer-events: none; }
+:root[data-look="editorial"] .hero-cap-glass { display: none; }
+
+:root[data-look="glass"] .hero-img-editorial { opacity: 0; pointer-events: none; }
+:root[data-look="glass"] .hero-img-glass { opacity: 1; object-position: 62% 52%; }
+:root[data-look="glass"] .hero-cap-editorial { display: none; }
+
+/* 标题双排印基础结构 */
+.hero h1 {
+  display: flex;
+  flex-direction: column;
+}
+.hero-title-sub {
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  margin-bottom: .32rem;
+}
+.hero-title-main {
+  display: block;
+}
+.hero-summary b {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   风格 A：浮世手账 · 和风志（日本刊物跨页构图 × 竖排刊号印 × 装裱木版画）
+   -------------------------------------------------------------------------- */
+:root[data-look="editorial"] .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.18fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(1.5rem, 3.2vw, 2.75rem);
+  row-gap: 1.35rem;
+  align-items: center;
+  padding: clamp(1.6rem, 3.4vw, 2.5rem);
+  background: var(--hero-bg);
+  border: 1px solid var(--card-border-strong);
+  border-radius: 18px;
+  box-shadow: 0 20px 44px -26px rgba(24, 34, 48, 0.22);
+}
+:root[data-look="editorial"] .hero-content {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  padding-left: 2.35rem;
+}
+:root[data-look="editorial"] .hero-edition {
+  position: absolute;
+  left: 0;
+  top: .25rem;
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .24em;
+  color: var(--muted);
+  padding: .42rem .22rem;
+  border-right: 1px solid var(--card-border-strong);
+}
+:root[data-look="editorial"] .hero-edition-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #b93b2a;
+}
+:root[data-look="editorial"] .hero-title-sub {
+  color: #b93b2a;
+  opacity: .88;
+}
+:root[data-look="editorial"] .hero-title-main {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: clamp(2.3rem, 3.8vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.12;
+}
+:root[data-look="editorial"] .hero-lead {
+  margin-top: .85rem;
+  margin-bottom: 1.25rem;
+  line-height: 1.75;
+}
+:root[data-look="editorial"] .hero-summary {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: .85rem 0;
+  border-top: 1px solid var(--card-border-strong);
+  border-bottom: 1px solid var(--card-border);
+}
+:root[data-look="editorial"] .hero-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  padding: 0 .65rem;
+  border-right: 1px solid var(--card-border);
+}
+:root[data-look="editorial"] .hero-summary > div:first-child {
+  padding-left: 0;
+}
+:root[data-look="editorial"] .hero-summary > div:last-child {
+  border-right: 0;
+}
+:root[data-look="editorial"] .hero-summary b {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 1.42rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+:root[data-look="editorial"] .hero-summary span {
+  margin-left: 0;
+  font-size: .74rem;
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+:root[data-look="editorial"] .hero-art {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 12px 12px 10px;
+  background: var(--surface);
+  border: 1px solid var(--card-border-strong);
+  border-radius: 10px;
+  box-shadow:
+    0 24px 48px -22px rgba(24, 34, 48, 0.26),
+    inset 0 0 0 1px rgba(185, 59, 42, 0.08);
+}
+:root[data-look="editorial"] .fuji-scene {
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+}
+:root[data-look="editorial"] .hero-art figcaption {
+  margin-top: .65rem;
+  padding-inline: .15rem;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: .78rem;
+  color: var(--muted);
+}
+
+/* 浮世手账章节编号标题（壹 / 贰 / 叁 杂志感） */
+:root[data-look="editorial"] main {
+  counter-reset: editorial-sec;
+}
+:root[data-look="editorial"] .section-title {
+  counter-increment: editorial-sec;
+  padding-bottom: .72rem;
+  border-bottom: 1px solid var(--card-border);
+}
+:root[data-look="editorial"] .section-title h2 {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .55rem;
+}
+:root[data-look="editorial"] .section-title h2::before {
+  content: "0" counter(editorial-sec);
+  font-family: "Noto Serif SC", Georgia, serif;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #b93b2a;
+  padding: .12rem .42rem;
+  border: 1px solid rgba(185, 59, 42, 0.34);
+  border-radius: 4px;
+}
+
+@media (max-width: 900px) {
+  :root[data-look="editorial"] .hero {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    padding: 1.2rem;
+  }
+  :root[data-look="editorial"] .hero-content {
+    grid-column: 1;
+    grid-row: 1;
+    padding-left: 0;
+  }
+  :root[data-look="editorial"] .hero-edition {
+    position: static;
+    writing-mode: horizontal-tb;
+    border-right: 0;
+    border-bottom: 1px solid var(--card-border);
+    padding: 0 0 .45rem;
+    margin-bottom: .75rem;
+    width: fit-content;
+  }
+  :root[data-look="editorial"] .hero-art {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 8px;
+  }
+  :root[data-look="editorial"] .hero-summary {
+    grid-column: 1;
+    grid-row: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: .75rem;
+  }
+  :root[data-look="editorial"] .hero-summary > div:nth-child(2n) {
+    border-right: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   风格 B：液态玻璃 · 极境（全幅河口湖蓝调富士 × 分离式悬浮空间 HUD × 光标液态折射）
+   -------------------------------------------------------------------------- */
+:root[data-look="glass"] .hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  min-height: clamp(540px, 72vh, 660px);
+  padding: clamp(1.35rem, 3vw, 2.35rem);
+  border-radius: var(--ui-radius-hero);
+  border: 1px solid var(--card-border-strong);
+  background: #0c1730;
+  box-shadow: var(--hero-shadow);
+  overflow: hidden;
+  isolation: isolate;
+}
+:root[data-look="glass"] .hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(110deg, rgba(8, 16, 36, 0.34) 0%, rgba(8, 16, 36, 0.08) 46%, rgba(8, 16, 36, 0.02) 100%),
+    linear-gradient(180deg, rgba(10, 18, 38, 0.06) 0%, rgba(10, 18, 38, 0.02) 60%, rgba(8, 14, 30, 0.32) 100%);
+}
+:root[data-look="glass"] .hero-edition {
+  display: none;
+}
+:root[data-look="glass"] .fuji-stage[data-artwork="dual-hero"] .hero-art-sheen {
+  opacity: 1;
+  background: radial-gradient(520px circle at var(--mx, 28%) var(--my, 30%), rgba(255, 255, 255, 0.14) 0%, transparent 62%);
+}
+
+/* 左上角独立悬浮液态玻璃标题与行动卡片（完整让出右侧富士山与湖面倒影！） */
+:root[data-look="glass"] .hero-content {
+  position: relative;
+  z-index: 3;
+  width: min(100%, 485px);
+  padding: clamp(1.4rem, 2.8vw, 2rem);
+  border-radius: 30px;
+  border: 1px solid var(--glass-hud-border);
+  background: var(--glass-hud-bg);
+  backdrop-filter: blur(26px) saturate(220%) brightness(1.06);
+  -webkit-backdrop-filter: blur(26px) saturate(220%) brightness(1.06);
+  box-shadow: var(--glass-hud-shadow);
+  overflow: hidden;
+}
+:root[data-look="glass"] .hero-content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.06) 36%, transparent 62%),
+    radial-gradient(320px circle at var(--mx, 25%) var(--my, 20%), rgba(255, 255, 255, 0.22) 0%, transparent 65%);
+  opacity: .72;
+}
+:root[data-look="glass"] .hero-content > * {
+  position: relative;
+  z-index: 1;
+}
+:root[data-look="glass"] .hero-title-sub {
+  color: var(--accent);
+  letter-spacing: .2em;
+  opacity: .92;
+}
+:root[data-look="glass"] .hero-title-main {
+  font-family: inherit;
+  font-size: clamp(2.35rem, 4.1vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -.042em;
+  line-height: 1.04;
+}
+:root[data-look="glass"] .hero-lead {
+  margin-top: .78rem;
+  margin-bottom: 1.25rem;
+}
+
+/* 底部独立悬浮的液态玻璃遥测数据栏（与标题卡彻底分离，空间感拉满！） */
+:root[data-look="glass"] .hero-summary {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(102px, auto));
+  gap: .45rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: .46rem;
+  border-radius: 26px;
+  border: 1px solid var(--glass-hud-border);
+  background: var(--glass-hud-bg);
+  backdrop-filter: blur(28px) saturate(225%) brightness(1.05);
+  -webkit-backdrop-filter: blur(28px) saturate(225%) brightness(1.05);
+  box-shadow: var(--glass-hud-shadow);
+}
+:root[data-look="glass"] .hero-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: .12rem;
+  padding: .58rem .9rem;
+  border-radius: 19px;
+  border: 1px solid var(--glass-stat-border);
+  background: var(--glass-stat-bg);
+  box-shadow: var(--glass-stat-shadow);
+  line-height: 1.12;
+}
+:root[data-look="glass"] .hero-summary b {
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+:root[data-look="glass"] .hero-summary span {
+  margin-left: 0;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink-soft);
+}
+
+/* 液态玻璃版章节标题：悬浮胶囊光徽 */
+:root[data-look="glass"] .section-title h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  letter-spacing: -.025em;
+}
+:root[data-look="glass"] .section-title h2::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38bdf8, #0071e3);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.72);
+}
+
+@media (max-width: 767px) {
+  :root[data-look="glass"] .hero {
+    min-height: 620px;
+    padding: 215px .85rem .9rem;
+    justify-content: flex-end;
+    gap: .75rem;
+    border-radius: 30px;
+  }
+  :root[data-look="glass"] .hero-img-glass {
+    object-position: 70% 18%;
+  }
+  :root[data-look="glass"] .hero-content {
+    width: 100%;
+    padding: 1.15rem 1.1rem;
+    border-radius: 24px;
+  }
+  :root[data-look="glass"] .hero-title-main {
+    font-size: 1.98rem;
+  }
+  :root[data-look="glass"] .hero-summary {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 22px;
+    padding: .4rem;
+  }
+  :root[data-look="glass"] .hero-summary > div {
+    padding: .52rem .72rem;
+    border-radius: 16px;
+  }
+}

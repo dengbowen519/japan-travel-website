@@ -15,19 +15,14 @@ const page = read("index.html")
   .replace("/* APP */", () => appSource);
 
 // The Met Open Access, collection object 56727 (Red Fuji); Wikimedia Commons CC photos.
-const photoNames = ["skytree", "shibuya-escalator", "rurikoin", "hokusai-red-fuji"];
+const photoNames = ["skytree", "shibuya-escalator", "rurikoin", "hokusai-red-fuji", "hero-ukiyo", "hero-glass"];
 const photos = Object.fromEntries(photoNames.map((key) => [
   "/photos/" + key + ".webp",
   readFileSync(new URL("../src/photos/" + key + ".webp", import.meta.url)).toString("base64")
 ]));
 
-// Home page hero: layered vector "Under the Wave off Kanagawa"; every layer shares viewBox 0 0 1536 1024.
-const kanagawaLayers = ["sky", "swell", "breaker", "spray", "skiff", "front", "grain"].map((layer) => "kanagawa-" + layer);
-const illustrations = Object.fromEntries(kanagawaLayers.map((key) => [
-  "/illustrations/" + key + ".svg",
-  read("illustrations/" + key + ".svg")
-]));
-Object.assign(illustrations, placeArt(), referenceArt(), listBannerArt());
+// Home page hero now uses finished WebP artworks (hero-ukiyo.webp & hero-glass.webp); keep place/reference/banner SVGs.
+const illustrations = Object.assign({}, placeArt(), referenceArt(), listBannerArt());
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(

@@ -399,65 +399,189 @@ function photoCredit(photo) {
 }
 
 const fujiArtwork = `<figure class="hero-art">
- <div class="fuji-scene" role="img" aria-label="神奈川海上绘景。特写巨浪与渔船，浪洞外是金色天空和富士山">
-  <div class="fuji-stage" data-artwork="kanagawa-svg">
-    <img class="wave-plane wave-plane-sky" src="/illustrations/kanagawa-sky.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high" decoding="async">
-    <img class="wave-plane wave-plane-swell" src="/illustrations/kanagawa-swell.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
-    <img class="wave-plane wave-plane-breaker" src="/illustrations/kanagawa-breaker.svg" width="1536" height="1024" alt="" draggable="false" fetchpriority="high" decoding="async">
-    <img class="wave-plane wave-plane-spray" src="/illustrations/kanagawa-spray.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
-    <img class="wave-plane wave-plane-near-boat" src="/illustrations/kanagawa-skiff.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
-    <img class="wave-plane wave-plane-front" src="/illustrations/kanagawa-front.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
-    <img class="wave-plane wave-plane-grain" src="/illustrations/kanagawa-grain.svg" width="1536" height="1024" alt="" draggable="false" decoding="async">
-   </div>
+ <div class="fuji-scene" role="img" aria-label="日本旅行手账双风格主视觉：浮世绘神奈川冲浪里与河口湖蓝调暮光富士山">
+  <div class="fuji-stage" data-artwork="dual-hero">
+    <img class="hero-img hero-img-editorial" src="/photos/hero-ukiyo.webp" width="1344" height="756" alt="浮世绘木版画神奈川冲浪里与富士山" draggable="false" fetchpriority="high" decoding="async">
+    <img class="hero-img hero-img-glass" src="/photos/hero-glass.webp" width="1344" height="756" alt="蓝调暮光下的河口湖富士山倒影" draggable="false" fetchpriority="high" decoding="async">
+    <canvas class="hero-ambient-canvas" aria-hidden="true"></canvas>
+    <div class="hero-art-sheen" aria-hidden="true"></div>
+  </div>
  </div>
- <figcaption><a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener">构图参考 · 神奈川冲浪里</a><button type="button" class="fuji-motion" aria-label="暂停插画动效">暂停</button></figcaption>
+ <figcaption>
+   <span class="hero-cap-editorial">浮世绘致敬 · 神奈川冲浪里</span>
+   <span class="hero-cap-glass">河口湖 · 蓝调暮光富士</span>
+   <button type="button" class="fuji-motion" aria-label="暂停主视觉动效">暂停</button>
+ </figcaption>
 </figure>`;
 
 let fujiVisibilityCleanup = null;
 function setUpFuji() {
   if (fujiVisibilityCleanup) { fujiVisibilityCleanup(); fujiVisibilityCleanup = null; }
+  const hero = main.querySelector(".hero");
   const artwork = main.querySelector(".hero-art");
-  if (!artwork) return;
+  if (!hero || !artwork) return;
   const scene = artwork.querySelector(".fuji-scene");
   const toggle = artwork.querySelector(".fuji-motion");
+  const canvas = artwork.querySelector(".hero-ambient-canvas");
   let pendingFrame = 0, pointer;
+  let rafId = 0, inView = true, pageVisible = !document.hidden;
+
   function resetPerspective() {
     cancelAnimationFrame(pendingFrame);
     pendingFrame = 0;
     scene.removeAttribute("data-watching");
     for (const property of ["--wave-x", "--wave-y"]) scene.style.removeProperty(property);
+    hero.style.removeProperty("--mx");
+    hero.style.removeProperty("--my");
   }
+
+  // 轻量 24 粒子 GPU 友好氛围层（和风飞雪金箔 / 玻璃极境光学散景）
+  const ctx = canvas ? canvas.getContext("2d", { alpha: true }) : null;
+  let cw = 0, ch = 0, dpr = 1;
+  const particles = Array.from({ length: 24 }, (_, i) => ({
+    x: ((i * 37.7 + 11) % 100) / 100,
+    y: ((i * 61.3 + 7) % 100) / 100,
+    r: 1.4 + (i % 5) * 0.95,
+    vx: 0.008 + (i % 4) * 0.004,
+    vy: 0.012 + (i % 5) * 0.0045,
+    phase: i * 1.13,
+    kind: i % 3
+  }));
+
+  const resizeCanvas = () => {
+    if (!canvas || !ctx) return;
+    const rect = scene.getBoundingClientRect();
+    cw = Math.max(1, Math.round(rect.width));
+    ch = Math.max(1, Math.round(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  };
+
+  const drawAmbient = (now) => {
+    if (!ctx || !cw || !ch) return;
+    const t = now * 0.001;
+    const isGlass = document.documentElement.dataset.look === "glass";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (isGlass) {
+        // 液态玻璃：柔和上浮光学散景 + 湖面微光星芒
+        const px = ((p.x + Math.sin(t * 0.35 + p.phase) * 0.03) % 1 + 1) % 1 * cw;
+        const py = ((p.y - t * p.vy * 0.42) % 1 + 1) % 1 * ch;
+        const pulse = 0.45 + 0.55 * Math.sin(t * 1.4 + p.phase);
+        const rad = (p.kind === 0 ? p.r * 5.2 : p.r * 2.1) * (0.85 + pulse * 0.25);
+        const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
+        if (p.kind === 0) {
+          g.addColorStop(0, `rgba(186, 230, 253, ${(0.22 * pulse).toFixed(3)})`);
+          g.addColorStop(0.55, `rgba(167, 139, 250, ${(0.09 * pulse).toFixed(3)})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+        } else if (p.kind === 1) {
+          g.addColorStop(0, `rgba(253, 224, 171, ${(0.34 * pulse).toFixed(3)})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+        } else {
+          g.addColorStop(0, `rgba(255, 255, 255, ${(0.38 * pulse).toFixed(3)})`);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // 浮世手账：细碎浪沫飞雪与微光金箔
+        const px = ((p.x + t * p.vx + Math.sin(t * 0.9 + p.phase) * 0.018) % 1 + 1) % 1 * cw;
+        const py = ((p.y + t * p.vy * 0.65) % 1 + 1) % 1 * ch;
+        const alpha = 0.26 + 0.34 * (0.5 + 0.5 * Math.sin(t * 1.6 + p.phase));
+        ctx.fillStyle = p.kind === 0
+          ? `rgba(214, 176, 108, ${(alpha * 0.72).toFixed(3)})`
+          : `rgba(255, 252, 245, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+
+  const loop = (now) => {
+    rafId = 0;
+    if (!inView || !pageVisible || scenePaused || reducedMotion.matches) return;
+    drawAmbient(now);
+    rafId = requestAnimationFrame(loop);
+  };
+
+  const syncLoop = () => {
+    if (inView && pageVisible && !scenePaused && !reducedMotion.matches) {
+      if (!rafId) rafId = requestAnimationFrame(loop);
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if ((scenePaused || reducedMotion.matches) && ctx && cw && ch) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+    }
+  };
+
   function syncMotion() {
     artwork.toggleAttribute("data-paused", scenePaused);
     toggle.textContent = scenePaused ? "播放" : "暂停";
-    toggle.setAttribute("aria-label", scenePaused ? "播放插画动效" : "暂停插画动效");
+    toggle.setAttribute("aria-label", scenePaused ? "播放主视觉动效" : "暂停主视觉动效");
     if (scenePaused) resetPerspective();
+    syncLoop();
   }
+
+  resizeCanvas();
   syncMotion();
+
+  let io = null, ro = null;
   if (typeof IntersectionObserver !== "undefined") {
-    const io = new IntersectionObserver((entries) => {
-      artwork.toggleAttribute("data-offscreen", !entries[0]?.isIntersecting);
+    io = new IntersectionObserver((entries) => {
+      inView = !!entries[0]?.isIntersecting;
+      artwork.toggleAttribute("data-offscreen", !inView);
+      syncLoop();
     }, { threshold: 0.02 });
     io.observe(artwork);
-    fujiVisibilityCleanup = () => io.disconnect();
   }
-  toggle.addEventListener("click", () => { scenePaused = !scenePaused; syncMotion(); });
-  scene.addEventListener("pointermove", (event) => {
+  if (typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(() => { resizeCanvas(); if (!scenePaused && !reducedMotion.matches) drawAmbient(performance.now()); });
+    ro.observe(scene);
+  }
+  const onVis = () => { pageVisible = !document.hidden; syncLoop(); };
+  document.addEventListener("visibilitychange", onVis);
+
+  const onMove = (event) => {
     if (event.pointerType === "touch" || reducedMotion.matches || scenePaused) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (pendingFrame) return;
     pendingFrame = requestAnimationFrame(() => {
       pendingFrame = 0;
-      const bounds = scene.getBoundingClientRect();
-      const x = (pointer.x - bounds.left) / bounds.width;
-      const y = (pointer.y - bounds.top) / bounds.height;
+      const bounds = hero.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (pointer.x - bounds.left) / bounds.width));
+      const y = Math.max(0, Math.min(1, (pointer.y - bounds.top) / bounds.height));
       scene.style.setProperty("--wave-x", (x * 2 - 1).toFixed(3));
       scene.style.setProperty("--wave-y", (y * 2 - 1).toFixed(3));
+      hero.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+      hero.style.setProperty("--my", (y * 100).toFixed(1) + "%");
       scene.setAttribute("data-watching", "");
     });
-  });
-  scene.addEventListener("pointerleave", resetPerspective);
-  scene.addEventListener("pointercancel", resetPerspective);
+  };
+  toggle.addEventListener("click", () => { scenePaused = !scenePaused; syncMotion(); });
+  hero.addEventListener("pointermove", onMove);
+  hero.addEventListener("pointerleave", resetPerspective);
+  hero.addEventListener("pointercancel", resetPerspective);
+
+  fujiVisibilityCleanup = () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (pendingFrame) cancelAnimationFrame(pendingFrame);
+    if (io) io.disconnect();
+    if (ro) ro.disconnect();
+    document.removeEventListener("visibilitychange", onVis);
+    hero.removeEventListener("pointermove", onMove);
+    hero.removeEventListener("pointerleave", resetPerspective);
+    hero.removeEventListener("pointercancel", resetPerspective);
+  };
 }
 
 const japanMap = /* JAPAN_MAP_DATA */;
@@ -1856,19 +1980,20 @@ function overview() {
   main.innerHTML =
     '<section class="hero">' +
       '<div class="hero-content">' +
+        '<div class="hero-edition" aria-hidden="true"><span>二〇二六</span><i class="hero-edition-dot"></i><span>日本旅志</span></div>' +
         '<div class="hero-kicker"><span class="hero-kicker-gem" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2 9.7 6.3 14.8 8 9.7 9.7 8 14.8 6.3 9.7 1.2 8 6.3 6.3Z"/></svg></span><span>' + esc(kicker) + "</span></div>" +
-        "<h1>日本旅行手账</h1>" +
+        '<h1><span class="hero-title-sub" aria-hidden="true">JAPAN TRAVEL NOTEBOOK</span><span class="hero-title-main">日本旅行手账</span></h1>' +
         '<p class="hero-lead">从东京开始。把想去的城市风景、作品里的场景和想看的季节，整理成一张张旅行票根。</p>' +
-        '<div class="hero-summary" id="hero-summary">' +
-          "<div>" + total + "<span>处灵感</span></div>" +
-          "<div>" + savedCount + "<span>已收藏</span></div>" +
-          "<div>" + priorityItems.length + "<span>必去</span></div>" +
-          (pendingCount ? "<div>" + pendingCount + "<span>待核实</span></div>" : "") +
-        "</div>" +
         '<div class="hero-actions">' +
           scoped({}, "浏览清单", "button hero-cta") +
           '<a class="button button-glass" href="#check">出发准备 →</a>' +
         "</div>" +
+      "</div>" +
+      '<div class="hero-summary" id="hero-summary">' +
+        "<div><b>" + total + "</b><span>处灵感</span></div>" +
+        "<div><b>" + savedCount + "</b><span>已收藏</span></div>" +
+        "<div><b>" + priorityItems.length + "</b><span>必去</span></div>" +
+        (pendingCount ? "<div><b>" + pendingCount + "</b><span>待核实</span></div>" : "") +
       "</div>" +
       fujiArtwork +
     "</section>" +
